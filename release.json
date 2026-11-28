@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.28.3",
-  "published_at": "2026-11-28T14:30:00.000Z",
+  "version": "2026.11.28.4",
+  "published_at": "2026-11-28T16:00:00.000Z",
   "notify_after_days": 0,
-  "update_message": "SUHAS GROUP has been updated. Tap Install Now to use the latest version.",
+  "update_message": "Refresh screen improved. SUHAS GROUP now shows only a clean spinner while refreshing.",
   "mandatory": false
 }
