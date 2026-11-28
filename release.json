@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.29.8",
+  "version": "2026.11.29.9",
   "published_at": "2026-11-29T01:12:00.000Z",
   "notify_after_days": 0,
-  "update_message": "When a Messenger chat is open, hide the Home/Network/Jobs bottom bar and use that space for the chat composer.",
+  "update_message": "Messenger composer stays at the bottom of the chat and naturally moves above the phone keyboard; removed the artificial 2mm gap.",
   "mandatory": false
 }
