@@ -1,8 +1,8 @@
 {
   "id": "/messenger.html",
   "name": "Suhas Messenger",
-  "short_name": "Messenger",
-  "description": "Suhas Messenger — chat, audio and video calls on Suhas Net.",
+  "short_name": "Suhas Messenger",
+  "description": "Suhas Messenger \u2014 chat, audio and video calls on Suhas Net.",
   "lang": "en",
   "start_url": "/messenger.html",
   "scope": "/",
@@ -10,8 +10,29 @@
   "background_color": "#ffe900",
   "theme_color": "#0b5fff",
   "icons": [
-    {"src": "/assets/suhas-net-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "/assets/suhas-net-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "/assets/suhas-net-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "/assets/suhas-messenger-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/suhas-messenger-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/suhas-messenger-icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/assets/suhas-messenger-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

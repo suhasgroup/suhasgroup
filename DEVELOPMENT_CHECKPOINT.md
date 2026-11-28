@@ -1349,3 +1349,6 @@ Date: 2026-11-10
 - social.html: Messaging tab uses the module; global incoming-call overlay on every page; call buttons on profiles; post ⋯ menu (save, copy link, connect, hide, report, edit, change audience, delete); profile ⋯ menu (copy/share link, contact info, message, call, edit); Settings page (#/settings).
 - New app icons (suhas-net-icon-*.png incl. maskable), suhas-net.webmanifest and suhas-messenger.webmanifest; app.html/home.html tiles use the new logo. release.json bumped to 2026.11.28.1.
 - Tests: mocked-Supabase Playwright, two browser pages with fake camera/mic: call ring -> accept -> live (both sides) -> remote video stream -> hang up; all 20 social routes. NOT verified: real devices, calls across different networks (STUN only; strict NAT/mobile carriers may need a TURN server), real Realtime/RLS, live deploy.
+
+## 2026-11-28 (4) — Suhas Messenger icon
+- New yellow-background chat-bubble icon (assets/suhas-messenger-icon.svg + PNG 96/180/192/512 + maskable), manifest name/short_name "Suhas Messenger", brand header in messenger.html. release 2026.11.28.2. Call regression test re-run OK.
