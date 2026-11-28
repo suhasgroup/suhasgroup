@@ -187,7 +187,7 @@ M.popMenu=popMenu;M.modal=modal;M.closeModal=closeModal;
 M.refresh=refreshList;M.isOnline=id=>online.has(id);
 // ================= CALLS (WebRTC, signalling over Supabase Realtime broadcast) =================
 let call=null,inCh=null,outCh={},ring=null;
-function ice(){const s=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];const c=(window.SUHAS_CONFIG||{});if(c.TURN_URL&&c.TURN_USERNAME&&c.TURN_CREDENTIAL)s.push({urls:c.TURN_URL.split(','),username:c.TURN_USERNAME,credential:c.TURN_CREDENTIAL});return{iceServers:s}}
+async function ice(){const result=await sb.functions.invoke('suhas-turn-credentials');if(result.error)throw new Error('Secure call relay is not ready: '+(result.error.message||'credential request failed'));const servers=result.data&&result.data.iceServers;if(!Array.isArray(servers)||!servers.some(x=>x&&x.urls))throw new Error('Secure call relay returned an invalid server list. Check the TURN key secrets in Supabase.');return{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},...servers]}}
 function chOut(uid){if(outCh[uid])return outCh[uid];const ch=sb.channel('sm-call-'+uid,{config:{broadcast:{self:false}}});outCh[uid]={ch,ready:new Promise(res=>ch.subscribe(s=>{if(s==='SUBSCRIBED')res()}))};return outCh[uid]}
 async function signal(uid,ev,payload){const o=chOut(uid);await o.ready;o.ch.send({type:'broadcast',event:ev,payload:Object.assign({from:me},payload||{})})}
 async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{self:false}}});
@@ -211,7 +211,7 @@ function drawCall(){const d=document.getElementById('sm-call');if(!d||!call)retu
 async function flipCam(){if(!call||!call.local)return;try{call.facing=call.facing==='user'?'environment':'user';const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.facing}});const nt=s.getVideoTracks()[0];const snd=call.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(snd)await snd.replaceTrack(nt);call.local.getVideoTracks().forEach(t=>{t.stop();call.local.removeTrack(t)});call.local.addTrack(nt);drawCall()}catch(e){toast('Could not switch camera',true)}}
 async function media(video){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Calls need a secure (https) browser with microphone access.');
  try{return await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user'}:false})}catch(e){throw new Error(video?'Allow camera and microphone to make a video call.':'Allow microphone access to make a call.')}}
-function mkPc(){const pc=new RTCPeerConnection(ice());const c=call;
+async function mkPc(){const c=call;const config=await ice();if(call!==c)throw new Error('Call ended before connection setup.');const pc=new RTCPeerConnection(config);
  pc.onicecandidate=e=>{if(e.candidate)signal(c.peer,'ice',{callId:c.id,cand:e.candidate.toJSON()})};
  pc.ontrack=e=>{c.remote=e.streams[0];const d=document.getElementById('sm-call');if(d){const rv=d.querySelector('video.rv'),ra=d.querySelector('audio.ra');if(rv){rv.srcObject=c.remote;rv.play&&rv.play().catch(()=>{})}if(ra){ra.srcObject=c.remote;ra.play&&ra.play().catch(()=>{})}}};
  pc.onconnectionstatechange=()=>{if(!call||call!==c)return;if(pc.connectionState==='connected'&&c.state!=='live'){c.state='live';c.t0=Date.now();c.secs=0;tone(false);clearTimeout(c.to);c.tick=setInterval(()=>{c.secs=Math.floor((Date.now()-c.t0)/1000);const s=document.getElementById('sm-cs');if(s)s.textContent=fmt(c.secs)},1000);drawCall()}
@@ -253,14 +253,14 @@ M.startCall=async function(other,video,conv){
   call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};
   const {error:rowError}=await sb.from('suhas_call_invites').insert({call_id:call.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing'});
   if(rowError)throw rowError;
-  callUi();drawCall();mkPc();tone(true);
+  callUi();drawCall();await mkPc();tone(true);
   await signal(other,'invite',{callId:call.id,video,conv});
   try{const push=await sendCallPush(call.id);if(!push.sent)toast('Call sent. The other user has not enabled background notifications on this device.',true)}
   catch(pushError){console.warn('Background call push failed:',pushError);toast('Call sent while Messenger is open; background alert could not be delivered.',true)}
   call.to=setTimeout(()=>{if(call&&call.state==='ringing-out')endCall('end',true)},45000);
  }catch(e){toast(e.message||'Could not start the call',true);cleanup()}};
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in')return;tone(false);
- try{c.local=await media(c.video);updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();mkPc();await signal(c.peer,'accept',{callId:c.id})}catch(e){toast(e.message,true);endCall('reject')}}
+ try{c.local=await media(c.video);updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();await mkPc();await signal(c.peer,'accept',{callId:c.id})}catch(e){toast(e.message,true);endCall('reject')}}
 async function onSignal(ev,p){
  if(ev==='invite'){if(call){if(call.id===p.callId)return;updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}await profs([p.from]);call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,q:[]};callUi();drawCall();tone(true);
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
