@@ -18,8 +18,8 @@ const av=(id,c='')=>`<span class="sm-avw ${c}"><img class="sm-av" src="${esc(pho
 const hm=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return hm(d);if(s<604800)return new Date(d).toLocaleDateString([],{weekday:'short'});return new Date(d).toLocaleDateString()}
 const css=`
-.sm{display:grid;grid-template-columns:340px 1fr;height:100%;min-height:420px;background:#fff;color:#101828;font:14px/1.45 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-.sm *{box-sizing:border-box}.sm button{font:inherit;cursor:pointer}
+.sm-app{display:grid;grid-template-columns:340px 1fr;height:100%;min-height:420px;background:#fff;color:#101828;font:14px/1.45 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.sm-app *{box-sizing:border-box}.sm-app button{font:inherit;cursor:pointer}
 .sm-l{border-right:1px solid #e1e5ec;display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .sm-r{display:flex;flex-direction:column;min-width:0;background:#fff}
 .sm-h{display:flex;align-items:center;gap:8px;padding:12px 14px}.sm-h h2{margin:0;font-size:22px;flex:1}
@@ -59,7 +59,7 @@ const css=`
 .sm-call .ctl{position:absolute;bottom:34px;left:0;right:0;display:flex;justify-content:center;gap:18px;z-index:3}
 .sm-call .ctl button{width:58px;height:58px;border-radius:50%;border:1px solid #ffffff55;font-size:24px;background:linear-gradient(145deg,#526987,#18263d);color:#fff;backdrop-filter:blur(6px);box-shadow:inset 0 2px 3px #ffffff55,0 7px 16px #0008;transition:transform .14s,filter .14s}.sm-call .ctl button:active{transform:translateY(2px) scale(.96);filter:brightness(.92)}.sm-call .ctl button.off{background:#fff;color:#101828}.sm-call .ctl button.end{background:linear-gradient(145deg,#ff7777,#c91424);border-color:#ffb0b0;box-shadow:inset 0 2px 3px #ffffff66,0 7px 16px #0008}.sm-call .ctl button.acc{background:linear-gradient(145deg,#48df83,#07883e);border-color:#a5ffd0;box-shadow:inset 0 2px 3px #ffffff88,0 7px 16px #0008}
 .sm-call .who .sm-av{width:120px;height:120px;margin:auto}
-@media(max-width:760px){.sm{grid-template-columns:1fr}.sm.chat .sm-l{display:none}.sm:not(.chat) .sm-r{display:none}.sm-back{display:inline-flex}.sm-b{max-width:84%}.sm-call video.lv{width:90px;height:125px}}
+@media(max-width:760px){.sm-app{grid-template-columns:1fr}.sm-app.chat .sm-l{display:none}.sm-app:not(.chat) .sm-r{display:none}.sm-back{display:inline-flex}.sm-b{max-width:84%}.sm-call video.lv{width:90px;height:125px}}
 `;
 function injectCss(){if(document.getElementById('sm-css'))return;const s=document.createElement('style');s.id='sm-css';s.textContent=css;document.head.appendChild(s)}
 // ---------------- menu / modal helpers ----------------
