@@ -145,31 +145,76 @@ self.addEventListener('fetch', function(e){
 });
 
 
-// SUHAS GROUP Web Push: display notifications even when the app tab is not open.
+// SUHAS GROUP Web Push: deliver call alerts and ordinary notifications.
 self.addEventListener('push', function(event){
-  let data = {};
-  try { data = event.data ? event.data.json() : {}; }
-  catch (_) { data = { body: event.data ? event.data.text() : 'You have a new SUHAS GROUP notification.' }; }
-  const title = data.title || 'SUHAS GROUP';
-  const options = {
-    body: data.body || 'You have a new notification.',
-    icon: data.icon || '/assets/logo.png',
-    badge: data.badge || '/assets/logo.png',
-    tag: data.tag || ('suhas-' + (data.kind || 'activity')),
-    renotify: true,
-    data: { url: data.url || '/social.html', notificationId: data.notificationId || null },
-    timestamp: data.timestamp || Date.now()
-  };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async function(){
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; }
+    catch (_) { data = { body: event.data ? event.data.text() : 'You have a new SUHAS GROUP notification.' }; }
+
+    if (data.kind === 'call-invite' && data.callId) {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const activeMessenger = windows.find(function(client){
+        try {
+          return new URL(client.url).pathname.endsWith('/messenger.html') && client.visibilityState === 'visible';
+        } catch (_) { return false; }
+      });
+      if (activeMessenger) {
+        activeMessenger.postMessage({
+          type: 'SUHAS_CALL_INVITE',
+          from: data.callerId,
+          callId: data.callId,
+          video: !!data.video,
+          conv: data.conversationId || null
+        });
+        return;
+      }
+    }
+
+    const isCall = data.kind === 'call-invite';
+    const title = data.title || (isCall ? (data.video ? 'Incoming video call' : 'Incoming audio call') : 'SUHAS GROUP');
+    const options = {
+      body: data.body || 'You have a new notification.',
+      icon: data.icon || (isCall ? '/assets/suhas-group-logo.webp' : '/assets/suhas-group-logo.webp'),
+      badge: data.badge || '/assets/suhas-group-logo.webp',
+      tag: data.tag || (isCall ? ('suhas-call-' + data.callId) : ('suhas-' + (data.kind || 'activity'))),
+      renotify: true,
+      requireInteraction: !!isCall,
+      vibrate: isCall ? [500, 250, 500, 250, 900] : [180, 100, 180],
+      data: {
+        url: data.url || '/social.html',
+        notificationId: data.notificationId || null,
+        kind: data.kind || null,
+        callId: data.callId || null
+      },
+      timestamp: data.timestamp || Date.now()
+    };
+    if (isCall && self.registration.showNotification) {
+      options.actions = [{ action: 'open-call', title: 'Open call' }];
+    }
+    await self.registration.showNotification(title, options);
+  })());
 });
 
 self.addEventListener('notificationclick', function(event){
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || '/social.html', self.location.origin).href;
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(windows){
+  const notificationData = event.notification.data || {};
+  const target = new URL(notificationData.url || '/social.html', self.location.origin).href;
+  event.waitUntil((async function(){
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (notificationData.kind === 'call-invite') {
+      for (const client of windows) {
+        try {
+          if (new URL(client.url).pathname.endsWith('/messenger.html')) {
+            if ('navigate' in client) await client.navigate(target);
+            if ('focus' in client) return client.focus();
+          }
+        } catch (_) {}
+      }
+    }
     for (const client of windows) {
       if (client.url === target && 'focus' in client) return client.focus();
     }
     if (self.clients.openWindow) return self.clients.openWindow(target);
-  }));
+  })());
 });
