@@ -1352,3 +1352,4 @@ Date: 2026-11-10
 
 ## 2026-11-28 (4) — Suhas Messenger icon
 - New yellow-background chat-bubble icon (assets/suhas-messenger-icon.svg + PNG 96/180/192/512 + maskable), manifest name/short_name "Suhas Messenger", brand header in messenger.html. release 2026.11.28.2. Call regression test re-run OK.
+- Icon redesigned: black glossy circle with blue rim and white message icon on yellow (matches Suhas Net style). release 2026.11.28.3.

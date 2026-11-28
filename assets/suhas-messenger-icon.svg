@@ -1,16 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Suhas Messenger icon">
 <defs>
-<linearGradient id="bl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4db8ff"/><stop offset=".5" stop-color="#0b6bff"/><stop offset="1" stop-color="#0a2fb8"/></linearGradient>
-<linearGradient id="bk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#000"/></linearGradient>
-<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".35"/></filter>
+<radialGradient id="bk" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".45" stop-color="#151515"/><stop offset="1" stop-color="#000"/></radialGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5cc4ff"/><stop offset=".5" stop-color="#0b6bff"/><stop offset="1" stop-color="#0a2fb8"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="wh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe6f2"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#000" flood-opacity=".35"/></filter>
 </defs>
 <rect width="512" height="512" fill="#faeb06"/>
 <g class="art" filter="url(#sh)">
- <path d="M122 118h288a60 60 0 0 1 60 60v132a60 60 0 0 1-60 60H252l-92 78v-78h-38a60 60 0 0 1-60-60V178a60 60 0 0 1 60-60z" fill="url(#bk)" transform="translate(-14 12)"/>
- <path d="M122 118h288a60 60 0 0 1 60 60v132a60 60 0 0 1-60 60H252l-92 78v-78h-38a60 60 0 0 1-60-60V178a60 60 0 0 1 60-60z" fill="url(#bl)" transform="translate(-14 0)" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
- <path d="M108 128h288a50 50 0 0 1 50 48v26c-120 30-270 30-388 0v-26a50 50 0 0 1 50-48z" fill="url(#gl)"/>
- <g fill="#fff"><circle cx="150" cy="244" r="26"/><circle cx="242" cy="244" r="26"/><circle cx="334" cy="244" r="26"/></g>
+ <circle cx="256" cy="268" r="196" fill="url(#rim)"/>
+ <circle cx="256" cy="256" r="196" fill="url(#rim)"/>
+ <circle cx="256" cy="256" r="182" fill="url(#bk)"/>
+ <path d="M96 214c14-92 96-146 176-146 70 0 128 38 148 98-92-36-232-14-324 48z" fill="url(#gl)" opacity=".8"/>
+ <path d="M178 176h156a38 38 0 0 1 38 38v70a38 38 0 0 1-38 38h-92l-56 46v-46h-8a38 38 0 0 1-38-38v-70a38 38 0 0 1 38-38z" fill="url(#wh)"/>
+ <g fill="#0b1220"><circle cx="212" cy="249" r="15"/><circle cx="256" cy="249" r="15"/><circle cx="300" cy="249" r="15"/></g>
 </g>
-<text x="256" y="486" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="0" fill="#000"></text>
 </svg>
