@@ -1369,3 +1369,7 @@ Date: 2026-11-10
 - Added authenticated Supabase Edge Function `suhas-turn-credentials` to issue short-lived Cloudflare Realtime TURN ICE credentials server-side; long-lived TURN key remains in Supabase secrets and is never sent to browsers.
 - Messenger now fetches ICE servers before creating each audio/video peer connection and uses Cloudflare TURN alongside Google STUN. Call setup reports credential failures rather than silently proceeding without relay.
 - Bumped Messenger asset cache version and release metadata. Production deployment and two-device audio verification remain required before marking the call issue resolved.
+
+## 2026-11-29 — Swipe-to-answer incoming calls + Android permissions
+- Incoming audio/video call screen: slider with red Decline (left) and green Accept (right); drag the knob to either side, or tap the labels. Verified with two-page fake-media test (swipe accept → both live with remote video; swipe decline → both overlays close).
+- Android WebView app (branch android/suhas-group-webview): manifest adds network state, audio settings, vibrate, media/storage permissions; MainActivity requests camera, microphone, notifications and media at first launch, grants only camera/mic to the trusted origin, supports file chooser for uploads.
