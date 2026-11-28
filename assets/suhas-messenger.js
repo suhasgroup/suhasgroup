@@ -20,6 +20,7 @@ function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3
 const css=`
 .sm-app{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0;overflow:hidden;background:#fff;color:#101828;font:14px/1.45 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .sm-app *{box-sizing:border-box}.sm-app button{font:inherit;cursor:pointer}
+.sm-app.chat{height:var(--sm-vv-height,100%);min-height:0}
 .sm-l{border-right:1px solid #e1e5ec;display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .sm-r{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;overflow:hidden;background:#fff}
 .sm-h{display:flex;align-items:center;gap:8px;padding:12px 14px}.sm-h h2{margin:0;font-size:22px;flex:1}
@@ -63,6 +64,26 @@ const css=`
 @media(max-width:760px){.sm-app{grid-template-columns:1fr}.sm-app.chat .sm-l{display:none}.sm-app:not(.chat) .sm-r{display:none}.sm-back{display:inline-flex}.sm-b{max-width:84%}.sm-call video.lv{width:90px;height:125px}}
 `;
 function injectCss(){if(document.getElementById('sm-css'))return;const s=document.createElement('style');s.id='sm-css';s.textContent=css;document.head.appendChild(s)}
+let smViewportBound=false;
+function syncChatViewport(){
+ const vv=window.visualViewport;
+ if(!vv||!root||!root.isConnected)return;
+ const rect=root.getBoundingClientRect();
+ if(rect.top<80&&rect.height>window.innerHeight*.7){
+  root.style.setProperty('--sm-vv-height',Math.max(240,Math.round(vv.height))+'px');
+  if(active&&document.activeElement===$('#sm-in',root)){
+   requestAnimationFrame(()=>{const list=$('#sm-msgs',root);if(list)list.scrollTop=list.scrollHeight});
+  }
+ }
+}
+function bindChatViewport(){
+ if(smViewportBound)return;smViewportBound=true;
+ if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',syncChatViewport,{passive:true});
+  window.visualViewport.addEventListener('scroll',syncChatViewport,{passive:true});
+ }
+ window.addEventListener('resize',syncChatViewport,{passive:true});
+}
 // ---------------- menu / modal helpers ----------------
 function popMenu(anchor,items){closePop();const m=document.createElement('div');m.className='sm-menu';m.id='sm-pop';m.innerHTML=items.map((it,i)=>it.href?`<a href="${esc(it.href)}">${it.l}</a>`:`<button data-i="${i}">${it.l}</button>`).join('');document.body.appendChild(m);
  const r=anchor.getBoundingClientRect();m.style.top=Math.min(r.bottom+4,innerHeight-m.offsetHeight-8)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px';
@@ -131,7 +152,7 @@ function newChat(){const d=modal('New message','<input id="sm-nq" placeholder="S
  let t;$('#sm-nq').oninput=()=>{clearTimeout(t);t=setTimeout(run,250)};run();
  d.addEventListener('click',async e=>{const c=e.target.closest('[data-new]');if(!c)return;closeModal();try{const id=await findConv(c.dataset.new);await refreshList();await open(id)}catch(err){toast(err.message,true)}})}
 // ---------------- mount ----------------
-function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.classList.add('sm-app');root.classList.remove('chat');
+function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();bindChatViewport();syncChatViewport();root.classList.add('sm-app');root.classList.remove('chat');
  root.innerHTML=`<div class="sm-l"><div class="sm-h"><h2>${opts.brand?'<span style="display:flex;align-items:center;gap:10px"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 8px #10182833">Suhas Messenger</span>':'Chats'}</h2><button class="sm-ib" data-new-chat title="New message">✎</button><button class="sm-ib" data-lmenu title="More">⋯</button></div><div class="sm-s"><input class="sm-q" type="search" placeholder="Search Suhas Messenger" autocomplete="off"></div><div class="sm-f"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button></div><div class="sm-list"><div class="sm-empty">Loading…</div></div></div><div class="sm-r"><div class="sm-empty"><div style="font-size:42px">💬</div><b>Your messages</b><br>Select a chat or start a new one.</div></div>`;
  root.onclick=async e=>{const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e]');if(!t)return;const d=t.dataset;
   if(d.conv)open(d.conv);else if('newChat' in d)newChat();else if(d.f){filter=d.f;root.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b===t));renderList()}
