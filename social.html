@@ -742,8 +742,12 @@ function registerFeedVideos(){
     feedVideoRatios.set(video,0);
     if(feedVideoObserver)feedVideoObserver.observe(video);
     video.addEventListener('click',()=>{
-      // A tap on the video surface starts/resumes it with sound.
+      // A direct user tap is the browser-authorized gesture for enabling audio.
       if(video.paused||video.muted)handleFeedVideoTap(video);
+    });
+    video.addEventListener('volumechange',()=>{
+      // Native player mute/unmute controls do not always dispatch a click on the video element.
+      if(!video.muted&&video.volume>0)feedVideoSoundEnabled=true;
     });
   });
   feedVideoRatios.forEach((_,video)=>{
