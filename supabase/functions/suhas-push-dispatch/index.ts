@@ -19,7 +19,7 @@ function pushKeys() {
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY") || "";
   if (!publicKey || !privateKey) throw new Error("VAPID keys are missing from Supabase Edge Function secrets.");
   webpush.setVapidDetails(
-    Deno.env.get("VAPID_SUBJECT") || "https://suhasgroup.vercel.app",
+    Deno.env.get("VAPID_SUBJECT") || "https://suhasgroup.pages.dev",
     publicKey,
     privateKey,
   );
@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
       if (url.searchParams.get("action") !== "public-key") return json({ error: "Not found" }, 404);
       const publicKey = Deno.env.get("VAPID_PUBLIC_KEY") || "";
       if (!publicKey) return json({ error: "VAPID public key is not configured." }, 503);
-      return json({ publicKey });
+      return json({ publicKey, privateKeyConfigured: !!Deno.env.get("VAPID_PRIVATE_KEY") });
     }
 
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -82,7 +82,6 @@ Deno.serve(async (req: Request) => {
       if (subscriptionError) throw subscriptionError;
 
       const callerName = profile?.full_name || "SUHAS member";
-      const callType = invite.is_video ? "video" : "audio";
       const payload = JSON.stringify({
         title: invite.is_video ? "Incoming video call" : "Incoming audio call",
         body: callerName + " is calling you. Tap to answer.",
