@@ -313,6 +313,36 @@ async function makeVideoThumbnail(file){
   video.onerror=()=>done(null);video.src=url;video.load();
  });
 }
+
+async function makeRemoteVideoThumbnail(src){
+ const url=safeUrl(src);if(!url)return null;
+ return new Promise(resolve=>{
+  const video=document.createElement('video');let settled=false;
+  const done=blob=>{if(settled)return;settled=true;clearTimeout(timer);video.onloadedmetadata=video.onseeked=video.onerror=null;video.removeAttribute('src');video.load();resolve(blob||null)};
+  const timer=setTimeout(()=>done(null),12000);
+  video.crossOrigin='anonymous';video.preload='auto';video.muted=true;video.playsInline=true;
+  video.onloadedmetadata=()=>{try{if(!Number.isFinite(video.duration)||video.duration<=0)return done(null);video.currentTime=Math.min(1,video.duration/2)}catch(_){done(null)}};
+  video.onseeked=()=>{try{const vw=video.videoWidth,vh=video.videoHeight;if(!vw||!vh)return done(null);const w=Math.min(vw,1280),h=Math.max(1,Math.round(vh*w/vw)),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');if(!ctx)return done(null);ctx.drawImage(video,0,0,w,h);canvas.toBlob(blob=>done(blob&&blob.size?blob:null),'image/jpeg',0.86)}catch(_){done(null)}};
+  video.onerror=()=>done(null);video.src=url;video.load();
+ });
+}
+async function ensureShareThumbnail(p){
+ if(!p||!String(p.media_type||'').startsWith('video/')||(p.metadata&&p.metadata.media_thumbnail_url))return;
+ try{
+  const found=await sb.from('suhas_net_share_previews').select('thumbnail_path').eq('post_id',p.id).maybeSingle();
+  if(found.error)throw found.error;
+  if(found.data&&found.data.thumbnail_path){const path=found.data.thumbnail_path;p.metadata={...(p.metadata||{}),media_thumbnail_url:sb.storage.from('suhas-max-media').getPublicUrl(path).data.publicUrl};return}
+  const blob=await makeRemoteVideoThumbnail(p.media_url);if(!blob)throw new Error('The video could not provide a preview frame on this device.');
+  const path=me+'/'+crypto.randomUUID()+'-share-preview.jpg';
+  const storage=sb.storage.from('suhas-max-media');
+  const uploaded=await storage.upload(path,blob,{cacheControl:'31536000',contentType:'image/jpeg',upsert:false});
+  if(uploaded.error)throw uploaded.error;
+  const saved=await sb.from('suhas_net_share_previews').insert({post_id:p.id,thumbnail_path:path,created_by:me});
+  if(saved.error){await storage.remove([path]);if(saved.error.code==='23505')return;throw saved.error}
+  p.metadata={...(p.metadata||{}),media_thumbnail_url:storage.getPublicUrl(path).data.publicUrl};
+ }catch(err){console.warn('SUHAS NET share thumbnail:',err);toast('Could not prepare the video thumbnail. The post link will still be copied.',true)}
+}
+
 async function submitPost(mode){
  const text=$('ptxt').value.trim();if(!text&&!media)return toast('Write something or add a photo/video',true);
  const md={via:'suhas-net-professional'};
@@ -488,7 +518,7 @@ async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(
 const baseUrl=()=>location.origin+location.pathname;
 function postMenu(btn,id){const p=POSTMAP[id];if(!p)return;const mine=p.user_id===me;const M=window.SuhasMessenger;
  const items=[{l:p.saved?'🔖 Unsave post':'🔖 Save post',fn:async()=>{try{must(p.saved?await sb.from('suhas_saved_posts').delete().eq('post_id',id).eq('user_id',me):await sb.from('suhas_saved_posts').insert({post_id:id,user_id:me}));p.saved=!p.saved;toast(p.saved?'Post saved':'Removed from saved');const b=document.querySelector(`[data-pid="${id}"] [data-sv]`);if(b)b.classList.toggle('on',p.saved)}catch(e){toast(e.message,true)}}},
-  {l:'🔗 Copy link to post',fn:()=>copyText(location.origin+'/net/p/'+id,'Post link copied')}];
+  {l:'🔗 Copy link to post',fn:async()=>{await ensureShareThumbnail(p);await copyText(location.origin+'/net/p/'+id+'?v=2','Post link copied')}}];
  if(!mine){const r=relOf(p.user_id);if(r==='none')items.push({l:'➕ Connect with '+esc(nm(p.user_id)),fn:()=>connect(p.user_id)});items.push({l:'👤 View '+esc(nm(p.user_id))+'’s profile',href:'#/in/'+p.user_id});
   items.push({l:'🙈 Hide this post',fn:()=>{try{localStorage.setItem('sn-hidden-posts',JSON.stringify([...hiddenPosts(),id]))}catch(e){}const el=document.querySelector(`[data-pid="${id}"]`);if(el)el.remove();toast('Post hidden on this device')}});
   items.push({l:'🚩 Report post',fn:()=>formModal('Report post',[{k:'reason',l:'Reason',t:'select',o:[['spam','Spam'],['harassment','Harassment'],['hate_speech','Hate speech'],['violence','Violence'],['false_information','False information'],['impersonation','Impersonation'],['other','Other']]},{k:'details',l:'Details (optional)',t:'ta',max:500}],async d=>{must(await sb.from('suhas_post_reports').insert({post_id:id,reporter_id:me,post_owner_id:p.user_id,reason:d.reason,details:nn(d.details)}));toast('Report sent. Thank you.')},'Submit report')})}
@@ -622,7 +652,7 @@ document.addEventListener('click',async e=>{
  else if(d.vote){must(await sb.from('sn_poll_votes').insert({post_id:Number(d.vote),user_id:me,option_idx:Number(d.i)}));const pid=Number(d.vote);const post=t.closest('.post');const r=await postsList(sb.from('suhas_posts').select(POSTSEL).eq('id',pid),view);if(r&&r[0]){const tmp=document.createElement('div');tmp.innerHTML=postHtml(r[0]);post.querySelector('.poll').outerHTML=tmp.querySelector('.poll').outerHTML}}
  else if(d.sv){const id=Number(d.sv),on=t.classList.contains('on');must(on?await sb.from('suhas_saved_posts').delete().eq('post_id',id).eq('user_id',me):await sb.from('suhas_saved_posts').insert({post_id:id,user_id:me}));t.classList.toggle('on',!on);toast(on?'Removed from saved':'Post saved')}
  else if(d.rp){if(t.classList.contains('on'))return toast('You already reposted this');const r=await sb.from('suhas_post_reposts').insert({original_post_id:Number(d.rp),user_id:me});if(r.error&&r.error.code!=='23505')throw r.error;t.classList.add('on');toast('Reposted to your network')}
- else if(d.sh){e.preventDefault();const url=location.origin+'/net/p/'+d.sh;if(navigator.share)navigator.share({title:'Suhas Net post',url}).catch(()=>{});else{await navigator.clipboard.writeText(url);toast('Link copied')}}
+ else if(d.sh){e.preventDefault();const post=POSTMAP[d.sh];await ensureShareThumbnail(post);const url=location.origin+'/net/p/'+d.sh+'?v=2';if(navigator.share)navigator.share({title:'Suhas Net post',url}).catch(()=>{});else{await navigator.clipboard.writeText(url);toast('Link copied')}}
  else if(d.cm){e.preventDefault();toggleComments(Number(d.cm))}
  else if(d.delcm){must(await sb.from('suhas_post_comments').delete().eq('id',Number(d.delcm)).eq('user_id',me));toggleComments(Number(d.pid),true)}
  else if(d.del){if(!confirm('Delete this post permanently?'))return;must(await sb.from('suhas_posts').delete().eq('id',Number(d.del)).eq('user_id',me));toast('Post deleted');route()}
