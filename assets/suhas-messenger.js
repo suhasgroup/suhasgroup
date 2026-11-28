@@ -96,14 +96,14 @@ const EMO='😀 😂 😍 🥰 😎 🤔 😢 😡 👍 👏 🙏 🔥 💯 🎉
 function renderThread(){const c=convs.find(x=>x.id===active);if(!c)return;const o=c.o;
  $('.sm-r',root).innerHTML=`<div class="sm-th"><button class="sm-ib plain sm-back" data-back>←</button>${av(o,'s')}<div class="t"><b><a href="social.html#/in/${o}" style="color:inherit;text-decoration:none">${esc(nm(o))}</a></b><div class="st" id="sm-st">${online.has(o)?'Active now':esc((PC[o]&&(PC[o].headline||PC[o].position))||'')}</div></div><button class="sm-ib" data-call="audio" title="Audio call">📞</button><button class="sm-ib" data-call="video" title="Video call">🎥</button><button class="sm-ib" data-tmenu title="More">⋯</button></div>
  <div class="sm-msgs" id="sm-msgs"></div><div class="sm-typing" id="sm-typing"></div>
- <form class="sm-form" id="sm-form"><button type="button" class="sm-ib plain" data-emoji title="Emoji">😊</button><button type="button" class="sm-ib plain" data-attach title="Photo, video or PDF">📎</button><input type="text" id="sm-in" maxlength="1500" placeholder="Aa" autocomplete="off"><button class="sm-ib plain" id="sm-send" title="Send" style="font-size:20px">➤</button><input type="file" id="sm-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" hidden><div class="sm-emo" id="sm-emo">${EMO.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join('')}</div></form>`;
+ <form class="sm-form" id="sm-form"><button type="button" class="sm-ib plain" data-emoji title="Emoji">😊</button><button type="button" class="sm-ib plain" data-attach title="Photo, video or PDF">📎</button><input type="text" id="sm-in" maxlength="1500" placeholder="Aa" autocomplete="off"><button type="submit" class="sm-ib plain" id="sm-send" title="Send" style="font-size:20px">➤</button><input type="file" id="sm-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" hidden><div class="sm-emo" id="sm-emo">${EMO.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join('')}</div></form>`;
  root.classList.add('chat');
  const f=$('#sm-form',root),inp=$('#sm-in',root);
- f.onsubmit=async e=>{e.preventDefault();const b=inp.value.trim();if(!b)return;inp.value='';await sendBody(b)};
+ f.onsubmit=async e=>{e.preventDefault();const b=inp.value.trim();if(!b)return;inp.value='';await sendBody(b);try{inp.focus({preventScroll:true})}catch(_){inp.focus()}};
  inp.oninput=()=>{if(threadCh&&!typingT){threadCh.send({type:'broadcast',event:'typing',payload:{u:me}});typingT=setTimeout(()=>typingT=null,2000)}};
  $('#sm-file',root).onchange=async e=>{const file=e.target.files[0];e.target.value='';if(file)await sendFile(file)};
  inp.focus&&setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
-async function sendBody(b){const r=await sb.from('suhas_messages').insert({conversation_id:active,sender_id:me,body:b});if(r.error)toast(r.error.message,true);await loadThread(true)}
+async function sendBody(b){const id=active;const r=await sb.from('suhas_messages').insert({conversation_id:id,sender_id:me,body:b});if(r.error){toast(r.error.message,true);return}await loadThread(true);const inp=$('#sm-in',root);if(inp&&active===id){requestAnimationFrame(()=>{const list=$('#sm-msgs',root);if(list)list.scrollTop=list.scrollHeight;try{inp.focus({preventScroll:true})}catch(_){inp.focus()}})}}
 async function sendFile(file){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','application/pdf':'pdf'})[file.type];
  if(!ext)return toast('Only photos, MP4/WebM videos and PDF files can be sent.',true);if(file.size>26214400)return toast('File must be under 25 MB.',true);
  toast('Sending…');const path=me+'/msg-'+crypto.randomUUID()+'.'+ext;const u=await sb.storage.from('suhas-max-media').upload(path,file,{cacheControl:'31536000',contentType:file.type});if(u.error)return toast(u.error.message,true);
@@ -259,8 +259,10 @@ M.startCall=async function(other,video,conv){
   catch(pushError){console.warn('Background call push failed:',pushError);toast('Call sent while Messenger is open; background alert could not be delivered.',true)}
   call.to=setTimeout(()=>{if(call&&call.state==='ringing-out')endCall('end',true)},45000);
  }catch(e){toast(e.message||'Could not start the call',true);cleanup()}};
-async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in')return;tone(false);
- try{c.local=await media(c.video);updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();await mkPc();await signal(c.peer,'accept',{callId:c.id})}catch(e){toast(e.message,true);endCall('reject')}}
+async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accepting)return;c.accepting=true;tone(false);
+ try{c.local=await media(c.video);if(call!==c)return;await mkPc();if(call!==c)return;updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();await signal(c.peer,'accept',{callId:c.id})}
+ catch(e){if(call===c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}try{c.pc&&c.pc.close()}catch(_){}c.local=null;c.pc=null;c.state='ringing-in';c.accepting=false;drawCall();tone(true)}toast((e&&e.message)||'Could not answer. Check microphone/camera permission and try again.',true);return}
+ if(call===c)c.accepting=false}
 async function onSignal(ev,p){
  if(ev==='invite'){if(call){if(call.id===p.callId)return;updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}await profs([p.from]);call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,q:[]};callUi();drawCall();tone(true);
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
