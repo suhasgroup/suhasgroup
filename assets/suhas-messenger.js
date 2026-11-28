@@ -190,9 +190,9 @@ function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.
   else if(d.e){const i=$('#sm-in',root);i.value+=d.e;i.focus()}
   else if('attach' in d)$('#sm-file',root).click();
   else if('tmenu' in d){const c=convs.find(x=>x.id===active);popMenu(t,[{l:'👤 View profile',fn:()=>location.href='social.html#/in/'+c.o},{l:'📞 Audio call',fn:()=>M.startCall(c.o,false,c.id)},{l:'🎥 Video call',fn:()=>M.startCall(c.o,true,c.id)},{l:'🔇 '+(muted(c.id)?'Unmute':'Mute')+' notifications',fn:()=>{toggleMute(c.id);toast(muted(c.id)?'Muted':'Unmuted')}},{l:'🙈 Hide this chat on this device',fn:()=>{hide(c.id);closeThread();refreshList()}}])}
-  else if('lmenu' in d)popMenu(t,[{l:'✎ New message',fn:newChat},{l:'🔔 Enable notifications & ringtone',fn:askNotify},{l:'👁 Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:'⚙ Settings',href:'social.html#/settings'},{l:'🏠 Suhas Net',href:'social.html'}])};
+  else if('lmenu' in d)popMenu(t,[{l:'✎ New message',fn:newChat},{l:'🔔 Call permissions',fn:showCallPermissions},{l:'🔔 Enable notifications & ringtone',fn:askNotify},{l:'👁 Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:'⚙ Settings',href:'social.html#/settings'},{l:'🏠 Suhas Net',href:'social.html'}])};
  $('.sm-q',root).oninput=renderList;
- const ld=async()=>{await loadConvs();renderList()};
+ const ld=async()=>{await loadConvs();renderList();if(('Notification' in window&&Notification.permission!=='granted')||!navigator.mediaDevices?.getUserMedia)await showCallPermissions();else{let mic='prompt';try{mic=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}if(mic!=='granted')await showCallPermissions()}};
  return ld()}
 const hidSet=()=>{try{return JSON.parse(localStorage.getItem('sm-hidden')||'[]')}catch(e){return[]}};
 const hidden=id=>hidSet().includes(id);const hide=id=>{try{localStorage.setItem('sm-hidden',JSON.stringify([...new Set([...hidSet(),id])]))}catch(e){}};
@@ -220,7 +220,31 @@ async function enablePushNotifications(){
  if(error)throw error;
  toast('Background call notifications enabled on this device.');
 }
-function askNotify(){enablePushNotifications().catch(e=>toast(e.message||'Could not enable notifications',true))}
+function askNotify(){enablePushNotifications().catch(e=>{toast(e.message||'Could not enable notifications',true);showCallPermissions()})}
+async function askMicrophone(){
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Microphone permission needs a supported HTTPS browser.');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  stream.getTracks().forEach(track=>track.stop());
+  toast('Microphone permission enabled on this device.');
+  showCallPermissions();
+ }catch(e){
+  const denied=e&&(['NotAllowedError','PermissionDeniedError'].includes(e.name));
+  toast(denied?'Microphone is blocked. Allow it in your phone browser site settings.':(e.message||'Could not enable microphone.'),true);
+  showCallPermissions();
+ }
+}
+async function showCallPermissions(){
+ let mic='unknown';
+ try{if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'microphone'});mic=p.state}}catch(e){}
+ const notify=('Notification' in window)?Notification.permission:'unsupported';
+ const micLabel=mic==='granted'?'Allowed':mic==='denied'?'Blocked — change browser site settings':'Not enabled';
+ const notifyLabel=notify==='granted'?'Allowed':notify==='denied'?'Blocked — change browser site settings':notify==='unsupported'?'Not supported':'Not enabled';
+ const d=modal('Call permissions',`<p style="margin:0 0 12px;color:#52627b">Enable these permissions on this phone so SUHAS MAX can alert you to incoming calls and use your microphone after you answer.</p><div style="padding:10px 0;border-bottom:1px solid #e1e5ec"><b>Notifications:</b> <span id="sm-notify-state">${esc(notifyLabel)}</span><button id="sm-allow-notify" style="display:block;margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#0b5fff;color:white;font-weight:700">Allow notifications</button></div><div style="padding:10px 0"><b>Microphone:</b> <span id="sm-mic-state">${esc(micLabel)}</span><button id="sm-allow-mic" style="display:block;margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#0b5fff;color:white;font-weight:700">Allow microphone</button></div><p style="font-size:12px;color:#667085;margin:8px 0 0">If permission is blocked, open your phone's browser/app settings → Site settings or Permissions, then allow Notifications and Microphone for SUHAS MAX. Microphone is used only when you start or answer a call.</p>`);
+ const nb=d.querySelector('#sm-allow-notify'),mb=d.querySelector('#sm-allow-mic');
+ if(nb)nb.onclick=async()=>{nb.disabled=true;nb.textContent='Enabling…';try{await enablePushNotifications();d.querySelector('#sm-notify-state').textContent='Allowed'}catch(e){toast(e.message||'Could not enable notifications',true);d.querySelector('#sm-notify-state').textContent=('Notification' in window&&Notification.permission==='denied')?'Blocked — allow in browser settings':'Not enabled'}finally{nb.disabled=false;nb.textContent='Allow notifications'}};
+ if(mb)mb.onclick=async()=>{mb.disabled=true;mb.textContent='Requesting…';await askMicrophone();try{const p=await navigator.permissions.query({name:'microphone'});d.querySelector('#sm-mic-state').textContent=p.state==='granted'?'Allowed':p.state==='denied'?'Blocked — change browser site settings':'Not enabled'}catch(e){d.querySelector('#sm-mic-state').textContent='Check browser permission settings'}mb.disabled=false;mb.textContent='Allow microphone'};
+}
 // ---------------- init (presence, incoming message alerts, calls) ----------------
 M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
  presenceCh=sb.channel('sm-presence',{config:{presence:{key:me}}}).on('presence',{event:'sync'},()=>{online=new Set(Object.keys(presenceCh.presenceState()));if(root&&document.body.contains(root)){renderList();const c=convs.find(x=>x.id===active);const st=$('#sm-st',root);if(c&&st&&online.has(c.o))st.textContent='Active now'}}).subscribe(s=>{if(s==='SUBSCRIBED')presenceCh.track({at:Date.now()})});
