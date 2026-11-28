@@ -62,7 +62,7 @@ export async function onRequestGet({ params, request }) {
   }
   const image = video ? (thumbnail || fallback) :
     (imageMedia ? (media || fallback) : (thumbnail || profileImage || media || fallback));
-  const description = String(p.content || (audio ? "Listen to this audio on Suhas Net" : video ? "Watch this video on Suhas Net" : "View this post on Suhas Net")).replace(/https?:\/\/\\S+/g, "").replace(/\\s+/g, " ").trim().slice(0, 240);
+  const description = String(p.content || (audio ? "Listen to this audio on Suhas Net" : video ? "Watch this video on Suhas Net" : "View this post on Suhas Net")).replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 240);
   const typeLabel = video ? "Video" : audio ? "Audio" : imageMedia ? "Photo" : "Post";
   const title = (p.author_name ? p.author_name + " shared a " : "A ") + typeLabel + " on Suhas Net";
   const videoTags = video && media ? `<meta property="og:video" content="${esc(media)}"><meta property="og:video:secure_url" content="${esc(media)}"><meta property="og:video:type" content="${esc(p.media_type || "video/mp4")}">` : "";
