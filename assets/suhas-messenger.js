@@ -67,13 +67,23 @@ function injectCss(){if(document.getElementById('sm-css'))return;const s=documen
 let smViewportBound=false;
 function syncChatViewport(){
  const vv=window.visualViewport;
- if(!vv||!root||!root.isConnected)return;
+ if(!root||!root.isConnected)return;
  const rect=root.getBoundingClientRect();
- // Only resize a full-screen Messenger surface. Keep the composer in normal
- // flex flow so it stays attached to the chat panel's bottom edge (the keyboard edge).
- if(rect.top<80&&rect.height>200){
-  const h=Math.max(240,Math.round(vv.height));
+ // Match the chat surface to the actually visible viewport (including the
+ // on-screen keyboard). The composer remains in flex flow at the viewport edge.
+ if(rect.top<100&&rect.height>160){
+  const h=Math.max(240,Math.round(vv?vv.height:window.innerHeight));
   root.style.setProperty('--sm-vv-height',h+'px');
+  root.style.height=h+'px';
+  root.style.minHeight='0';
+  root.style.maxHeight=h+'px';
+  if(vv)root.style.transform='translateY('+Math.max(0,Math.round(vv.offsetTop))+'px)';
+  const form=$('#sm-form',root);
+  if(form){
+   form.style.flex='0 0 auto';
+   form.style.flexShrink='0';
+   form.style.marginBottom='2mm';
+  }
   if(active&&document.activeElement===$('#sm-in',root)){
    requestAnimationFrame(()=>{const list=$('#sm-msgs',root);if(list)list.scrollTop=list.scrollHeight});
   }
@@ -122,8 +132,19 @@ function renderThread(){const c=convs.find(x=>x.id===active);if(!c)return;const 
  <div class="sm-msgs" id="sm-msgs"></div><div class="sm-typing" id="sm-typing"></div>
  <form class="sm-form" id="sm-form"><button type="button" class="sm-ib plain" data-emoji title="Emoji">😊</button><button type="button" class="sm-ib plain" data-attach title="Photo, video or PDF">📎</button><input type="text" id="sm-in" maxlength="1500" placeholder="Aa" autocomplete="off"><button type="submit" class="sm-ib plain" id="sm-send" title="Send" style="font-size:20px">➤</button><input type="file" id="sm-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" hidden><div class="sm-emo" id="sm-emo">${EMO.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join('')}</div></form>`;
  root.classList.add('chat');
- const f=$('#sm-form',root),inp=$('#sm-in',root);
- f.onsubmit=async e=>{e.preventDefault();const b=inp.value.trim();if(!b)return;inp.value='';await sendBody(b);try{inp.focus({preventScroll:true})}catch(_){inp.focus()}};
+ const f=$('#sm-form',root),inp=$('#sm-in',root),send=$('#sm-send',root);
+ // Do not let tapping Send steal focus from the input and collapse Android's keyboard.
+ send?.addEventListener('pointerdown',e=>e.preventDefault());
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  const b=inp.value.trim();if(!b)return;
+  const keepFocus=document.activeElement===inp||!!(window.visualViewport&&window.visualViewport.height<window.innerHeight-100);
+  inp.value='';
+  await sendBody(b);
+  if(keepFocus&&active){
+   requestAnimationFrame(()=>{try{inp.focus({preventScroll:true})}catch(_){inp.focus()}syncChatViewport();});
+  }
+ };
  inp.oninput=()=>{if(threadCh&&!typingT){threadCh.send({type:'broadcast',event:'typing',payload:{u:me}});typingT=setTimeout(()=>typingT=null,2000)}};
  $('#sm-file',root).onchange=async e=>{const file=e.target.files[0];e.target.value='';if(file)await sendFile(file)};
  inp.focus&&setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
