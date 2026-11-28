@@ -111,20 +111,15 @@ document.getElementById('signup-form').addEventListener('submit', async function
   if(passVal.length < 8){showMsg('msg','Please use at least 8 characters for a secure password.',false);reset();return;}
   function reset(){ btn.disabled=false; btn.textContent='Sign Up'; }
   try{
-    var appBase = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
-    var emailRedirectTo = 'https://suhasgroup.pages.dev/login.html?verified=1';
-    var r = await sb.auth.signUp({ email: emailVal, password: passVal, options:{ emailRedirectTo: emailRedirectTo, data:{ full_name: fullName, account_type: roleVal, workspace: isO5 ? 'o5' : 'suhas', requested_role: isO5 ? 'USER' : 'USER' } } });
+    var r = await sb.auth.signUp({ email: emailVal, password: passVal, options:{ data:{ full_name: fullName, account_type: roleVal, workspace: isO5 ? 'o5' : 'suhas', requested_role: 'USER' } } });
     if(r.error){ showMsg('msg', r.error.message, false); reset(); return; }
     if(r.data.user && r.data.user.identities && r.data.user.identities.length === 0){ showMsg('msg','This email is already registered. Please login.', false); reset(); return; }
     if(r.data.session){
-      var out = await sb.auth.signOut({scope:'global'});
-      if(out.error) throw out.error;
-      showMsg('msg','Account created successfully. Please log in manually with your email and password.', true);
+      showMsg('msg','Your account is ready! Opening SUHAS GROUP…', true);
       btn.textContent='Account created';
-      document.getElementById('signup-form').reset();
-      setTimeout(function(){ location.href='login.html?next=main-menu.html'; }, 1800);
+      setTimeout(function(){ location.replace('main-menu.html'); }, 500);
     } else {
-      showMsg('msg','Account created. Email confirmation is currently disabled. You can now log in using this exact email and the password you just created.', true);
+      showMsg('msg','Your account request was received, but email confirmation is still required by the current authentication settings. Please contact support or try again after confirmation is disabled.', false);
       reset();
     }
   }catch(err){ showMsg('msg','Error: '+err.message,false); reset(); }
