@@ -1336,3 +1336,9 @@ Date: 2026-11-10
 - Uses existing Supabase tables/RLS only (no migrations). Logo: uploaded SN artwork saved as assets/suhas-net-logo-original.jpg plus 512/192/96 PNG and webp.
 - Tests: JS syntax check; mocked-Supabase Playwright on desktop + mobile (no page errors). NOT verified: real signed-in session on live site, real uploads, realtime, live Cloudflare deploy.
 - Rollback: restore social-classic.html over social.html.
+
+## 2026-11-28 (2) — Suhas Net full LinkedIn feature set
+- social.html rebuilt (LinkedIn-only; no Facebook-style menu/links). Added: 6 post reactions (hover/long-press), polls, articles, #hashtags + hashtag pages, trending, comment delete; profile sections (experience, education, certifications CRUD), skill endorsements, recommendations (request/approve/hide), open-to-work, headline, follow, profile strength, who-viewed-your-profile; companies (create/edit/follow/jobs); jobs (merged SUHAS portal + member-posted jobs, Easy Apply, save, applied tracker, post/close/delete job, applicant management with status, alerts); events (create/attend); groups (create/join/post); saved items; global search page (people/jobs/companies/posts).
+- Supabase (project suhasgroup) additive migrations applied live: 20261128120000_suhas_net_linkedin_features.sql, 20261128130000_suhas_net_saved_member_jobs.sql (new sn_* tables with RLS, 5 new columns on suhas_public_profiles).
+- Tests: JS syntax; mocked-Supabase Playwright desktop+mobile over all 19 routes + modals, no errors. NOT verified: real signed-in session, real RLS behaviour from the browser, uploads, realtime, live deploy.
+- Not built: newsletters, Learning, Premium, InMail, company posts/analytics, email job alerts (alerts are in-app only).

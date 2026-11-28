@@ -119,7 +119,25 @@ textarea{resize:vertical}
  .msg{grid-template-columns:1fr;height:calc(100vh - 130px)}.msg.chat .l{display:none}.msg:not(.chat) .r{display:none}
  .cover{height:130px}.av.xl{width:96px;height:96px}.ph .av.xl{margin-top:-48px}
 }
-.me-top{display:none}
+.me-top{display:none;border:0;background:none;padding:0}
+
+.rxw{position:relative;display:inline-block}.rxp{position:absolute;bottom:100%;left:0;background:#fff;border:1px solid var(--line);border-radius:30px;box-shadow:0 6px 20px #0003;padding:4px 8px;display:none;gap:2px;z-index:20;white-space:nowrap}
+.rxw:hover .rxp,.rxw.show .rxp{display:flex}.rxp button{border:0;background:none;font-size:26px;padding:2px 5px;transition:transform .12s}.rxp button:hover{transform:scale(1.3) translateY(-4px)}
+.poll{padding:4px 16px 12px}.pbar{position:relative;border:1px solid var(--blue);border-radius:8px;margin-top:8px;overflow:hidden;background:#fff;width:100%;text-align:left;padding:9px 12px;font-weight:600;color:var(--blue)}
+.pbar i{position:absolute;left:0;top:0;bottom:0;background:#dbe7ff;z-index:0}.pbar span{position:relative;z-index:1;display:flex;justify-content:space-between}
+.art{padding:2px 16px;font-size:20px;font-weight:700}
+.otw{background:#e8f6ed;border:1px solid #9fd6b3;color:#0f5a2d;border-radius:10px;padding:8px 12px;margin-top:10px;font-size:13px}
+.meter{height:6px;background:#e1e5ec;border-radius:4px;overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:linear-gradient(90deg,#0b5fff,#00a870)}
+.sh{display:flex;align-items:center;padding:14px 20px 0;gap:8px}.sh h3{padding:0;flex:1}
+.item{display:flex;gap:12px;padding:10px 20px}.item .lg{width:44px;height:44px;border-radius:8px;background:#eef4ff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.sk{display:flex;align-items:center;gap:10px;padding:8px 20px;border-top:1px solid var(--line)}.sk:first-of-type{border-top:0}
+.tag{display:inline-block;background:#eef4ff;color:var(--blue-d);border-radius:10px;padding:1px 8px;font-size:12px;margin-right:4px}
+.tagl{display:block;padding:4px 0}
+.lgco{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#0b5fff,#101828);color:#ffe600;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;flex:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:620px){.grid2{grid-template-columns:1fr}}
+.jtabs{display:flex;gap:4px;overflow:auto;border-bottom:1px solid var(--line);padding:0 8px}.jtabs a{padding:12px 12px;color:var(--mut);font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}.jtabs a.on{color:var(--ink);border-bottom-color:var(--blue)}.jtabs a:hover{text-decoration:none;color:var(--ink)}
+.menu{position:fixed;right:14px;top:58px}.menu a.sep{border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+.cm .del{border:0;background:none;color:var(--mut);font-size:12px}
 </style>
 </head>
 <body>
@@ -132,13 +150,14 @@ textarea{resize:vertical}
   <a href="#/jobs" data-r="jobs"><svg viewBox="0 0 24 24"><path d="M17 6V5a3 3 0 0 0-3-3h-4a3 3 0 0 0-3 3v1H2v4a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V6zM9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1H9zm10 9a4.95 4.95 0 0 0 3-1v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a4.95 4.95 0 0 0 3 1z"/></svg>Jobs</a>
   <a href="#/messaging" data-r="messaging"><span class="badge" id="b-msg"></span><svg viewBox="0 0 24 24"><path d="M16 4H8a7 7 0 0 0 0 14h4v4l8.16-5.39A6.78 6.78 0 0 0 23 11a7 7 0 0 0-7-7zm-8 8.25A1.25 1.25 0 1 1 9.25 11 1.25 1.25 0 0 1 8 12.25zm4 0A1.25 1.25 0 1 1 13.25 11 1.25 1.25 0 0 1 12 12.25zm4 0A1.25 1.25 0 1 1 17.25 11 1.25 1.25 0 0 1 16 12.25z"/></svg>Messaging</a>
   <a href="#/notifications" data-r="notifications"><span class="badge" id="b-not"></span><svg viewBox="0 0 24 24"><path d="M22 19h-8.28a2 2 0 1 1-3.44 0H2v-1a4.52 4.52 0 0 1 1.17-2.83l1-1.17h15.7l1 1.17A4.42 4.42 0 0 1 22 18zM18.21 7.44A6.27 6.27 0 0 0 12 2a6.27 6.27 0 0 0-6.21 5.44L5 13h14z"/></svg>Notifications</a>
-  <div class="me"><button id="me-btn" aria-haspopup="true"><img class="av s" id="me-av" src="assets/suhas-net-logo-96.png" alt=""><span>Me ▾</span></button>
-   <div class="menu" id="menu"><div class="row"><img class="av l" id="mm-av" src="assets/suhas-net-logo-96.png" alt=""><div><b id="mm-name">Member</b><div class="sm mut" id="mm-head"></div></div></div>
-    <a class="btn" style="margin:10px 0;display:block;text-align:center" id="mm-view" href="#/in/me">View profile</a>
-    <a href="home.html">SUHAS GROUP home</a><a href="social-classic.html">Classic Suhas Net (old design)</a><button id="signout">Sign out</button></div></div>
+  <div class="me"><button id="me-btn" aria-haspopup="true"><img class="av s" id="me-av" src="assets/suhas-net-logo-96.png" alt=""><span>Me ▾</span></button></div>
  </nav>
- <a class="me-top" href="#/in/me"><img class="av s" id="me-av2" src="assets/suhas-net-logo-96.png" alt="Profile"></a>
+ <button class="me-top" id="me-btn2" aria-label="Menu"><img class="av s" id="me-av2" src="assets/suhas-net-logo-96.png" alt="Menu"></button>
 </div></header>
+<div class="menu" id="menu"><div class="row"><img class="av l" id="mm-av" src="assets/suhas-net-logo-96.png" alt=""><div><b id="mm-name">Member</b><div class="sm mut" id="mm-head"></div></div></div>
+ <a class="btn" style="margin:10px 0;display:block;text-align:center" id="mm-view" href="#/in/me">View profile</a>
+ <a href="#/companies">🏢 Companies</a><a href="#/groups">👥 Groups</a><a href="#/events">📅 Events</a><a href="#/saved">🔖 Saved items</a><a href="#/jobs/applied">📄 My applications</a><a href="#/jobs/mine">➕ Post &amp; manage jobs</a>
+ <a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
 
 <main id="app"></main>
 
@@ -164,33 +183,47 @@ const $=id=>document.getElementById(id),sb=window.sb;
 const DEF='assets/suhas-net-logo-96.png';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
+const nn=v=>{v=(v==null?'':String(v)).trim();return v||null};
 const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<604800)return Math.floor(s/86400)+'d';return new Date(d).toLocaleDateString()};
+const mon=d=>d?new Date(d).toLocaleDateString(undefined,{month:'short',year:'numeric'}):'';
 function toast(t,bad){const e=$('toast');e.textContent=t;e.className='toast'+(bad?' bad':'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
 if(!sb){document.body.innerHTML='<p style="padding:30px">Could not load Suhas Net. Please refresh.</p>';return}
 const sess=(await sb.auth.getSession()).data.session;
 if(!sess){location.replace('login.html?next='+encodeURIComponent('social.html'+location.hash));return}
 const me=sess.user.id,meta=sess.user.user_metadata||{};
-const PC={};                       // profile cache
-const PF='user_id,full_name,company,position,location,skills,profile_photo_url,cover_photo_url,bio,school,college,university,major,education_level,graduation_year,linkedin_url,email_verified';
+const must=r=>{if(r&&r.error)throw r.error;return r};
+// ---------- profile cache ----------
+const PC={};
+const PF='user_id,full_name,company,position,location,skills,profile_photo_url,cover_photo_url,bio,school,college,university,major,education_level,graduation_year,linkedin_url,email_verified,headline,open_to_work,open_to_roles,website,industry';
 async function profs(ids){ids=[...new Set(ids.filter(Boolean))].filter(i=>!PC[i]);if(ids.length){const r=await sb.from('suhas_public_profiles').select(PF).in('user_id',ids);(r.data||[]).forEach(p=>PC[p.user_id]=p);ids.forEach(i=>{if(!PC[i])PC[i]={user_id:i,full_name:'Suhas Net Member'}})}}
 const nm=id=>(PC[id]&&PC[id].full_name)||'Suhas Net Member';
 const av=(id,c='')=>`<img class="av ${c}" src="${esc(safeUrl(PC[id]&&PC[id].profile_photo_url)||DEF)}" alt="" loading="lazy" onerror="this.src='${DEF}'">`;
-const head=id=>{const p=PC[id]||{};return[p.position,p.company].filter(Boolean).join(' at ')||p.location||'Suhas Net member'};
+const head=id=>{const p=PC[id]||{};return p.headline||[p.position,p.company].filter(Boolean).join(' at ')||p.location||'Suhas Net member'};
 const link=id=>`#/in/${id}`;
-// ---------- connections ----------
+const initial=s=>esc((s||'?').trim().charAt(0).toUpperCase());
+// ---------- generic form modal ----------
+function fieldHtml(f){const v=f.v==null?'':f.v,a=(f.req?' required':'')+(f.max?` maxlength="${f.max}"`:'');
+ if(f.t==='ta')return`<label class="fld">${f.l}<textarea name="${f.k}" rows="${f.rows||4}"${a}>${esc(v)}</textarea></label>`;
+ if(f.t==='select')return`<label class="fld">${f.l}<select name="${f.k}">${f.o.map(o=>{const [ov,ol]=Array.isArray(o)?o:[o,o];return`<option value="${esc(ov)}"${String(ov)===String(v)?' selected':''}>${esc(ol)}</option>`}).join('')}</select></label>`;
+ return`<label class="fld">${f.l}<input name="${f.k}" type="${f.t||'text'}" value="${esc(v)}"${a}${f.ph?` placeholder="${esc(f.ph)}"`:''}></label>`}
+function formModal(title,fields,onSave,label='Save',extra=''){
+ $('modc').innerHTML=`<div class="hd2"><h2>${esc(title)}</h2><span class="sp"></span><button class="x" data-close>×</button></div><form class="pad" id="gf">${extra}${fields.map(fieldHtml).join('')}<div class="row" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn g" data-close>Cancel</button><button class="btn p" id="gsave">${label}</button></div></form>`;
+ $('mod').classList.add('open');
+ $('gf').onsubmit=async e=>{e.preventDefault();const b=$('gsave');b.disabled=true;const d=Object.fromEntries(new FormData(e.target).entries());try{await onSave(d,e.target);closeMod()}catch(err){toast(err.message||'Failed',true);b.disabled=false}}}
+function infoModal(html){$('modc').innerHTML=`<div class="hd2"><span class="sp"></span><button class="x" data-close>×</button></div><div class="pad">${html}</div>`;$('mod').classList.add('open')}
+// ---------- connections & follows ----------
 let conn=new Set(),incoming=[],outgoing=[];
 async function loadConn(){
  const r=await sb.from('suhas_friend_requests').select('id,sender_id,recipient_id,status,created_at').or(`sender_id.eq.${me},recipient_id.eq.${me}`);
  conn=new Set();incoming=[];outgoing=[];
  (r.data||[]).forEach(x=>{const o=x.sender_id===me?x.recipient_id:x.sender_id;if(x.status==='accepted')conn.add(o);else if(x.status==='pending'){x.recipient_id===me?incoming.push(x):outgoing.push(x)}});
  await profs([...conn,...incoming.map(x=>x.sender_id),...outgoing.map(x=>x.recipient_id)]);
- const n=incoming.length;['b-net','b-net2'].forEach(i=>{const b=$(i);b.textContent=n;b.style.display=n?'block':'none'});
-}
+ const n=incoming.length;['b-net','b-net2'].forEach(i=>{const b=$(i);b.textContent=n;b.style.display=n?'block':'none'})}
 const relOf=id=>id===me?'me':conn.has(id)?'conn':outgoing.some(x=>x.recipient_id===id)?'sent':incoming.some(x=>x.sender_id===id)?'recv':'none';
-async function connect(id){const r=await sb.from('suhas_friend_requests').insert({sender_id:me,recipient_id:id,status:'pending'});if(r.error)return toast(r.error.message,true);toast('Invitation sent');await loadConn();route()}
-async function respond(reqId,ok){const r=ok?await sb.from('suhas_friend_requests').update({status:'accepted',updated_at:new Date().toISOString()}).eq('id',reqId).eq('recipient_id',me):await sb.from('suhas_friend_requests').delete().eq('id',reqId).eq('recipient_id',me);if(r.error)return toast(r.error.message,true);toast(ok?'You are now connected':'Invitation ignored');await loadConn();route()}
-async function withdraw(id){const r=await sb.from('suhas_friend_requests').delete().eq('sender_id',me).eq('recipient_id',id).eq('status','pending');if(r.error)return toast(r.error.message,true);await loadConn();route()}
-async function disconnect(id){if(!confirm('Remove this connection?'))return;const r=await sb.from('suhas_friend_requests').delete().eq('status','accepted').or(`and(sender_id.eq.${me},recipient_id.eq.${id}),and(sender_id.eq.${id},recipient_id.eq.${me})`);if(r.error)return toast(r.error.message,true);await loadConn();route()}
+async function connect(id){must(await sb.from('suhas_friend_requests').insert({sender_id:me,recipient_id:id,status:'pending'}));toast('Invitation sent');await loadConn();route()}
+async function respond(reqId,ok){must(ok?await sb.from('suhas_friend_requests').update({status:'accepted',updated_at:new Date().toISOString()}).eq('id',reqId).eq('recipient_id',me):await sb.from('suhas_friend_requests').delete().eq('id',reqId).eq('recipient_id',me));toast(ok?'You are now connected':'Invitation ignored');await loadConn();route()}
+async function withdraw(id){must(await sb.from('suhas_friend_requests').delete().eq('sender_id',me).eq('recipient_id',id).eq('status','pending'));await loadConn();route()}
+async function disconnect(id){if(!confirm('Remove this connection?'))return;must(await sb.from('suhas_friend_requests').delete().eq('status','accepted').or(`and(sender_id.eq.${me},recipient_id.eq.${id}),and(sender_id.eq.${id},recipient_id.eq.${me})`));await loadConn();route()}
 function connBtn(id){const r=relOf(id);if(r==='me')return'';
  if(r==='conn')return`<button class="btn p" data-msg="${id}">Message</button>`;
  if(r==='sent')return`<button class="btn g" data-withdraw="${id}">Pending</button>`;
@@ -198,126 +231,240 @@ function connBtn(id){const r=relOf(id);if(r==='me')return'';
  return`<button class="btn" data-connect="${id}">+ Connect</button>`}
 // ---------- own profile ----------
 await profs([me]);
-if(!PC[me]||!PC[me].profile_photo_url&&!PC[me].position&&PC[me].full_name==='Suhas Net Member')PC[me]={user_id:me,full_name:meta.full_name||meta.name||sess.user.email,profile_photo_url:meta.avatar_url||meta.picture};
+if(PC[me]&&PC[me].full_name==='Suhas Net Member'&&!PC[me].position)PC[me]={user_id:me,full_name:meta.full_name||meta.name||sess.user.email,profile_photo_url:meta.avatar_url||meta.picture};
 function paintMe(){const p=PC[me]||{},src=safeUrl(p.profile_photo_url)||DEF;['me-av','mm-av','me-av2'].forEach(i=>$(i).src=src);$('mm-name').textContent=p.full_name||'Member';$('mm-head').textContent=head(me)}
-paintMe();
-await loadConn();
+paintMe();await loadConn();
+function strength(p){const c=[p.profile_photo_url,p.headline||p.position,p.bio,p.location,p.skills,p.cover_photo_url,p.company,p.university||p.college||p.school];return Math.round(c.filter(Boolean).length/c.length*100)}
 // ---------- router ----------
 const app=$('app');let view=0;
 function setNav(r){document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r))}
 async function route(){
- const h=location.hash.replace(/^#\/?/,'')||'home',[p,arg]=h.split('/');const v=++view;
- closeMenu();setNav(p==='in'?'':p);window.scrollTo(0,0);
+ const h=location.hash.replace(/^#\/?/,'')||'home',parts=h.split('/'),p=parts[0],arg=decodeURIComponent(parts.slice(1).join('/')),v=++view;
+ closeMenu();setNav({company:'',companies:'',group:'',groups:'',events:'',saved:'',in:'',post:'',tag:'',search:''}[p]??p);window.scrollTo(0,0);
  try{
-  const fn={home:vHome,network:vNetwork,jobs:vJobs,messaging:vMsg,notifications:vNotif,in:vProfile,post:vPost}[p]||vHome;
+  const fn={home:vHome,network:vNetwork,jobs:vJobs,messaging:vMsg,notifications:vNotif,in:vProfile,post:vPost,companies:vCompanies,company:vCompany,events:vEvents,groups:vGroups,group:vGroup,saved:vSaved,search:vSearch,tag:vTag}[p]||vHome;
   await fn(arg==='me'?me:arg,v);
  }catch(e){console.error(e);app.innerHTML=`<div class="wrap wide"><div class="card empty">Something went wrong: ${esc(e.message||e)}<br><br><button class="btn" onclick="location.reload()">Reload</button></div></div>`}
 }
 window.addEventListener('hashchange',route);
-// ---------- left / right rails ----------
-function leftRail(){const p=PC[me]||{};return`<aside class="lf"><div class="card pc"><div class="cov" style="${p.cover_photo_url?`background:url('${esc(safeUrl(p.cover_photo_url))}') center/cover`:''}"></div><div class="in"><a href="#/in/me">${av(me,'l')}</a><div><a href="#/in/me" style="color:var(--ink)"><b>${esc(p.full_name||'Member')}</b></a></div><div class="sm mut">${esc(head(me))}</div></div>
- <a class="stat" href="#/network" style="text-decoration:none"><span>Connections</span><b>${conn.size}</b></a><a class="stat" href="#/jobs" style="text-decoration:none"><span>Saved jobs</span><b id="sj-count">–</b></a></div>
- <div class="card pad sm" style="margin-top:10px"><a href="#/jobs">Find jobs</a> · <a href="#/network">Grow my network</a> · <a href="home.html">SUHAS GROUP</a></div></aside>`}
+// ---------- rails ----------
+function leftRail(){const p=PC[me]||{},pct=strength(p);return`<aside class="lf"><div class="card pc"><div class="cov" style="${p.cover_photo_url?`background:url('${esc(safeUrl(p.cover_photo_url))}') center/cover`:''}"></div><div class="in"><a href="#/in/me">${av(me,'l')}</a><div><a href="#/in/me" style="color:var(--ink)"><b>${esc(p.full_name||'Member')}</b></a></div><div class="sm mut">${esc(head(me))}</div></div>
+ <a class="stat" href="#/network" style="text-decoration:none"><span>Connections</span><b>${conn.size}</b></a><a class="stat" href="#/jobs/saved" style="text-decoration:none"><span>Saved jobs</span><b id="sj-count">–</b></a><div class="stat" style="display:block"><div class="row"><span>Profile strength</span><span class="sp"></span><b>${pct}%</b></div><div class="meter"><i style="width:${pct}%"></i></div></div></div>
+ <div class="card pad sm" style="margin-top:10px"><a class="tagl" href="#/saved">🔖 Saved items</a><a class="tagl" href="#/groups">👥 Groups</a><a class="tagl" href="#/events">📅 Events</a><a class="tagl" href="#/companies">🏢 Companies</a><a class="tagl" href="#/jobs/mine">➕ Post a job</a></div></aside>`}
 async function suggestions(n=5){const r=await sb.from('suhas_public_profiles').select(PF).neq('user_id',me).order('updated_at',{ascending:false}).limit(40);
  const list=(r.data||[]).filter(p=>relOf(p.user_id)==='none').slice(0,n);list.forEach(p=>PC[p.user_id]=p);return list}
-async function rightRail(){const s=await suggestions(4);
- return`<aside class="rt"><div class="card pad"><h3>People you may know</h3>${s.length?s.map(p=>`<div class="row" style="margin-top:12px;align-items:flex-start">${av(p.user_id)}<div class="t" style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(p.full_name)}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div style="margin-top:6px">${connBtn(p.user_id)}</div></div></div>`).join(''):'<div class="sm mut" style="margin-top:8px">No new suggestions right now.</div>'}</div>
- <div class="card pad" style="margin-top:10px"><div class="row"><img class="av s" src="${DEF}" alt="" style="border-radius:8px"><b>Suhas Net</b></div><div class="sm mut" style="margin-top:6px">Connect with professionals, share updates and discover jobs from SUHAS GROUP.</div></div><div class="foot">Suhas Net © ${new Date().getFullYear()} · <a href="privacy-policy.html">Privacy</a> · <a href="contact.html">Help</a></div></aside>`}
-// ---------- feed ----------
-let media=null;
-function composer(){return`<div class="card comp"><div class="row">${av(me)}<button class="fake" id="open-comp">Start a post</button></div><div class="tools"><button class="mini" id="c-photo"><svg viewBox="0 0 24 24" style="color:#378fe9"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm-3 3a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 16 7zM5 18l4-5 3 3 3-4 4 6z"/></svg>Photo</button><button class="mini" id="c-video"><svg viewBox="0 0 24 24" style="color:#5f9b41"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm-9 11V9l5 3z"/></svg>Video</button><button class="mini" id="c-art"><svg viewBox="0 0 24 24" style="color:#e06847"><path d="M3 3h18v2H3zm0 4h18v2H3zm0 4h12v2H3zm0 4h18v2H3zm0 4h12v2H3z"/></svg>Write article</button></div></div>`}
-function openComposer(accept){
- media=null;
- $('modc').innerHTML=`<div class="hd2"><div class="row">${av(me)}<div><b>${esc(nm(me))}</b><div class="sm mut">Post to</div></div></div><span class="sp"></span><button class="x" data-close>×</button></div>
- <div class="pad"><select id="aud" class="btn g" style="margin-bottom:8px"><option value="public">Anyone</option><option value="friends">Connections only</option><option value="only_me">Only me</option></select>
- <textarea id="ptxt" rows="6" maxlength="5000" placeholder="What do you want to talk about?" style="width:100%;border:0;font:inherit;outline:0"></textarea><div id="pprev"></div>
- <div class="row" style="margin-top:8px"><button class="mini" id="pm"><svg viewBox="0 0 24 24"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zM5 18l4-5 3 3 3-4 4 6z"/></svg>Add photo / video</button><span class="sp"></span><button class="btn p" id="pgo">Post</button></div><input type="file" id="pf" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden></div>`;
- $('mod').classList.add('open');
- const f=$('pf');if(accept)f.accept=accept;
- $('pm').onclick=()=>f.click();
- f.onchange=()=>{const x=f.files[0];if(!x)return;if(x.size>26214400){toast('File must be under 25 MB',true);f.value='';return}media=x;const u=URL.createObjectURL(x);$('pprev').innerHTML=x.type.startsWith('video')?`<video src="${u}" controls style="width:100%;max-height:300px"></video>`:`<img src="${u}" style="width:100%;max-height:300px;object-fit:contain">`};
- $('pgo').onclick=submitPost;if(accept)setTimeout(()=>f.click(),50);
-}
-async function submitPost(){
- const text=$('ptxt').value.trim();if(!text&&!media)return toast('Write something or add a photo/video',true);
- const b=$('pgo');b.disabled=true;b.textContent='Posting…';let up=null;
- try{
-  if(media){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'})[media.type];if(!ext)throw new Error('Unsupported file type');
-   const path=me+'/'+crypto.randomUUID()+'.'+ext;const u=await sb.storage.from('suhas-max-media').upload(path,media,{cacheControl:'31536000',contentType:media.type});if(u.error)throw u.error;
-   up={path,url:sb.storage.from('suhas-max-media').getPublicUrl(path).data.publicUrl,type:media.type}}
-  const r=await sb.from('suhas_posts').insert({user_id:me,content:text||'Shared media',audience:$('aud').value,media_url:up&&up.url,media_path:up&&up.path,media_type:up&&up.type,metadata:{via:'suhas-net-professional'}});
-  if(r.error)throw r.error;closeMod();toast('Post published');route();
- }catch(e){if(up)sb.storage.from('suhas-max-media').remove([up.path]);toast(e.message||'Could not post',true);b.disabled=false;b.textContent='Post'}
-}
+function trending(posts){const m={};posts.forEach(p=>(p.content.match(/#[\p{L}\p{N}_]{2,40}/gu)||[]).forEach(t=>{t=t.toLowerCase();m[t]=(m[t]||0)+1}));return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6)}
+async function rightRail(){const [s,tp]=await Promise.all([suggestions(4),sb.from('suhas_posts').select('content').order('created_at',{ascending:false}).limit(150)]);const tr=trending(tp.data||[]);
+ return`<aside class="rt"><div class="card pad"><h3>People you may know</h3>${s.length?s.map(p=>`<div class="row" style="margin-top:12px;align-items:flex-start">${av(p.user_id)}<div style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(p.full_name)}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div style="margin-top:6px">${connBtn(p.user_id)}</div></div></div>`).join(''):'<div class="sm mut" style="margin-top:8px">No new suggestions right now.</div>'}</div>
+ <div class="card pad" style="margin-top:10px"><h3>Trending on Suhas Net</h3>${tr.length?tr.map(([t,c])=>`<a class="tagl" href="#/tag/${encodeURIComponent(t.slice(1))}"><b>${esc(t)}</b><div class="sm mut">${c} post${c===1?'':'s'}</div></a>`).join(''):'<div class="sm mut" style="margin-top:8px">Use #hashtags in your posts to start a trend.</div>'}</div>
+ <div class="foot">Suhas Net © ${new Date().getFullYear()} · <a href="privacy-policy.html">Privacy</a> · <a href="contact.html">Help</a></div></aside>`}
+// ---------- reactions / posts ----------
+const RX={like:['👍','Like'],celebrate:['👏','Celebrate'],support:['💚','Support'],love:['❤️','Love'],insightful:['💡','Insightful'],funny:['😂','Funny']};
+const ic={cm:'<svg viewBox="0 0 24 24"><path d="M7 9h10v1H7zm0 4h7v-1H7zm16-2a6.78 6.78 0 0 1-2.84 5.61L12 22v-4H8A7 7 0 0 1 8 4h8a7 7 0 0 1 7 7z"/></svg>',rp:'<svg viewBox="0 0 24 24"><path d="M13 4v2l3 .01a2 2 0 0 1 2 2V15h2l-3 4-3-4h2V8l-3-.01v2l-4-3zM11 20v-2l-3-.01a2 2 0 0 1-2-2V9H4l3-4 3 4H8v7l3 .01v-2l4 3z"/></svg>',sh:'<svg viewBox="0 0 24 24"><path d="M21 3 0 10l7.66 4.26L16 8l-6.26 8.34L14 24z"/></svg>',sv:'<svg viewBox="0 0 24 24"><path d="M6 2h12a1 1 0 0 1 1 1v19l-7-4-7 4V3a1 1 0 0 1 1-1z"/></svg>',lk:'<svg viewBox="0 0 24 24"><path d="M19.46 11l-3.91-3.91a7 7 0 0 1-1.69-2.74l-.49-1.47A2.76 2.76 0 0 0 10.76 1 2.75 2.75 0 0 0 8 3.74v1.12a9.19 9.19 0 0 0 .46 2.85L8.89 9H4.12A2.12 2.12 0 0 0 2 11.12a2.16 2.16 0 0 0 .92 1.76A2.11 2.11 0 0 0 2 14.62a2.14 2.14 0 0 0 1.28 2 2 2 0 0 0-.28 1 2.12 2.12 0 0 0 2 2.12v.14A2.12 2.12 0 0 0 7.12 22h7.49a8.08 8.08 0 0 0 3.58-.84l.31-.16H21V11z"/></svg>'};
+function rich(t){let h=esc(t);h=h.replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);return h.replace(/(^|[\s>])#([\p{L}\p{N}_]{2,40})/gu,(m,a,t)=>`${a}<a href="#/tag/${encodeURIComponent(t)}">#${t}</a>`)}
 async function enrich(posts){
  const ids=posts.map(p=>p.id);if(!ids.length)return posts;
  await profs(posts.map(p=>p.user_id));
- const [l,c,rp,sv]=await Promise.all([sb.from('suhas_post_likes').select('post_id,user_id').in('post_id',ids),sb.from('suhas_post_comments').select('post_id').in('post_id',ids),sb.from('suhas_post_reposts').select('original_post_id,user_id').in('original_post_id',ids),sb.from('suhas_saved_posts').select('post_id').eq('user_id',me).in('post_id',ids)]);
- const cnt=(a,k)=>(a.data||[]).reduce((m,x)=>(m[x[k]]=(m[x[k]]||0)+1,m),{});
- const lc=cnt(l,'post_id'),cc=cnt(c,'post_id'),rc=cnt(rp,'original_post_id');
- const liked=new Set((l.data||[]).filter(x=>x.user_id===me).map(x=>x.post_id)),reposted=new Set((rp.data||[]).filter(x=>x.user_id===me).map(x=>x.original_post_id)),saved=new Set((sv.data||[]).map(x=>x.post_id));
- posts.forEach(p=>Object.assign(p,{lc:lc[p.id]||0,cc:cc[p.id]||0,rc:rc[p.id]||0,liked:liked.has(p.id),reposted:reposted.has(p.id),saved:saved.has(p.id)}));return posts}
-const ic={like:'<svg viewBox="0 0 24 24"><path d="M19.46 11l-3.91-3.91a7 7 0 0 1-1.69-2.74l-.49-1.47A2.76 2.76 0 0 0 10.76 1 2.75 2.75 0 0 0 8 3.74v1.12a9.19 9.19 0 0 0 .46 2.85L8.89 9H4.12A2.12 2.12 0 0 0 2 11.12a2.16 2.16 0 0 0 .92 1.76A2.11 2.11 0 0 0 2 14.62a2.14 2.14 0 0 0 1.28 2 2 2 0 0 0-.28 1 2.12 2.12 0 0 0 2 2.12v.14A2.12 2.12 0 0 0 7.12 22h7.49a8.08 8.08 0 0 0 3.58-.84l.31-.16H21V11z"/></svg>',cm:'<svg viewBox="0 0 24 24"><path d="M7 9h10v1H7zm0 4h7v-1H7zm16-2a6.78 6.78 0 0 1-2.84 5.61L12 22v-4H8A7 7 0 0 1 8 4h8a7 7 0 0 1 7 7z"/></svg>',rp:'<svg viewBox="0 0 24 24"><path d="M13 4v2l3 .01a2 2 0 0 1 2 2V15h2l-3 4-3-4h2V8l-3-.01v2l-4-3zM11 20v-2l-3-.01a2 2 0 0 1-2-2V9H4l3-4 3 4H8v7l3 .01v-2l4 3z"/></svg>',sh:'<svg viewBox="0 0 24 24"><path d="M21 3 0 10l7.66 4.26L16 8l-6.26 8.34L14 24z"/></svg>',sv:'<svg viewBox="0 0 24 24"><path d="M6 2h12a1 1 0 0 1 1 1v19l-7-4-7 4V3a1 1 0 0 1 1-1z"/></svg>'};
-function postHtml(p){const mu=safeUrl(p.media_url),v=(p.media_type||'').startsWith('video');
- const mine=p.user_id===me;
+ const [rx,l,c,rp,sv,pv]=await Promise.all([sb.from('sn_post_reactions').select('post_id,user_id,kind').in('post_id',ids),sb.from('suhas_post_likes').select('post_id,user_id').in('post_id',ids),sb.from('suhas_post_comments').select('post_id').in('post_id',ids),sb.from('suhas_post_reposts').select('original_post_id,user_id').in('original_post_id',ids),sb.from('suhas_saved_posts').select('post_id').eq('user_id',me).in('post_id',ids),sb.from('sn_poll_votes').select('post_id,user_id,option_idx').in('post_id',ids)]);
+ const by={};posts.forEach(p=>by[p.id]=p);posts.forEach(p=>Object.assign(p,{rxc:{},mine:null,total:0,legacyMine:false,cc:0,rc:0,saved:false,votes:[],myVote:null}));
+ (rx.data||[]).forEach(x=>{const p=by[x.post_id];if(!p)return;p.rxc[x.kind]=(p.rxc[x.kind]||0)+1;p.total++;if(x.user_id===me)p.mine=x.kind});
+ (l.data||[]).forEach(x=>{const p=by[x.post_id];if(!p)return;if(x.user_id===me){p.legacyMine=true;if(!p.mine)p.mine='like'}p.rxc.like=(p.rxc.like||0)+1;p.total++});
+ (c.data||[]).forEach(x=>by[x.post_id]&&by[x.post_id].cc++);(rp.data||[]).forEach(x=>by[x.original_post_id]&&by[x.original_post_id].rc++);(sv.data||[]).forEach(x=>by[x.post_id]&&(by[x.post_id].saved=true));
+ (pv.data||[]).forEach(x=>{const p=by[x.post_id];if(!p)return;p.votes[x.option_idx]=(p.votes[x.option_idx]||0)+1;if(x.user_id===me)p.myVote=x.option_idx});
+ return posts}
+function pollHtml(p){const o=p.metadata&&p.metadata.poll&&p.metadata.poll.options;if(!Array.isArray(o))return'';const tot=p.votes.reduce((a,b)=>a+(b||0),0);
+ return`<div class="poll">${o.map((t,i)=>p.myVote==null?`<button class="pbar" data-vote="${p.id}" data-i="${i}"><span>${esc(t)}</span></button>`:`<div class="pbar"><i style="width:${tot?Math.round((p.votes[i]||0)/tot*100):0}%"></i><span><span>${esc(t)}${p.myVote===i?' ✓':''}</span><span>${tot?Math.round((p.votes[i]||0)/tot*100):0}%</span></span></div>`).join('')}<div class="sm mut" style="margin-top:6px">${tot} vote${tot===1?'':'s'}</div></div>`}
+function postHtml(p){const mu=safeUrl(p.media_url),v=(p.media_type||'').startsWith('video'),mine=p.user_id===me,m=p.metadata||{};
+ const top=Object.entries(p.rxc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>RX[k][0]).join('');
+ const mr=p.mine?RX[p.mine]:null;
  return`<article class="card post" data-pid="${p.id}"><div class="hd">${av(p.user_id)}<div style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(nm(p.user_id))}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div class="sm mut">${ago(p.created_at)} · ${p.audience==='public'?'🌐':p.audience==='only_me'?'🔒':'👥'}</div></div>${mine?`<button class="mini" data-del="${p.id}" title="Delete post">🗑</button>`:''}</div>
- <div class="body">${esc(p.content)}</div>${mu?`<div class="media">${v?`<video src="${esc(mu)}" controls preload="metadata" playsinline></video>`:`<img src="${esc(mu)}" alt="Post media" loading="lazy">`}</div>`:''}
- <div class="counts"><span>${p.lc?'👍 '+p.lc:''}</span><span><a href="#" data-cm="${p.id}" style="color:inherit">${p.cc} comment${p.cc===1?'':'s'}</a> · ${p.rc} repost${p.rc===1?'':'s'}</span></div>
- <div class="acts"><button class="mini ${p.liked?'on':''}" data-like="${p.id}">${ic.like}Like</button><button class="mini" data-cm="${p.id}">${ic.cm}Comment</button><button class="mini ${p.reposted?'on':''}" data-rp="${p.id}">${ic.rp}Repost</button><button class="mini" data-sh="${p.id}">${ic.sh}Share</button><button class="mini ${p.saved?'on':''}" data-sv="${p.id}">${ic.sv}Save</button></div>
+ ${m.article?`<div class="art">${esc(m.article)}</div>`:''}<div class="body">${rich(p.content)}</div>${pollHtml(p)}${mu?`<div class="media">${v?`<video src="${esc(mu)}" controls preload="metadata" playsinline></video>`:`<img src="${esc(mu)}" alt="Post media" loading="lazy">`}</div>`:''}
+ <div class="counts"><span>${p.total?`${top} ${p.total}`:''}</span><span><a href="#" data-cm="${p.id}" style="color:inherit">${p.cc} comment${p.cc===1?'':'s'}</a> · ${p.rc} repost${p.rc===1?'':'s'}</span></div>
+ <div class="acts"><span class="rxw"><span class="rxp">${Object.entries(RX).map(([k,x])=>`<button data-rx="${k}" data-p="${p.id}" title="${x[1]}">${x[0]}</button>`).join('')}</span><button class="mini ${mr?'on':''}" data-react="${p.id}">${mr?mr[0]+' '+mr[1]:ic.lk+'Like'}</button></span><button class="mini" data-cm="${p.id}">${ic.cm}Comment</button><button class="mini ${p.reposted?'on':''}" data-rp="${p.id}">${ic.rp}Repost</button><button class="mini" data-sh="${p.id}">${ic.sh}Send</button><button class="mini ${p.saved?'on':''}" data-sv="${p.id}">${ic.sv}Save</button></div>
  <div class="cmts" id="cm-${p.id}"></div></article>`}
-async function vHome(_,v){
- app.innerHTML=`<div class="wrap">${leftRail()}<section id="mid">${composer()}<div id="feed"><div class="empty">Loading feed…</div></div></section><div id="rt"></div></div>`;
- sb.from('saved_jobs').select('job_id',{count:'exact',head:true}).eq('user_id',me).then(r=>{const e=$('sj-count');if(e)e.textContent=r.count||0});
- rightRail().then(h=>{if(v===view)$('rt').outerHTML=h});
- const r=await sb.from('suhas_posts').select('id,user_id,content,created_at,media_url,media_type,audience,metadata').order('created_at',{ascending:false}).limit(60);
- if(v!==view)return;if(r.error)throw r.error;
- const posts=await enrich(r.data||[]);if(v!==view)return;
- $('feed').innerHTML=posts.length?posts.map(postHtml).join(''):'<div class="card empty" style="margin-top:10px">No posts yet. Be the first to share an update!</div>';
-}
-async function vPost(id,v){
- app.innerHTML=`<div class="wrap two"><section id="mid"><div class="empty">Loading…</div></section><div id="rt"></div></div>`;
- rightRail().then(h=>{if(v===view)$('rt').outerHTML=h});
- const r=await sb.from('suhas_posts').select('id,user_id,content,created_at,media_url,media_type,audience').eq('id',Number(id)).maybeSingle();
- const posts=r.data?await enrich([r.data]):[];if(v!==view)return;
- $('mid').innerHTML=posts.length?postHtml(posts[0]):'<div class="card empty">This post is unavailable.</div>';
- if(posts.length)toggleComments(posts[0].id,true);
-}
+const POSTSEL='id,user_id,content,created_at,media_url,media_type,audience,metadata';
+async function postsList(q,v){const r=await q;if(v!==view)return null;must(r);return enrich(r.data||[])}
+let media=null;
+function composer(){return`<div class="card comp"><div class="row">${av(me)}<button class="fake" id="open-comp">Start a post</button></div><div class="tools"><button class="mini" id="c-photo"><svg viewBox="0 0 24 24" style="color:#378fe9"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm-3 3a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 16 7zM5 18l4-5 3 3 3-4 4 6z"/></svg>Photo</button><button class="mini" id="c-video"><svg viewBox="0 0 24 24" style="color:#5f9b41"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm-9 11V9l5 3z"/></svg>Video</button><button class="mini" id="c-poll"><svg viewBox="0 0 24 24" style="color:#a872e8"><path d="M3 3h4v18H3zm7 7h4v11h-4zm7-4h4v15h-4z"/></svg>Poll</button><button class="mini" id="c-art"><svg viewBox="0 0 24 24" style="color:#e06847"><path d="M3 3h18v2H3zm0 4h18v2H3zm0 4h12v2H3zm0 4h18v2H3zm0 4h12v2H3z"/></svg>Article</button></div></div>`}
+function openComposer(mode){
+ media=null;
+ $('modc').innerHTML=`<div class="hd2"><div class="row">${av(me)}<div><b>${esc(nm(me))}</b><div class="sm mut">Post to</div></div></div><span class="sp"></span><button class="x" data-close>×</button></div>
+ <div class="pad"><select id="aud" class="btn g" style="margin-bottom:8px"><option value="public">Anyone</option><option value="friends">Connections only</option><option value="only_me">Only me</option></select>
+ ${mode==='art'?'<input id="atitle" maxlength="140" placeholder="Article headline" style="width:100%;border:0;border-bottom:1px solid var(--line);font:inherit;font-size:20px;font-weight:700;padding:6px 0;margin-bottom:8px;outline:0">':''}
+ <textarea id="ptxt" rows="${mode==='art'?9:6}" maxlength="5000" placeholder="${mode==='poll'?'Ask a question…':mode==='art'?'Write your article…':'What do you want to talk about? Use #hashtags'}" style="width:100%;border:0;font:inherit;outline:0"></textarea>
+ ${mode==='poll'?[1,2,3,4].map(i=>`<input class="popt" maxlength="60" placeholder="Option ${i}${i>2?' (optional)':''}" style="width:100%;border:1px solid #c3cad5;border-radius:8px;padding:8px 11px;margin-top:6px;font:inherit">`).join(''):''}<div id="pprev"></div>
+ <div class="row" style="margin-top:8px"><button class="mini" id="pm"><svg viewBox="0 0 24 24"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zM5 18l4-5 3 3 3-4 4 6z"/></svg>Photo / video</button><span class="sp"></span><button class="btn p" id="pgo">Post</button></div><input type="file" id="pf" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden></div>`;
+ $('mod').classList.add('open');const f=$('pf');
+ if(mode==='photo')f.accept='image/jpeg,image/png,image/webp';if(mode==='video')f.accept='video/mp4,video/webm';
+ $('pm').onclick=()=>f.click();
+ f.onchange=()=>{const x=f.files[0];if(!x)return;if(x.size>26214400){toast('File must be under 25 MB',true);f.value='';return}media=x;const u=URL.createObjectURL(x);$('pprev').innerHTML=x.type.startsWith('video')?`<video src="${u}" controls style="width:100%;max-height:300px"></video>`:`<img src="${u}" style="width:100%;max-height:300px;object-fit:contain">`};
+ $('pgo').onclick=()=>submitPost(mode);if(mode==='photo'||mode==='video')setTimeout(()=>f.click(),50)}
+async function submitPost(mode){
+ const text=$('ptxt').value.trim();if(!text&&!media)return toast('Write something or add a photo/video',true);
+ const md={via:'suhas-net-professional'};
+ if(mode==='poll'){const o=[...document.querySelectorAll('.popt')].map(i=>i.value.trim()).filter(Boolean);if(o.length<2)return toast('Add at least two poll options',true);md.poll={options:o}}
+ if(mode==='art'){const t=$('atitle').value.trim();if(!t)return toast('Add an article headline',true);md.article=t}
+ const b=$('pgo');b.disabled=true;b.textContent='Posting…';let up=null;
+ try{
+  if(media){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'})[media.type];if(!ext)throw new Error('Unsupported file type');
+   const path=me+'/'+crypto.randomUUID()+'.'+ext;must(await sb.storage.from('suhas-max-media').upload(path,media,{cacheControl:'31536000',contentType:media.type}));
+   up={path,url:sb.storage.from('suhas-max-media').getPublicUrl(path).data.publicUrl,type:media.type}}
+  must(await sb.from('suhas_posts').insert({user_id:me,content:text||'Shared media',audience:$('aud').value,media_url:up&&up.url,media_path:up&&up.path,media_type:up&&up.type,metadata:md}));
+  closeMod();toast('Post published');route();
+ }catch(e){if(up)sb.storage.from('suhas-max-media').remove([up.path]);toast(e.message||'Could not post',true);b.disabled=false;b.textContent='Post'}}
+async function setReaction(pid,kind,btn){
+ const cur=btn.closest('.post').querySelector('[data-react]').classList.contains('on');
+ const post=btn.closest('.post'),hadKind=post.dataset.mine||'';
+ // remove legacy like for this user (silently) so reactions are the single source
+ await sb.from('suhas_post_likes').delete().eq('post_id',pid).eq('user_id',me);
+ if(kind===null){must(await sb.from('sn_post_reactions').delete().eq('post_id',pid).eq('user_id',me))}
+ else{must(await sb.from('sn_post_reactions').upsert({post_id:pid,user_id:me,kind},{onConflict:'post_id,user_id'}))}
+ const r=await enrich([{id:pid,user_id:post.querySelector('.hd a').getAttribute('href').split('/')[2],content:'',created_at:new Date().toISOString()}]);const p=r[0];
+ const mr=p.mine?RX[p.mine]:null;const bt=post.querySelector('[data-react]');bt.classList.toggle('on',!!mr);bt.innerHTML=mr?mr[0]+' '+mr[1]:ic.lk+'Like';
+ const top=Object.entries(p.rxc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>RX[k][0]).join('');post.querySelector('.counts span').textContent=p.total?`${top} ${p.total}`:''}
 async function toggleComments(id,force){
  const box=$('cm-'+id);if(!box)return;if(box.classList.contains('open')&&!force){box.classList.remove('open');return}
  box.classList.add('open');box.innerHTML='<div class="sm mut">Loading comments…</div>';
  const r=await sb.from('suhas_post_comments').select('id,user_id,content,created_at').eq('post_id',id).order('created_at').limit(100);await profs((r.data||[]).map(c=>c.user_id));
- box.innerHTML=`<form class="cmf" data-cf="${id}">${av(me,'s')}<input maxlength="1000" placeholder="Add a comment…" required><button class="btn p">Post</button></form>`+(r.data||[]).map(c=>`<div class="cm">${av(c.user_id,'s')}<div class="bub"><a href="${link(c.user_id)}" style="color:var(--ink)"><b>${esc(nm(c.user_id))}</b></a> <span class="sm mut">${ago(c.created_at)}</span><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.content)}</div></div></div>`).join('')}
-async function toggle(table,match,ins,on){const q=on?sb.from(table).delete():sb.from(table).insert(ins);const r=on?await Object.entries(match).reduce((a,[k,x])=>a.eq(k,x),q):await q;if(r.error&&!(r.error.code==='23505'))throw r.error}
+ box.innerHTML=`<form class="cmf" data-cf="${id}">${av(me,'s')}<input maxlength="1000" placeholder="Add a comment…" required><button class="btn p">Post</button></form>`+(r.data||[]).map(c=>`<div class="cm">${av(c.user_id,'s')}<div class="bub"><a href="${link(c.user_id)}" style="color:var(--ink)"><b>${esc(nm(c.user_id))}</b></a> <span class="sm mut">${ago(c.created_at)}</span>${c.user_id===me?` <button class="del" data-delcm="${c.id}" data-pid="${id}">Delete</button>`:''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${rich(c.content)}</div></div></div>`).join('')}
+async function vHome(_,v){
+ app.innerHTML=`<div class="wrap">${leftRail()}<section id="mid">${composer()}<div id="feed"><div class="empty">Loading feed…</div></div></section><div id="rt"></div></div>`;
+ Promise.all([sb.from('saved_jobs').select('job_id',{count:'exact',head:true}).eq('user_id',me),sb.from('sn_saved_jobs').select('job_id',{count:'exact',head:true}).eq('user_id',me)]).then(([a,b])=>{const e=$('sj-count');if(e)e.textContent=(a.count||0)+(b.count||0)});
+ rightRail().then(h=>{if(v===view&&$('rt'))$('rt').outerHTML=h});
+ const posts=await postsList(sb.from('suhas_posts').select(POSTSEL).order('created_at',{ascending:false}).limit(60),v);if(!posts)return;
+ $('feed').innerHTML=posts.length?posts.map(postHtml).join(''):'<div class="card empty" style="margin-top:10px">No posts yet. Be the first to share an update!</div>'}
+async function vPost(id,v){
+ app.innerHTML=`<div class="wrap two"><section id="mid"><div class="empty">Loading…</div></section><div id="rt"></div></div>`;
+ rightRail().then(h=>{if(v===view&&$('rt'))$('rt').outerHTML=h});
+ const posts=await postsList(sb.from('suhas_posts').select(POSTSEL).eq('id',Number(id)),v);if(!posts)return;
+ $('mid').innerHTML=posts.length?postHtml(posts[0]):'<div class="card empty">This post is unavailable.</div>';if(posts.length)toggleComments(posts[0].id,true)}
+async function vTag(tag,v){
+ app.innerHTML=`<div class="wrap two"><section id="mid"><div class="card pad"><h2>#${esc(tag)}</h2></div><div id="feed"><div class="empty">Loading…</div></div></section><div id="rt"></div></div>`;
+ rightRail().then(h=>{if(v===view&&$('rt'))$('rt').outerHTML=h});
+ const posts=await postsList(sb.from('suhas_posts').select(POSTSEL).ilike('content','%#'+tag.replace(/[%_,()]/g,'')+'%').order('created_at',{ascending:false}).limit(50),v);if(!posts)return;
+ $('feed').innerHTML=posts.length?posts.map(postHtml).join(''):'<div class="card empty" style="margin-top:10px">No posts with this hashtag yet.</div>'}
 // ---------- network ----------
 async function vNetwork(_,v){
- const s=await suggestions(12);
- if(v!==view)return;
+ const s=await suggestions(12);if(v!==view)return;
  const row=(id,right)=>`<div class="li">${av(id,'l')}<div class="t"><a href="${link(id)}" style="color:var(--ink)"><b>${esc(nm(id))}</b></a><div class="sm mut">${esc(head(id))}</div></div>${right}</div>`;
  app.innerHTML=`<div class="wrap two"><section>
  <div class="card"><div class="pad"><h2>Invitations (${incoming.length})</h2></div>${incoming.length?incoming.map(x=>row(x.sender_id,`<div class="row"><button class="btn g" data-ign="${x.id}">Ignore</button><button class="btn p" data-acc="${x.id}">Accept</button></div>`)).join(''):'<div class="empty">No pending invitations</div>'}</div>
  ${outgoing.length?`<div class="card" style="margin-top:10px"><div class="pad"><h2>Sent (${outgoing.length})</h2></div>${outgoing.map(x=>row(x.recipient_id,`<button class="btn g" data-withdraw="${x.recipient_id}">Withdraw</button>`)).join('')}</div>`:''}
  <div class="card" style="margin-top:10px"><div class="pad"><h2>Connections (${conn.size})</h2></div>${conn.size?[...conn].map(id=>row(id,`<div class="row"><button class="btn p" data-msg="${id}">Message</button><button class="btn g" data-disc="${id}">Remove</button></div>`)).join(''):'<div class="empty">Connect with people to build your network.</div>'}</div>
- </section><aside class="rt"><div class="card"><div class="pad"><h2>People you may know</h2></div>${s.length?s.map(p=>row(p.user_id,connBtn(p.user_id))).join(''):'<div class="empty">No suggestions</div>'}</div></aside></div>`;
-}
+ </section><aside class="rt"><div class="card"><div class="pad"><h2>People you may know</h2></div>${s.length?s.map(p=>row(p.user_id,connBtn(p.user_id))).join(''):'<div class="empty">No suggestions</div>'}</div></aside></div>`}
 // ---------- jobs ----------
-let savedJobs=new Set(),jobCache=[];
-async function vJobs(_,v){
- app.innerHTML=`<div class="wrap wide"><section><div class="card"><div class="pad"><h2>Jobs for you</h2><div class="row" style="margin-top:10px;flex-wrap:wrap"><input id="jq" placeholder="Title, skill or company" style="flex:2;min-width:160px;border:1px solid #c3cad5;border-radius:8px;padding:9px 11px;font:inherit"><input id="jl" placeholder="Location" style="flex:1;min-width:120px;border:1px solid #c3cad5;border-radius:8px;padding:9px 11px;font:inherit"><label class="sm"><input type="checkbox" id="jsv"> Saved only</label></div></div><div id="jl-list"><div class="empty">Loading jobs…</div></div></div><div class="foot"><a href="jobs.html">Open the full SUHAS Careers job portal</a></div></section></div>`;
- const [j,s]=await Promise.all([sb.from('jobs').select('id,title,company,location,country,job_type,work_mode,salary,experience,deadline,description,external_url,source,job_code,featured,urgent,status,created_at').order('created_at',{ascending:false}).limit(200),sb.from('saved_jobs').select('job_id').eq('user_id',me)]);
- if(v!==view)return;if(j.error)throw j.error;
- jobCache=(j.data||[]).filter(x=>!x.status||/^(publish|active|open|live)/i.test(x.status));savedJobs=new Set((s.data||[]).map(x=>x.job_id));
- const draw=()=>{const q=$('jq').value.toLowerCase(),l=$('jl').value.toLowerCase(),so=$('jsv').checked;
-  const L=jobCache.filter(x=>(!q||[x.title,x.company,x.description,x.category].join(' ').toLowerCase().includes(q))&&(!l||[x.location,x.country].join(' ').toLowerCase().includes(l))&&(!so||savedJobs.has(x.id)));
-  $('jl-list').innerHTML=L.length?L.map(x=>`<div class="li"><img class="av l" src="assets/suhas-net-logo-96.png" alt="" style="border-radius:8px"><div class="t"><b style="color:var(--blue)">${esc(x.title)}</b><div>${esc(x.company||'SUHAS GROUP')}</div><div class="sm mut">${esc([x.location,x.country].filter(Boolean).join(', '))} ${x.work_mode?'· '+esc(x.work_mode):''} ${x.job_type?'· '+esc(x.job_type):''} ${x.salary?'· '+esc(x.salary):''}</div><div class="sm mut">${ago(x.created_at)} ago ${x.urgent?'· <b style="color:var(--bad)">Urgently hiring</b>':''}${x.featured?' · ⭐ Featured':''}</div><div class="row" style="margin-top:8px"><a class="btn p" href="${esc(safeUrl(x.external_url)||'job.html?'+(x.job_code?'code='+encodeURIComponent(x.job_code):'id='+x.id))}" ${safeUrl(x.external_url)?'target="_blank" rel="noopener noreferrer"':''}>Apply</a><button class="btn ${savedJobs.has(x.id)?'g':''}" data-sj="${x.id}">${savedJobs.has(x.id)?'Saved ✓':'Save'}</button></div></div></div>`).join(''):'<div class="empty">No jobs match your search.</div>'};
- ['jq','jl'].forEach(i=>$(i).oninput=draw);$('jsv').onchange=draw;window.__drawJobs=draw;draw();
-}
+const norm={s:j=>({key:'s'+j.id,src:'s',id:j.id,title:j.title,company:j.company||'SUHAS GROUP',location:[j.location,j.country].filter(Boolean).join(', '),type:j.job_type,mode:j.work_mode,salary:j.salary,desc:[j.description,j.requirements].filter(Boolean).join('\n\n'),url:safeUrl(j.external_url),created:j.created_at,urgent:j.urgent,featured:j.featured,code:j.job_code}),
+ m:j=>({key:'m'+j.id,src:'m',id:j.id,title:j.title,company:j.company_name,location:j.location,type:j.job_type,mode:j.work_mode,salary:j.salary,desc:j.description,url:safeUrl(j.apply_url),created:j.created_at,posted_by:j.posted_by,company_id:j.company_id,status:j.status})};
+let JOBS=[],saved=new Set(),applied={};
+async function loadJobs(){
+ const [a,b,sa,sb2,ap,ap2]=await Promise.all([sb.from('jobs').select('id,title,company,location,country,job_type,work_mode,salary,description,requirements,external_url,job_code,featured,urgent,status,created_at').order('created_at',{ascending:false}).limit(200),sb.from('sn_jobs').select('id,posted_by,company_id,title,company_name,location,job_type,work_mode,salary,description,apply_url,status,created_at').order('created_at',{ascending:false}).limit(200),sb.from('saved_jobs').select('job_id').eq('user_id',me),sb.from('sn_saved_jobs').select('job_id').eq('user_id',me),sb.from('applications').select('job_id,status,created_at').eq('user_id',me),sb.from('sn_job_applications').select('job_id,status,created_at').eq('applicant_id',me)]);
+ JOBS=[...(b.data||[]).filter(x=>x.status==='published'||x.posted_by===me).map(norm.m),...(a.data||[]).filter(x=>!x.status||/^(publish|active|open|live)/i.test(x.status)).map(norm.s)].sort((x,y)=>new Date(y.created)-new Date(x.created));
+ saved=new Set([...(sa.data||[]).map(x=>'s'+x.job_id),...(sb2.data||[]).map(x=>'m'+x.job_id)]);
+ applied={};(ap.data||[]).forEach(x=>applied['s'+x.job_id]=x);(ap2.data||[]).forEach(x=>applied['m'+x.job_id]=x)}
+function jobRow(x,extra=''){return`<div class="li"><div class="lgco" style="width:48px;height:48px;font-size:18px">${initial(x.company)}</div><div class="t"><a href="#" data-job="${x.key}" style="color:var(--blue)"><b>${esc(x.title)}</b></a><div>${esc(x.company)}</div><div class="sm mut">${esc(x.location||'')} ${x.mode?'· '+esc(x.mode):''} ${x.type?'· '+esc(x.type):''} ${x.salary?'· '+esc(x.salary):''}</div><div class="sm mut">${ago(x.created)} ago ${x.urgent?'· <b style="color:var(--bad)">Urgently hiring</b>':''}${applied[x.key]?' · <b style="color:var(--ok)">Applied ✓</b>':''}${x.status==='closed'?' · Closed':''}</div>${extra}</div><button class="mini ${saved.has(x.key)?'on':''}" data-sj="${x.key}" title="Save job">${ic.sv}</button></div>`}
+function jobModal(key){const x=JOBS.find(j=>j.key===key);if(!x)return;
+ infoModal(`<div class="row" style="align-items:flex-start"><div class="lgco">${initial(x.company)}</div><div><h2>${esc(x.title)}</h2><div>${x.company_id?`<a href="#/company/${x.company_id}" data-close>${esc(x.company)}</a>`:esc(x.company)}</div><div class="sm mut">${esc(x.location||'')} ${x.mode?'· '+esc(x.mode):''} ${x.type?'· '+esc(x.type):''} ${x.salary?'· '+esc(x.salary):''} · ${ago(x.created)} ago</div></div></div>
+ <div class="row" style="margin:14px 0;flex-wrap:wrap">${x.posted_by===me?'<span class="sm mut">You posted this job.</span>':applied[x.key]?'<button class="btn g" disabled>Applied ✓</button>':`<button class="btn p" data-apply="${x.key}">Easy Apply</button>`}${x.url?`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Company site ↗</a>`:''}<button class="btn ${saved.has(x.key)?'g':''}" data-sj="${x.key}">${saved.has(x.key)?'Saved ✓':'Save'}</button></div>
+ <h3>About the job</h3><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">${esc(x.desc||'No description provided.')}</div>`)}
+function applyModal(key){const x=JOBS.find(j=>j.key===key);if(!x)return;
+ formModal('Apply to '+x.title,[{k:'note',l:'Cover note (optional)',t:'ta',max:3000,rows:5}],async d=>{
+  if(x.src==='s')must(await sb.from('applications').insert({job_id:x.id,user_id:me,cover_letter:nn(d.note)}));
+  else must(await sb.from('sn_job_applications').insert({job_id:x.id,applicant_id:me,cover_note:nn(d.note)}));
+  applied[x.key]={status:'submitted',created_at:new Date().toISOString()};toast('Application submitted');if(x.url)window.open(x.url,'_blank','noopener');route()},'Submit application',`<div class="row"><div class="lgco" style="width:44px;height:44px;font-size:18px">${initial(x.company)}</div><div><b>${esc(x.title)}</b><div class="sm mut">${esc(x.company)} · Your Suhas Net profile will be shared</div></div></div>`)}
+async function toggleSaveJob(key){const x=JOBS.find(j=>j.key===key);if(!x)return;const on=saved.has(key);
+ const t=x.src==='s'?'saved_jobs':'sn_saved_jobs';
+ must(on?await sb.from(t).delete().eq('user_id',me).eq('job_id',x.id):await sb.from(t).insert({user_id:me,job_id:x.id}));on?saved.delete(key):saved.add(key);toast(on?'Removed from saved jobs':'Job saved')}
+function postJobModal(company){
+ sb.from('sn_companies').select('id,name').eq('owner_id',me).then(r=>{const cs=r.data||[];
+ formModal('Post a job',[{k:'company_id',l:'Company page',t:'select',o:[['','— Not linked to a company page —'],...cs.map(c=>[c.id,c.name])],v:company||''},{k:'title',l:'Job title',req:1,max:160},{k:'company_name',l:'Company name',req:1,max:160,v:company&&cs.find(c=>c.id===company)?cs.find(c=>c.id===company).name:''},{k:'location',l:'Location',max:160},{k:'job_type',l:'Job type',t:'select',o:['Full-time','Part-time','Contract','Internship','Temporary']},{k:'work_mode',l:'Work mode',t:'select',o:['On-site','Hybrid','Remote']},{k:'salary',l:'Salary (optional)',max:80},{k:'description',l:'Job description',t:'ta',rows:6,max:8000,req:1},{k:'apply_url',l:'External apply link (optional)',t:'url',max:500}],async d=>{
+  if(d.apply_url&&!safeUrl(d.apply_url))throw new Error('Apply link must start with https://');
+  must(await sb.from('sn_jobs').insert({posted_by:me,company_id:d.company_id?Number(d.company_id):null,title:d.title.trim(),company_name:d.company_name.trim(),location:nn(d.location),job_type:d.job_type,work_mode:d.work_mode,salary:nn(d.salary),description:nn(d.description),apply_url:nn(d.apply_url)}));toast('Job posted');route()},'Post job')})}
+async function applicantsModal(jobId){
+ const r=await sb.from('sn_job_applications').select('id,applicant_id,cover_note,status,created_at').eq('job_id',jobId).order('created_at',{ascending:false});must(r);await profs((r.data||[]).map(a=>a.applicant_id));
+ infoModal(`<h2>Applicants (${(r.data||[]).length})</h2>${(r.data||[]).map(a=>`<div class="li">${av(a.applicant_id)}<div class="t"><a href="${link(a.applicant_id)}" data-close><b>${esc(nm(a.applicant_id))}</b></a><div class="sm mut">${esc(head(a.applicant_id))} · ${ago(a.created_at)} ago</div>${a.cover_note?`<div style="margin-top:4px;white-space:pre-wrap">${esc(a.cover_note)}</div>`:''}<select data-appst="${a.id}" style="margin-top:6px">${['submitted','viewed','shortlisted','rejected'].map(s=>`<option${s===a.status?' selected':''}>${s}</option>`).join('')}</select></div></div>`).join('')||'<div class="empty">No applicants yet.</div>'}`)}
+async function vJobs(tab,v){
+ tab=tab||'browse';await loadJobs();if(v!==view)return;
+ const tabs=[['browse','Jobs for you'],['saved','Saved'],['applied','Applied'],['mine','My jobs'],['alerts','Alerts']];
+ let body='';
+ if(tab==='browse'){body=`<div class="pad"><div class="row" style="flex-wrap:wrap"><input id="jq" placeholder="Title, skill or company" style="flex:2;min-width:160px;border:1px solid #c3cad5;border-radius:8px;padding:9px 11px;font:inherit"><input id="jl" placeholder="Location" style="flex:1;min-width:120px;border:1px solid #c3cad5;border-radius:8px;padding:9px 11px;font:inherit"><select id="jm" style="border:1px solid #c3cad5;border-radius:8px;padding:9px"><option value="">Any mode</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select></div></div><div id="jl-list"></div>`}
+ else if(tab==='saved'){const L=JOBS.filter(j=>saved.has(j.key));body=L.length?L.map(j=>jobRow(j)).join(''):'<div class="empty">No saved jobs yet.</div>'}
+ else if(tab==='applied'){const L=JOBS.filter(j=>applied[j.key]);body=L.length?L.map(j=>jobRow(j,`<div class="sm">Status: <b>${esc(applied[j.key].status||'submitted')}</b></div>`)).join(''):'<div class="empty">You have not applied to any job yet.</div>'}
+ else if(tab==='mine'){const L=JOBS.filter(j=>j.posted_by===me);const cnt={};if(L.length){const r=await sb.from('sn_job_applications').select('job_id').in('job_id',L.map(j=>j.id));(r.data||[]).forEach(a=>cnt[a.job_id]=(cnt[a.job_id]||0)+1)}
+  body=`<div class="pad row"><span class="mut">Hire on Suhas Net — post a job and manage applicants.</span><span class="sp"></span><button class="btn p" id="post-job">+ Post a job</button></div>`+(L.length?L.map(j=>jobRow(j,`<div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn" data-applicants="${j.id}">Applicants (${cnt[j.id]||0})</button><button class="btn g" data-closejob="${j.id}" data-st="${j.status==='closed'?'published':'closed'}">${j.status==='closed'?'Reopen':'Close job'}</button><button class="btn g" data-deljob="${j.id}">Delete</button></div>`)).join(''):'<div class="empty">You have not posted any job.</div>')}
+ else if(tab==='alerts'){const r=await sb.from('sn_job_alerts').select('id,keywords,location').eq('user_id',me).order('created_at',{ascending:false});const al=r.data||[];
+  body=`<div class="pad row"><span class="mut">Create alerts to see matching new jobs here.</span><span class="sp"></span><button class="btn p" id="add-alert">+ Create alert</button></div>`+(al.length?al.map(a=>{const mt=JOBS.filter(j=>[j.title,j.company,j.desc].join(' ').toLowerCase().includes(a.keywords.toLowerCase())&&(!a.location||(j.location||'').toLowerCase().includes(a.location.toLowerCase())));return`<div class="li"><div class="t"><b>${esc(a.keywords)}</b> ${a.location?'· '+esc(a.location):''}<div class="sm mut">${mt.length} matching job${mt.length===1?'':'s'}</div>${mt.slice(0,3).map(j=>`<div><a href="#" data-job="${j.key}">${esc(j.title)}</a> <span class="sm mut">${esc(j.company)}</span></div>`).join('')}</div><button class="btn g" data-delalert="${a.id}">Delete</button></div>`}).join(''):'<div class="empty">No alerts yet.</div>')}
+ app.innerHTML=`<div class="wrap wide"><section><div class="card"><div class="jtabs">${tabs.map(([k,l])=>`<a href="#/jobs/${k}" class="${k===tab?'on':''}">${l}</a>`).join('')}</div>${body}</div><div class="foot"><a href="jobs.html">SUHAS Careers job portal</a></div></section></div>`;
+ if(tab==='browse'){const draw=()=>{const q=$('jq').value.toLowerCase(),l=$('jl').value.toLowerCase(),m=$('jm').value.toLowerCase();const L=JOBS.filter(x=>(!q||[x.title,x.company,x.desc].join(' ').toLowerCase().includes(q))&&(!l||(x.location||'').toLowerCase().includes(l))&&(!m||(x.mode||'').toLowerCase().includes(m)));$('jl-list').innerHTML=L.length?L.map(j=>jobRow(j)).join(''):'<div class="empty">No jobs match your search.</div>'};['jq','jl'].forEach(i=>$(i).oninput=draw);$('jm').onchange=draw;draw()}
+ if(tab==='mine')$('post-job').onclick=()=>postJobModal();
+ if(tab==='alerts')$('add-alert').onclick=()=>formModal('Create job alert',[{k:'keywords',l:'Keywords',req:1,max:120,ph:'e.g. quality engineer'},{k:'location',l:'Location (optional)',max:120}],async d=>{must(await sb.from('sn_job_alerts').insert({user_id:me,keywords:d.keywords.trim(),location:nn(d.location)}));toast('Alert created');route()})}
+// ---------- companies ----------
+async function vCompanies(_,v){
+ const r=await sb.from('sn_companies').select('id,owner_id,name,tagline,industry,size,location').order('created_at',{ascending:false}).limit(60);must(r);if(v!==view)return;
+ app.innerHTML=`<div class="wrap wide"><section><div class="card"><div class="pad row"><h2>Company pages</h2><span class="sp"></span><button class="btn p" id="new-co">+ Create company page</button></div><div class="pad" style="padding-top:0"><input id="coq" placeholder="Search companies" style="width:100%;border:1px solid #c3cad5;border-radius:8px;padding:9px 11px;font:inherit"></div><div id="co-list"></div></div></section></div>`;
+ const draw=()=>{const q=$('coq').value.toLowerCase();const L=(r.data||[]).filter(c=>!q||[c.name,c.industry,c.location].join(' ').toLowerCase().includes(q));$('co-list').innerHTML=L.length?L.map(c=>`<div class="li"><div class="lgco">${initial(c.name)}</div><div class="t"><a href="#/company/${c.id}" style="color:var(--ink)"><b>${esc(c.name)}</b></a><div class="sm">${esc(c.tagline||'')}</div><div class="sm mut">${esc([c.industry,c.size,c.location].filter(Boolean).join(' · '))}</div></div></div>`).join(''):'<div class="empty">No company pages yet. Create the first one!</div>'};$('coq').oninput=draw;draw();
+ $('new-co').onclick=()=>companyForm()}
+function companyForm(c){c=c||{};formModal(c.id?'Edit company page':'Create company page',[{k:'name',l:'Company name',req:1,max:120,v:c.name},{k:'tagline',l:'Tagline',max:220,v:c.tagline},{k:'industry',l:'Industry',max:120,v:c.industry},{k:'size',l:'Company size',t:'select',o:['1-10','11-50','51-200','201-500','501-1000','1001-5000','5000+'],v:c.size},{k:'location',l:'Headquarters',max:160,v:c.location},{k:'website',l:'Website',t:'url',max:300,v:c.website},{k:'about',l:'About',t:'ta',rows:5,max:5000,v:c.about}],async d=>{
+ if(d.website&&!safeUrl(d.website))throw new Error('Website must start with https://');
+ const row={name:d.name.trim(),tagline:nn(d.tagline),industry:nn(d.industry),size:d.size,location:nn(d.location),website:nn(d.website),about:nn(d.about)};
+ if(c.id){must(await sb.from('sn_companies').update(row).eq('id',c.id).eq('owner_id',me));toast('Company updated');route()}
+ else{const r=must(await sb.from('sn_companies').insert({...row,owner_id:me}).select('id').single());toast('Company page created');location.hash='#/company/'+r.data.id}})}
+async function vCompany(id,v){
+ const [c,f,j]=await Promise.all([sb.from('sn_companies').select('*').eq('id',Number(id)).maybeSingle(),sb.from('sn_company_follows').select('user_id').eq('company_id',Number(id)),sb.from('sn_jobs').select('id,posted_by,company_id,title,company_name,location,job_type,work_mode,salary,description,apply_url,status,created_at').eq('company_id',Number(id)).order('created_at',{ascending:false})]);
+ if(v!==view)return;const co=c.data;if(!co){app.innerHTML='<div class="wrap wide"><div class="card empty">Company page not found.</div></div>';return}
+ await profs([co.owner_id]);const fol=(f.data||[]).some(x=>x.user_id===me),own=co.owner_id===me;
+ const jobs=(j.data||[]).filter(x=>x.status==='published').map(norm.m);jobs.forEach(x=>{if(!JOBS.find(y=>y.key===x.key))JOBS.push(x)});await loadJobsLite();
+ app.innerHTML=`<div class="wrap two"><section><div class="card"><div class="cover" style="height:120px"></div><div class="ph"><div class="row" style="align-items:flex-end"><div class="lgco" style="width:96px;height:96px;font-size:40px;margin-top:-48px;border:4px solid #fff">${initial(co.name)}</div><span class="sp"></span>${own?`<button class="btn" id="edit-co">✎ Edit</button><button class="btn p" id="co-job">+ Post a job</button>`:`<button class="btn ${fol?'g':'p'}" data-cofollow="${co.id}">${fol?'Following ✓':'+ Follow'}</button>`}</div>
+ <h1 style="font-size:22px;margin-top:8px">${esc(co.name)}</h1><div>${esc(co.tagline||'')}</div><div class="sm mut">${esc([co.industry,co.location,co.size?co.size+' employees':''].filter(Boolean).join(' · '))} · ${(f.data||[]).length} follower${(f.data||[]).length===1?'':'s'}</div>${safeUrl(co.website)?`<div style="margin-top:6px"><a href="${esc(safeUrl(co.website))}" target="_blank" rel="noopener noreferrer">${esc(co.website)} ↗</a></div>`:''}<div class="sm mut" style="margin-top:4px">Page admin: <a href="${link(co.owner_id)}">${esc(nm(co.owner_id))}</a></div></div></div>
+ ${co.about?`<div class="card sec"><h3>About</h3><div class="c">${esc(co.about)}</div></div>`:''}
+ <div class="card sec"><h3>Open jobs (${jobs.length})</h3>${jobs.length?jobs.map(x=>jobRow(x)).join(''):'<div class="c mut">No open positions right now.</div>'}</div></section><aside class="rt"><div class="card pad"><h3>Explore more</h3><a class="tagl" href="#/companies">All company pages</a><a class="tagl" href="#/jobs">Browse jobs</a></div></aside></div>`;
+ if(own){$('edit-co').onclick=()=>companyForm(co);$('co-job').onclick=()=>postJobModal(co.id)}}
+async function loadJobsLite(){if(!Object.keys(applied).length&&!saved.size)await loadJobs()}
+// ---------- events ----------
+async function vEvents(_,v){
+ const [e,a]=await Promise.all([sb.from('sn_events').select('*').gte('starts_at',new Date(Date.now()-864e5).toISOString()).order('starts_at').limit(60),sb.from('sn_event_attendees').select('event_id,user_id')]);must(e);if(v!==view)return;
+ await profs((e.data||[]).map(x=>x.organizer_id));const cnt={},mine=new Set();(a.data||[]).forEach(x=>{cnt[x.event_id]=(cnt[x.event_id]||0)+1;if(x.user_id===me)mine.add(x.event_id)});
+ app.innerHTML=`<div class="wrap wide"><section><div class="card"><div class="pad row"><h2>Events</h2><span class="sp"></span><button class="btn p" id="new-ev">+ Create event</button></div>${(e.data||[]).length?e.data.map(x=>`<div class="li"><div class="lgco" style="flex-direction:column;font-size:13px;line-height:1.1"><span>${new Date(x.starts_at).toLocaleDateString(undefined,{month:'short'})}</span><span style="font-size:20px">${new Date(x.starts_at).getDate()}</span></div><div class="t"><b>${esc(x.title)}</b><div class="sm mut">${new Date(x.starts_at).toLocaleString()} · ${esc(x.location||'Online')}</div><div class="sm">${esc(x.description||'')}</div><div class="sm mut">By <a href="${link(x.organizer_id)}">${esc(nm(x.organizer_id))}</a> · ${cnt[x.id]||0} attending</div><div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn ${mine.has(x.id)?'g':'p'}" data-attend="${x.id}" data-on="${mine.has(x.id)?1:0}">${mine.has(x.id)?'Attending ✓':'Attend'}</button>${safeUrl(x.online_url)?`<a class="btn" href="${esc(safeUrl(x.online_url))}" target="_blank" rel="noopener noreferrer">Join link ↗</a>`:''}${x.organizer_id===me?`<button class="btn g" data-delev="${x.id}">Delete</button>`:''}</div></div></div>`).join(''):'<div class="empty">No upcoming events. Create one!</div>'}</div></section></div>`;
+ $('new-ev').onclick=()=>formModal('Create event',[{k:'title',l:'Event name',req:1,max:160},{k:'starts_at',l:'Date and time',t:'datetime-local',req:1},{k:'location',l:'Location (leave empty if online)',max:200},{k:'online_url',l:'Online event link',t:'url',max:400},{k:'description',l:'Description',t:'ta',max:4000}],async d=>{
+  if(d.online_url&&!safeUrl(d.online_url))throw new Error('Link must start with https://');
+  must(await sb.from('sn_events').insert({organizer_id:me,title:d.title.trim(),starts_at:new Date(d.starts_at).toISOString(),location:nn(d.location),online_url:nn(d.online_url),description:nn(d.description)}));toast('Event created');route()})}
+// ---------- groups ----------
+async function vGroups(_,v){
+ const [g,m]=await Promise.all([sb.from('suhas_groups').select('id,name,description,category,privacy,created_by').order('created_at',{ascending:false}).limit(60),sb.from('suhas_group_members').select('group_id,user_id')]);must(g);if(v!==view)return;
+ const cnt={},mine=new Set();(m.data||[]).forEach(x=>{cnt[x.group_id]=(cnt[x.group_id]||0)+1;if(x.user_id===me)mine.add(x.group_id)});
+ app.innerHTML=`<div class="wrap wide"><section><div class="card"><div class="pad row"><h2>Groups</h2><span class="sp"></span><button class="btn p" id="new-gr">+ Create group</button></div>${(g.data||[]).length?g.data.map(x=>`<div class="li"><div class="lgco">${initial(x.name)}</div><div class="t"><a href="#/group/${x.id}" style="color:var(--ink)"><b>${esc(x.name)}</b></a><div class="sm mut">${esc(x.category||'General')} · ${cnt[x.id]||0} member${cnt[x.id]===1?'':'s'}</div><div class="sm">${esc(x.description||'')}</div></div><button class="btn ${mine.has(x.id)?'g':'p'}" data-gjoin="${x.id}" data-on="${mine.has(x.id)?1:0}">${mine.has(x.id)?'Leave':'Join'}</button></div>`).join(''):'<div class="empty">No groups yet. Create the first group!</div>'}</div></section></div>`;
+ $('new-gr').onclick=()=>formModal('Create group',[{k:'name',l:'Group name',req:1,max:80},{k:'category',l:'Category',max:60,v:'General'},{k:'privacy',l:'Privacy',t:'select',o:[['public','Public'],['private','Private']]},{k:'description',l:'Description',t:'ta',max:500}],async d=>{
+  const r=must(await sb.from('suhas_groups').insert({name:d.name.trim(),category:nn(d.category)||'General',privacy:d.privacy,description:nn(d.description)||'',created_by:me}).select('id').single());
+  await sb.from('suhas_group_members').insert({group_id:r.data.id,user_id:me,role:'admin'});toast('Group created');location.hash='#/group/'+r.data.id})}
+async function vGroup(id,v){
+ const [g,m,p]=await Promise.all([sb.from('suhas_groups').select('*').eq('id',id).maybeSingle(),sb.from('suhas_group_members').select('user_id,role').eq('group_id',id),sb.from('suhas_group_posts').select('id,user_id,content,created_at').eq('group_id',id).order('created_at',{ascending:false}).limit(50)]);
+ if(v!==view)return;const gr=g.data;if(!gr){app.innerHTML='<div class="wrap wide"><div class="card empty">Group not found or private.</div></div>';return}
+ const isMem=(m.data||[]).some(x=>x.user_id===me);await profs([...(p.data||[]).map(x=>x.user_id)]);
+ app.innerHTML=`<div class="wrap two"><section><div class="card pad"><div class="row"><div class="lgco">${initial(gr.name)}</div><div style="flex:1"><h2>${esc(gr.name)}</h2><div class="sm mut">${esc(gr.category||'')} · ${esc(gr.privacy)} group · ${(m.data||[]).length} members</div></div><button class="btn ${isMem?'g':'p'}" data-gjoin="${gr.id}" data-on="${isMem?1:0}">${isMem?'Leave':'Join'}</button></div><p>${esc(gr.description||'')}</p></div>
+ ${isMem?`<form class="card pad" id="gpost" style="margin-top:10px"><textarea id="gtxt" rows="3" maxlength="2000" placeholder="Start a conversation in this group" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit" required></textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn p">Post</button></div></form>`:'<div class="card empty" style="margin-top:10px">Join the group to post and read discussions.</div>'}
+ ${(p.data||[]).map(x=>`<div class="card post"><div class="hd">${av(x.user_id)}<div><a href="${link(x.user_id)}" style="color:var(--ink)"><b>${esc(nm(x.user_id))}</b></a><div class="sm mut">${ago(x.created_at)}</div></div></div><div class="body">${rich(x.content)}</div></div>`).join('')}</section><aside class="rt"><div class="card pad"><a href="#/groups">← All groups</a></div></aside></div>`;
+ const f=$('gpost');if(f)f.onsubmit=async e=>{e.preventDefault();must(await sb.from('suhas_group_posts').insert({group_id:id,user_id:me,content:$('gtxt').value.trim()}));route()}}
+// ---------- saved ----------
+async function vSaved(_,v){
+ const s=await sb.from('suhas_saved_posts').select('post_id').eq('user_id',me).order('created_at',{ascending:false});must(s);const ids=(s.data||[]).map(x=>x.post_id);
+ const posts=ids.length?await postsList(sb.from('suhas_posts').select(POSTSEL).in('id',ids),v):[];if(!posts)return;await loadJobs();if(v!==view)return;const L=JOBS.filter(j=>saved.has(j.key));
+ app.innerHTML=`<div class="wrap two"><section><div class="card"><div class="pad"><h2>Saved jobs (${L.length})</h2></div>${L.length?L.map(j=>jobRow(j)).join(''):'<div class="empty">No saved jobs.</div>'}</div><h3 style="margin:16px 4px 0">Saved posts (${posts.length})</h3>${posts.length?posts.map(postHtml).join(''):'<div class="card empty" style="margin-top:10px">No saved posts.</div>'}</section><div id="rt"></div></div>`;
+ rightRail().then(h=>{if(v===view&&$('rt'))$('rt').outerHTML=h})}
+// ---------- search ----------
+async function vSearch(q,v){
+ const k=q.replace(/[%,()*_]/g,' ').trim();$('q').value=q;
+ app.innerHTML=`<div class="wrap wide"><section><div class="card"><div class="pad"><h2>Results for “${esc(q)}”</h2></div><div id="sr"><div class="empty">Searching…</div></div></div></section></div>`;
+ if(k.length<2){$('sr').innerHTML='<div class="empty">Type at least 2 characters.</div>';return}
+ const [pp,po,co]=await Promise.all([sb.from('suhas_public_profiles').select(PF).or(`full_name.ilike.%${k}%,position.ilike.%${k}%,headline.ilike.%${k}%,company.ilike.%${k}%,skills.ilike.%${k}%`).limit(20),sb.from('suhas_posts').select(POSTSEL).ilike('content','%'+k+'%').order('created_at',{ascending:false}).limit(10),sb.from('sn_companies').select('id,name,tagline,industry,location').or(`name.ilike.%${k}%,industry.ilike.%${k}%`).limit(10)]);
+ await loadJobs();if(v!==view)return;(pp.data||[]).forEach(p=>PC[p.user_id]=p);const jb=JOBS.filter(j=>[j.title,j.company,j.desc].join(' ').toLowerCase().includes(k.toLowerCase())).slice(0,10);const posts=await enrich(po.data||[]);
+ const sec=(t,n,h)=>n?`<h3 style="padding:14px 16px 4px;border-top:1px solid var(--line)">${t} (${n})</h3>${h}`:'';
+ $('sr').innerHTML=sec('People',(pp.data||[]).length,(pp.data||[]).map(p=>`<div class="li">${av(p.user_id)}<div class="t"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(p.full_name)}</b></a><div class="sm mut">${esc(head(p.user_id))}</div></div>${connBtn(p.user_id)}</div>`).join(''))+sec('Jobs',jb.length,jb.map(j=>jobRow(j)).join(''))+sec('Companies',(co.data||[]).length,(co.data||[]).map(c=>`<div class="li"><div class="lgco" style="width:44px;height:44px;font-size:18px">${initial(c.name)}</div><div class="t"><a href="#/company/${c.id}" style="color:var(--ink)"><b>${esc(c.name)}</b></a><div class="sm mut">${esc(c.tagline||c.industry||'')}</div></div></div>`).join(''))+sec('Posts',posts.length,posts.map(postHtml).join(''))||'<div class="empty">No results found.</div>'}
 // ---------- messaging ----------
 let activeConv=null,msgChan=null,pollT=null;
-async function unreadMsgs(){try{const m=await sb.from('suhas_conversation_members').select('conversation_id').eq('user_id',me);const ids=(m.data||[]).map(x=>x.conversation_id);if(!ids.length)return setBadge('msg',0);const r=await sb.from('suhas_messages').select('id',{count:'exact',head:true}).in('conversation_id',ids).neq('sender_id',me).is('read_at',null);setBadge('msg',r.count||0)}catch(e){}}
 function setBadge(k,n){['b-'+k,'b-'+k+'2'].forEach(i=>{const b=$(i);if(!b)return;b.textContent=n>99?'99+':n;b.style.display=n?'block':'none'})}
+async function unreadMsgs(){try{const m=await sb.from('suhas_conversation_members').select('conversation_id').eq('user_id',me);const ids=(m.data||[]).map(x=>x.conversation_id);if(!ids.length)return setBadge('msg',0);const r=await sb.from('suhas_messages').select('id',{count:'exact',head:true}).in('conversation_id',ids).neq('sender_id',me).is('read_at',null);setBadge('msg',r.count||0)}catch(e){}}
 async function findConv(other){const old=await sb.from('suhas_conversation_members').select('conversation_id').eq('user_id',me);let found=null;if(old.data&&old.data.length){const m=await sb.from('suhas_conversation_members').select('conversation_id').in('conversation_id',old.data.map(x=>x.conversation_id)).eq('user_id',other);found=m.data&&m.data[0]&&m.data[0].conversation_id}
- if(!found){const c=await sb.from('suhas_conversations').insert({created_by:me}).select('id').single();if(c.error)throw c.error;const a=await sb.from('suhas_conversation_members').insert([{conversation_id:c.data.id,user_id:me},{conversation_id:c.data.id,user_id:other}]);if(a.error)throw a.error;found=c.data.id}return found}
-async function startMsg(other){try{const id=await findConv(other);location.hash='#/messaging/'+id}catch(e){toast(e.message,true)}}
+ if(!found){const c=must(await sb.from('suhas_conversations').insert({created_by:me}).select('id').single());must(await sb.from('suhas_conversation_members').insert([{conversation_id:c.data.id,user_id:me},{conversation_id:c.data.id,user_id:other}]));found=c.data.id}return found}
+async function startMsg(other){try{location.hash='#/messaging/'+await findConv(other)}catch(e){toast(e.message,true)}}
 async function vMsg(arg,v){
  clearInterval(pollT);if(msgChan){sb.removeChannel(msgChan);msgChan=null}
  app.innerHTML=`<div class="wrap wide"><div class="card msg ${arg?'chat':''}" id="msgbox"><div class="l" id="cl"><div class="pad"><h2>Messaging</h2></div><div class="empty">Loading…</div></div><div class="r" id="cr"><div class="empty">Select a conversation</div></div></div></div>`;
@@ -328,104 +475,155 @@ async function vMsg(arg,v){
   await profs(Object.values(other));convs=ids.map(id=>({id,o:other[id],last:last[id],un:un[id]||0})).sort((a,b)=>new Date((b.last||{}).created_at||0)-new Date((a.last||{}).created_at||0))}
  if(v!==view)return;
  $('cl').innerHTML=`<div class="pad"><h2>Messaging</h2></div>`+(convs.length?convs.map(c=>`<div class="cv ${c.id===arg?'on':''}" data-conv="${c.id}">${av(c.o)}<div style="min-width:0;flex:1"><b>${esc(nm(c.o))}</b><div class="sm mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last?c.last.body:'No messages yet')}</div></div>${c.un?`<span class="badge" style="position:static;display:block">${c.un}</span>`:''}</div>`).join(''):'<div class="empty">No conversations yet. Visit <a href="#/network">My Network</a> and message a connection.</div>');
- if(arg){activeConv=arg;const c=convs.find(x=>x.id===arg);await openThread(arg,c&&c.o,v)}
-}
+ if(arg){activeConv=arg;const c=convs.find(x=>x.id===arg);await openThread(arg,c&&c.o)}}
 async function loadThread(id){const r=await sb.from('suhas_messages').select('id,sender_id,body,created_at').eq('conversation_id',id).order('created_at').limit(300);const t=$('thr');if(!t)return;const stick=t.scrollHeight-t.scrollTop-t.clientHeight<80;t.innerHTML=(r.data||[]).map(x=>`<div class="bb ${x.sender_id===me?'me':''}" title="${new Date(x.created_at).toLocaleString()}">${esc(x.body)}</div>`).join('')||'<div class="empty">Say hello 👋</div>';if(stick||!t.dataset.init){t.scrollTop=t.scrollHeight;t.dataset.init=1}
  sb.from('suhas_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',id).neq('sender_id',me).is('read_at',null).then(()=>unreadMsgs())}
-async function openThread(id,other,v){
+async function openThread(id,other){
  $('cr').innerHTML=`<div class="row pad" style="border-bottom:1px solid var(--line)"><a href="#/messaging" class="mini" id="back">←</a>${av(other,'s')}<a href="${link(other)}" style="color:var(--ink)"><b>${esc(nm(other))}</b></a></div><div class="thr" id="thr"></div><form class="sendf" id="sf"><input id="mt" maxlength="2000" placeholder="Write a message…" autocomplete="off" required><button class="btn p">Send</button></form>`;
  $('sf').onsubmit=async e=>{e.preventDefault();const b=$('mt').value.trim();if(!b)return;$('mt').value='';const r=await sb.from('suhas_messages').insert({conversation_id:id,sender_id:me,body:b});if(r.error)toast(r.error.message,true);loadThread(id)};
  await loadThread(id);
  msgChan=sb.channel('sn-thread-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages',filter:'conversation_id=eq.'+id},()=>loadThread(id)).subscribe();
- pollT=setInterval(()=>{if(activeConv===id&&/messaging/.test(location.hash))loadThread(id)},10000);
-}
+ pollT=setInterval(()=>{if(activeConv===id&&/messaging/.test(location.hash))loadThread(id)},10000)}
 // ---------- notifications ----------
 async function vNotif(_,v){
  app.innerHTML=`<div class="wrap wide"><section><div class="card"><div class="pad row"><h2>Notifications</h2><span class="sp"></span><button class="btn g" id="markall">Mark all read</button></div><div id="nl"><div class="empty">Loading…</div></div></div></section></div>`;
- const r=await sb.from('suhas_notifications').select('id,actor_id,kind,entity_type,entity_id,message,created_at,read_at').eq('recipient_id',me).order('created_at',{ascending:false}).limit(60);
- if(v!==view)return;await profs((r.data||[]).map(x=>x.actor_id));
- const d=r.data||[];$('nl').innerHTML=d.length?d.map(x=>`<div class="li ${x.read_at?'':'unread'}" data-n="${x.id}" data-k="${x.kind}" data-e="${esc(x.entity_id)}" style="cursor:pointer">${x.actor_id?av(x.actor_id):`<img class="av" src="${DEF}" alt="">`}<div class="t"><div>${esc(x.message)}</div><div class="sm mut">${ago(x.created_at)}</div></div></div>`).join(''):'<div class="empty">You are all caught up.</div>';
- $('markall').onclick=async()=>{await sb.from('suhas_notifications').update({read_at:new Date().toISOString()}).eq('recipient_id',me).is('read_at',null);countNotif();route()};
-}
-async function countNotif(){try{const r=await sb.from('suhas_notifications').select('id',{count:'exact',head:true}).eq('recipient_id',me).is('read_at',null);setBadge('not',r.count||0)}catch(e){}}
+ const [r,rec]=await Promise.all([sb.from('suhas_notifications').select('id,actor_id,kind,entity_type,entity_id,message,created_at,read_at').eq('recipient_id',me).order('created_at',{ascending:false}).limit(60),sb.from('sn_recommendations').select('id,author_id').eq('recipient_id',me).eq('status','pending')]);
+ if(v!==view)return;await profs([...(r.data||[]).map(x=>x.actor_id),...(rec.data||[]).map(x=>x.author_id)]);
+ const d=r.data||[];const pend=(rec.data||[]).map(x=>`<div class="li unread" style="cursor:pointer" data-gohash="#/in/me">${av(x.author_id)}<div class="t"><div><b>${esc(nm(x.author_id))}</b> wrote you a recommendation. Review it on your profile.</div></div></div>`).join('');
+ $('nl').innerHTML=pend+(d.length?d.map(x=>`<div class="li ${x.read_at?'':'unread'}" data-n="${x.id}" data-k="${x.kind}" data-e="${esc(x.entity_id)}" style="cursor:pointer">${x.actor_id?av(x.actor_id):`<img class="av" src="${DEF}" alt="">`}<div class="t"><div>${esc(x.message)}</div><div class="sm mut">${ago(x.created_at)}</div></div></div>`).join(''):(pend?'':'<div class="empty">You are all caught up.</div>'));
+ $('markall').onclick=async()=>{await sb.from('suhas_notifications').update({read_at:new Date().toISOString()}).eq('recipient_id',me).is('read_at',null);countNotif();route()}}
+async function countNotif(){try{const [r,p]=await Promise.all([sb.from('suhas_notifications').select('id',{count:'exact',head:true}).eq('recipient_id',me).is('read_at',null),sb.from('sn_recommendations').select('id',{count:'exact',head:true}).eq('recipient_id',me).eq('status','pending')]);setBadge('not',(r.count||0)+(p.count||0))}catch(e){}}
 // ---------- profile ----------
 async function vProfile(id,v){
- if(!id)id=me;await profs([id]);if(v!==view)return;const p=PC[id]||{};
- const [ps,fc]=await Promise.all([sb.from('suhas_posts').select('id,user_id,content,created_at,media_url,media_type,audience').eq('user_id',id).order('created_at',{ascending:false}).limit(20),sb.from('suhas_friend_requests').select('id',{count:'exact',head:true}).eq('status','accepted').or(`sender_id.eq.${id},recipient_id.eq.${id}`)]);
+ if(!id)id=me;await profs([id]);if(v!==view)return;const p=PC[id]||{},own=id===me;
+ if(!own&&!sessionStorage.getItem('pv'+id)){sessionStorage.setItem('pv'+id,1);sb.from('sn_profile_views').insert({profile_id:id,viewer_id:me}).then(()=>{})}
+ const [ps,fc,ex,ed,ce,en,rc,fo,fw,vw]=await Promise.all([
+  sb.from('suhas_posts').select(POSTSEL).eq('user_id',id).order('created_at',{ascending:false}).limit(20),
+  sb.from('suhas_friend_requests').select('id',{count:'exact',head:true}).eq('status','accepted').or(`sender_id.eq.${id},recipient_id.eq.${id}`),
+  sb.from('sn_experiences').select('*').eq('user_id',id).order('start_date',{ascending:false,nullsFirst:false}),
+  sb.from('sn_educations').select('*').eq('user_id',id).order('end_year',{ascending:false,nullsFirst:false}),
+  sb.from('sn_certifications').select('*').eq('user_id',id).order('year',{ascending:false,nullsFirst:false}),
+  sb.from('sn_endorsements').select('endorser_id,skill').eq('profile_id',id),
+  sb.from('sn_recommendations').select('id,author_id,recipient_id,relationship,body,status,created_at').eq('recipient_id',id).order('created_at',{ascending:false}),
+  sb.from('suhas_follows').select('follower_id').eq('following_id',id),
+  sb.from('suhas_follows').select('following_id').eq('follower_id',id),
+  own?sb.from('sn_profile_views').select('viewer_id,created_at').eq('profile_id',id).gte('created_at',new Date(Date.now()-90*864e5).toISOString()).order('created_at',{ascending:false}).limit(50):Promise.resolve({data:[]})]);
  const posts=await enrich(ps.data||[]);if(v!==view)return;
- const edu=[p.university||p.college||p.school,p.major,p.graduation_year].filter(Boolean).join(' · ');
+ const recs=rc.data||[],recV=recs.filter(x=>x.status==='visible'),recP=own?recs.filter(x=>x.status!=='visible'):[];
+ await profs([...recs.map(x=>x.author_id),...(en.data||[]).map(x=>x.endorser_id),...(vw.data||[]).map(x=>x.viewer_id)]);
+ const iFollow=(fo.data||[]).some(x=>x.follower_id===me),pct=strength(p);
  const sk=(p.skills||'').split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
- app.innerHTML=`<div class="wrap two"><section><div class="card"><div class="cover" style="${p.cover_photo_url?`background-image:url('${esc(safeUrl(p.cover_photo_url))}')`:''}"></div><div class="ph"><div class="row" style="align-items:flex-end"><img class="av xl" src="${esc(safeUrl(p.profile_photo_url)||DEF)}" alt="" onerror="this.src='${DEF}'"><span class="sp"></span>${id===me?'<button class="btn" id="edit-prof">✎ Edit profile</button>':''}</div>
- <h1 style="font-size:22px;margin-top:8px">${esc(p.full_name||'Member')} ${p.email_verified?'<span title="Verified email" style="color:var(--blue)">✔</span>':''}</h1><div>${esc(head(id))}</div><div class="sm mut">${esc(p.location||'')} · <a href="#/network">${fc.count||0} connection${fc.count===1?'':'s'}</a></div>
- <div class="row" style="margin-top:12px;flex-wrap:wrap">${connBtn(id)}${id!==me&&relOf(id)!=='conn'?`<button class="btn" data-msg="${id}">Message</button>`:''}${safeUrl(p.linkedin_url)?`<a class="btn g" href="${esc(safeUrl(p.linkedin_url))}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`:''}${relOf(id)==='conn'?`<button class="btn g" data-disc="${id}">Remove</button>`:''}</div></div></div>
- ${p.bio?`<div class="card sec"><h3>About</h3><div class="c">${esc(p.bio)}</div></div>`:id===me?'<div class="card sec"><h3>About</h3><div class="c mut">Add a summary so people know who you are.</div></div>':''}
- ${(p.position||p.company)?`<div class="card sec"><h3>Experience</h3><div class="c"><b>${esc(p.position||'')}</b><div>${esc(p.company||'')}</div></div></div>`:''}
- ${edu?`<div class="card sec"><h3>Education</h3><div class="c">${esc(edu)}</div></div>`:''}
- ${sk.length?`<div class="card sec"><h3>Skills</h3><div class="c">${sk.map(s=>`<span class="skill">${esc(s)}</span>`).join('')}</div></div>`:''}
+ const ec={},myE=new Set();(en.data||[]).forEach(x=>{ec[x.skill]=(ec[x.skill]||0)+1;if(x.endorser_id===me)myE.add(x.skill)});
+ const sh=(t,add)=>`<div class="sh"><h3>${t}</h3>${own&&add?`<button class="btn g" data-add="${add}">+ Add</button>`:''}</div>`;
+ const edBtn=(k,i)=>own?`<span style="margin-left:auto;white-space:nowrap"><button class="mini" data-edit="${k}" data-i="${i}" title="Edit">✎</button><button class="mini" data-rm="${k}" data-i="${i}" title="Delete">🗑</button></span>`:'';
+ app.innerHTML=`<div class="wrap two"><section><div class="card"><div class="cover" style="${p.cover_photo_url?`background-image:url('${esc(safeUrl(p.cover_photo_url))}')`:''}"></div><div class="ph"><div class="row" style="align-items:flex-end"><img class="av xl" src="${esc(safeUrl(p.profile_photo_url)||DEF)}" alt="" onerror="this.src='${DEF}'"><span class="sp"></span>${own?'<button class="btn" id="edit-prof">✎ Edit profile</button>':''}</div>
+ <h1 style="font-size:22px;margin-top:8px">${esc(p.full_name||'Member')} ${p.email_verified?'<span title="Verified email" style="color:var(--blue)">✔</span>':''}</h1><div>${esc(head(id))}</div><div class="sm mut">${esc([p.location,p.industry].filter(Boolean).join(' · '))} · <a href="#/network">${fc.count||0} connection${fc.count===1?'':'s'}</a> · ${(fo.data||[]).length} follower${(fo.data||[]).length===1?'':'s'}</div>
+ ${p.open_to_work?`<div class="otw"><b>Open to work</b>${p.open_to_roles?': '+esc(p.open_to_roles):''}</div>`:''}
+ <div class="row" style="margin-top:12px;flex-wrap:wrap">${connBtn(id)}${!own?`<button class="btn ${iFollow?'g':''}" data-follow="${id}" data-on="${iFollow?1:0}">${iFollow?'Following ✓':'+ Follow'}</button>`:''}${!own&&relOf(id)!=='conn'?`<button class="btn" data-msg="${id}">Message</button>`:''}${!own?`<button class="btn" data-recwrite="${id}">Recommend</button>`:''}${safeUrl(p.website)?`<a class="btn g" href="${esc(safeUrl(p.website))}" target="_blank" rel="noopener noreferrer">Website ↗</a>`:''}${safeUrl(p.linkedin_url)?`<a class="btn g" href="${esc(safeUrl(p.linkedin_url))}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`:''}${relOf(id)==='conn'?`<button class="btn g" data-disc="${id}">Remove</button>`:''}</div></div></div>
+ ${own?`<div class="card sec"><div class="pad"><b>Profile strength: ${pct}%</b><div class="meter"><i style="width:${pct}%"></i></div><div class="sm mut" style="margin-top:6px">${pct<100?'Add a photo, headline, about, location, skills, cover and experience to reach 100%.':'All-star profile!'}</div></div></div>
+ <div class="card sec"><div class="pad row"><div style="flex:1"><b>Who viewed your profile</b><div class="sm mut">${(vw.data||[]).length} view${(vw.data||[]).length===1?'':'s'} in the last 90 days</div></div></div>${(vw.data||[]).slice(0,8).map(x=>`<div class="li">${av(x.viewer_id,'s')}<div class="t"><a href="${link(x.viewer_id)}" style="color:var(--ink)"><b>${esc(nm(x.viewer_id))}</b></a><div class="sm mut">${esc(head(x.viewer_id))} · ${ago(x.created_at)} ago</div></div></div>`).join('')}</div>`:''}
+ ${p.bio||own?`<div class="card sec"><h3>About</h3><div class="c ${p.bio?'':'mut'}">${esc(p.bio||'Add a summary so people know who you are.')}</div></div>`:''}
+ <div class="card sec">${sh('Experience','exp')}${(ex.data||[]).map((x,i)=>`<div class="item"><div class="lgc lg">${initial(x.company)}</div><div><b>${esc(x.title)}</b><div>${esc(x.company)}</div><div class="sm mut">${mon(x.start_date)} – ${x.end_date?mon(x.end_date):'Present'}${x.location?' · '+esc(x.location):''}</div>${x.description?`<div style="white-space:pre-wrap;margin-top:4px">${esc(x.description)}</div>`:''}</div>${edBtn('exp',i)}</div>`).join('')||((p.position||p.company)?`<div class="item"><div class="lg">${initial(p.company)}</div><div><b>${esc(p.position||'')}</b><div>${esc(p.company||'')}</div></div></div>`:`<div class="c mut">${own?'Add your work experience.':'No experience added.'}</div>`)}</div>
+ <div class="card sec">${sh('Education','edu')}${(ed.data||[]).map((x,i)=>`<div class="item"><div class="lg">${initial(x.school)}</div><div><b>${esc(x.school)}</b><div>${esc([x.degree,x.field].filter(Boolean).join(', '))}</div><div class="sm mut">${x.start_year||''}${x.end_year?' – '+x.end_year:''}</div></div>${edBtn('edu',i)}</div>`).join('')||([p.university||p.college||p.school,p.major,p.graduation_year].filter(Boolean).length?`<div class="item"><div class="lg">🎓</div><div>${esc([p.university||p.college||p.school,p.major,p.graduation_year].filter(Boolean).join(' · '))}</div></div>`:`<div class="c mut">${own?'Add your education.':'No education added.'}</div>`)}</div>
+ ${(ce.data||[]).length||own?`<div class="card sec">${sh('Licenses & certifications','cert')}${(ce.data||[]).map((x,i)=>`<div class="item"><div class="lg">🏅</div><div><b>${esc(x.name)}</b><div>${esc(x.issuer||'')}</div><div class="sm mut">${x.year||''} ${safeUrl(x.url)?`· <a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">Show credential</a>`:''}</div></div>${edBtn('cert',i)}</div>`).join('')||'<div class="c mut">Add certifications to stand out.</div>'}</div>`:''}
+ <div class="card sec"><div class="sh"><h3>Skills</h3></div>${sk.length?sk.map(s=>`<div class="sk"><b>${esc(s)}</b> <span class="sm mut">${ec[s]?ec[s]+' endorsement'+(ec[s]===1?'':'s'):''}</span><span style="margin-left:auto">${!own?`<button class="btn ${myE.has(s)?'g':''}" data-endorse="${esc(s)}" data-pid="${id}" data-on="${myE.has(s)?1:0}">${myE.has(s)?'Endorsed ✓':'+ Endorse'}</button>`:''}</span></div>`).join(''):`<div class="c mut">${own?'Add skills from Edit profile.':'No skills added.'}</div>`}</div>
+ <div class="card sec"><div class="sh"><h3>Recommendations (${recV.length})</h3></div>${recP.map(x=>`<div class="item" style="background:#fffbe6"><div>${av(x.author_id,'s')}</div><div><b>${esc(nm(x.author_id))}</b> <span class="sm mut">${esc(x.relationship||'')}</span><div style="white-space:pre-wrap;margin:4px 0">${esc(x.body)}</div><div class="row"><button class="btn p" data-recst="visible" data-id="${x.id}">Show on profile</button><button class="btn g" data-recdel="${x.id}">Delete</button></div></div></div>`).join('')}${recV.map(x=>`<div class="item"><div>${av(x.author_id,'s')}</div><div><a href="${link(x.author_id)}" style="color:var(--ink)"><b>${esc(nm(x.author_id))}</b></a> <span class="sm mut">${esc(x.relationship||'')} · ${mon(x.created_at)}</span><div style="white-space:pre-wrap;margin-top:4px">${esc(x.body)}</div>${own?`<button class="btn g" style="margin-top:6px" data-recst="hidden" data-id="${x.id}">Hide</button>`:''}</div></div>`).join('')||(recP.length?'':`<div class="c mut">${own?'Ask colleagues to recommend you.':'No recommendations yet.'}</div>`)}</div>
  <h3 style="margin:16px 4px 0">Activity</h3>${posts.length?posts.map(postHtml).join(''):'<div class="card empty" style="margin-top:10px">No posts yet.</div>'}</section><div id="rt"></div></div>`;
  rightRail().then(h=>{if(v===view&&$('rt'))$('rt').outerHTML=h});
- if(id===me)$('edit-prof').onclick=editProfile;
-}
-function editProfile(){const p=PC[me]||{};const f=(k,l,t='input')=>`<label class="fld">${l}${t==='ta'?`<textarea name="${k}" rows="4">${esc(p[k]||'')}</textarea>`:`<input name="${k}" value="${esc(p[k]||'')}">`}</label>`;
+ PROFDATA={exp:ex.data||[],edu:ed.data||[],cert:ce.data||[]};
+ if(own)$('edit-prof').onclick=editProfile}
+let PROFDATA={};
+const SECT={
+ exp:{t:'experience',tb:'sn_experiences',f:x=>[{k:'title',l:'Title',req:1,max:160,v:x.title},{k:'company',l:'Company',req:1,max:160,v:x.company},{k:'location',l:'Location',max:160,v:x.location},{k:'start_date',l:'Start date',t:'date',v:x.start_date},{k:'end_date',l:'End date (leave empty if current)',t:'date',v:x.end_date},{k:'description',l:'Description',t:'ta',max:3000,v:x.description}],row:d=>({title:d.title.trim(),company:d.company.trim(),location:nn(d.location),start_date:nn(d.start_date),end_date:nn(d.end_date),description:nn(d.description)})},
+ edu:{t:'education',tb:'sn_educations',f:x=>[{k:'school',l:'School / university',req:1,max:160,v:x.school},{k:'degree',l:'Degree',max:160,v:x.degree},{k:'field',l:'Field of study',max:160,v:x.field},{k:'start_year',l:'Start year',t:'number',v:x.start_year},{k:'end_year',l:'End year (or expected)',t:'number',v:x.end_year}],row:d=>({school:d.school.trim(),degree:nn(d.degree),field:nn(d.field),start_year:parseInt(d.start_year)||null,end_year:parseInt(d.end_year)||null})},
+ cert:{t:'certification',tb:'sn_certifications',f:x=>[{k:'name',l:'Name',req:1,max:160,v:x.name},{k:'issuer',l:'Issuing organization',max:160,v:x.issuer},{k:'year',l:'Year',t:'number',v:x.year},{k:'url',l:'Credential URL',t:'url',max:400,v:x.url}],row:d=>{if(d.url&&!safeUrl(d.url))throw new Error('URL must start with https://');return{name:d.name.trim(),issuer:nn(d.issuer),year:parseInt(d.year)||null,url:nn(d.url)}}}};
+function sectForm(k,item){const s=SECT[k];formModal((item?'Edit ':'Add ')+s.t,s.f(item||{}),async d=>{const row=s.row(d);must(item?await sb.from(s.tb).update(row).eq('id',item.id).eq('user_id',me):await sb.from(s.tb).insert({...row,user_id:me}));toast('Saved');route()})}
+function editProfile(){const p=PC[me]||{};
  $('modc').innerHTML=`<div class="hd2"><h2>Edit profile</h2><span class="sp"></span><button class="x" data-close>×</button></div><form class="pad" id="pform"><div class="row" style="flex-wrap:wrap"><label class="btn g">Change photo<input type="file" id="ph-f" accept="image/jpeg,image/png,image/webp" hidden></label><label class="btn g">Change cover<input type="file" id="cv-f" accept="image/jpeg,image/png,image/webp" hidden></label><span class="sm mut" id="ph-n"></span></div>
- ${f('full_name','Full name')}${f('position','Headline / position')}${f('company','Company')}${f('location','Location')}${f('bio','About','ta')}${f('skills','Skills (comma separated)')}${f('university','University / college')}${f('major','Field of study')}${f('graduation_year','Graduation year')}${f('linkedin_url','LinkedIn URL')}
+ ${[{k:'full_name',l:'Full name',req:1,max:120,v:p.full_name},{k:'headline',l:'Headline',max:220,v:p.headline||head(me),ph:'e.g. Senior Quality Engineer | Apparel'},{k:'position',l:'Current position',max:160,v:p.position},{k:'company',l:'Current company',max:160,v:p.company},{k:'industry',l:'Industry',max:120,v:p.industry},{k:'location',l:'Location',max:160,v:p.location},{k:'bio',l:'About',t:'ta',rows:5,max:2000,v:p.bio},{k:'skills',l:'Skills (comma separated)',max:600,v:p.skills},{k:'website',l:'Website',t:'url',max:300,v:p.website},{k:'linkedin_url',l:'LinkedIn URL',t:'url',max:300,v:p.linkedin_url},{k:'open_to_work',l:'Open to work',t:'select',o:[['no','Not looking'],['yes','Open to work']],v:p.open_to_work?'yes':'no'},{k:'open_to_roles',l:'Roles you are open to',max:300,v:p.open_to_roles}].map(fieldHtml).join('')}
  <div class="row" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn g" data-close>Cancel</button><button class="btn p" id="psave">Save</button></div></form>`;
  $('mod').classList.add('open');const files={};
  $('ph-f').onchange=e=>{files.profile_photo_url=e.target.files[0];$('ph-n').textContent=files.profile_photo_url?files.profile_photo_url.name:''};
  $('cv-f').onchange=e=>{files.cover_photo_url=e.target.files[0];$('ph-n').textContent=files.cover_photo_url?files.cover_photo_url.name:''};
  $('pform').onsubmit=async e=>{e.preventDefault();const b=$('psave');b.disabled=true;b.textContent='Saving…';
   try{const d=Object.fromEntries(new FormData(e.target).entries());const payload={user_id:me,updated_at:new Date().toISOString()};
-   ['full_name','position','company','location','bio','skills','university','major','linkedin_url'].forEach(k=>payload[k]=(d[k]||'').trim()||null);
+   ['full_name','headline','position','company','industry','location','bio','skills','website','linkedin_url','open_to_roles'].forEach(k=>payload[k]=nn(d[k]));
    if(!payload.full_name)throw new Error('Name is required');
-   if(payload.linkedin_url&&!safeUrl(payload.linkedin_url))throw new Error('LinkedIn URL must start with https://');
-   const gy=parseInt(d.graduation_year,10);payload.graduation_year=gy>1950&&gy<2100?gy:null;
+   ['website','linkedin_url'].forEach(k=>{if(payload[k]&&!safeUrl(payload[k]))throw new Error('Links must start with https://')});
+   payload.open_to_work=d.open_to_work==='yes';
    for(const [k,file] of Object.entries(files)){if(!file)continue;const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];if(!ext)throw new Error('Photos must be JPG, PNG or WebP');if(file.size>8388608)throw new Error('Image must be under 8 MB');
-    const path=me+'/'+(k==='cover_photo_url'?'cover':'profile')+'-'+crypto.randomUUID()+'.'+ext;const u=await sb.storage.from('member-avatars').upload(path,file,{cacheControl:'31536000',contentType:file.type});if(u.error)throw u.error;payload[k]=sb.storage.from('member-avatars').getPublicUrl(path).data.publicUrl}
-   const r=await sb.from('suhas_public_profiles').upsert(payload,{onConflict:'user_id'}).select(PF).single();if(r.error)throw r.error;
+    const path=me+'/'+(k==='cover_photo_url'?'cover':'profile')+'-'+crypto.randomUUID()+'.'+ext;must(await sb.storage.from('member-avatars').upload(path,file,{cacheControl:'31536000',contentType:file.type}));payload[k]=sb.storage.from('member-avatars').getPublicUrl(path).data.publicUrl}
+   const r=must(await sb.from('suhas_public_profiles').upsert(payload,{onConflict:'user_id'}).select(PF).single());
    PC[me]=r.data;paintMe();closeMod();toast('Profile updated');route();
-  }catch(err){toast(err.message||'Could not save',true);b.disabled=false;b.textContent='Save'}};
-}
-// ---------- search ----------
-let st;$('q').addEventListener('input',e=>{clearTimeout(st);const q=e.target.value.trim().replace(/[%,()*]/g,' ').trim();const box=$('sres');if(q.length<2){box.style.display='none';return}
- st=setTimeout(async()=>{const r=await sb.from('suhas_public_profiles').select(PF).or(`full_name.ilike.%${q}%,position.ilike.%${q}%,company.ilike.%${q}%,skills.ilike.%${q}%`).limit(8);(r.data||[]).forEach(p=>PC[p.user_id]=p);
-  box.innerHTML=(r.data||[]).length?r.data.map(p=>`<a href="${link(p.user_id)}">${av(p.user_id,'s')}<div><b>${esc(p.full_name)}</b><div class="sm mut">${esc(head(p.user_id))}</div></div></a>`).join(''):'<div class="empty">No people found</div>';box.style.display='block'},250)});
+  }catch(err){toast(err.message||'Could not save',true);b.disabled=false;b.textContent='Save'}}}
+// ---------- search box ----------
+let st;$('q').addEventListener('input',e=>{clearTimeout(st);const q=e.target.value.trim().replace(/[%,()*_]/g,' ').trim();const box=$('sres');if(q.length<2){box.style.display='none';return}
+ st=setTimeout(async()=>{const r=await sb.from('suhas_public_profiles').select(PF).or(`full_name.ilike.%${q}%,position.ilike.%${q}%,headline.ilike.%${q}%,company.ilike.%${q}%,skills.ilike.%${q}%`).limit(6);(r.data||[]).forEach(p=>PC[p.user_id]=p);
+  box.innerHTML=((r.data||[]).map(p=>`<a href="${link(p.user_id)}">${av(p.user_id,'s')}<div><b>${esc(p.full_name)}</b><div class="sm mut">${esc(head(p.user_id))}</div></div></a>`).join(''))+`<a href="#/search/${encodeURIComponent(e.target.value.trim())}"><b>See all results for “${esc(e.target.value.trim())}”</b></a>`;box.style.display='block'},250)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){location.hash='#/search/'+encodeURIComponent(e.target.value.trim());$('sres').style.display='none'}});
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('sres').style.display='none'});
-$('sres').addEventListener('click',()=>{$('sres').style.display='none';$('q').value=''});
+$('sres').addEventListener('click',()=>{$('sres').style.display='none'});
 // ---------- menu / modal ----------
 function closeMenu(){$('menu').classList.remove('open')}
 function closeMod(){$('mod').classList.remove('open')}
-$('me-btn').onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open')};
-document.addEventListener('click',e=>{if(!e.target.closest('.me'))closeMenu();if(e.target===$('mod')||e.target.closest('[data-close]'))closeMod()});
+['me-btn','me-btn2'].forEach(i=>$(i).onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open')});
+document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#me-btn')&&!e.target.closest('#me-btn2'))closeMenu();if(e.target===$('mod')||e.target.closest('[data-close]'))closeMod();if(!e.target.closest('.rxw'))document.querySelectorAll('.rxw.show').forEach(x=>x.classList.remove('show'))});
 $('signout').onclick=async()=>{await sb.auth.signOut();location.replace('login.html')};
+// long-press (touch) opens reaction picker
+let lp;document.addEventListener('touchstart',e=>{const b=e.target.closest('[data-react]');if(!b)return;lp=setTimeout(()=>{b.closest('.rxw').classList.add('show');b.dataset.lp=1},450)},{passive:true});
+document.addEventListener('touchend',()=>clearTimeout(lp));
 // ---------- delegated actions ----------
 document.addEventListener('click',async e=>{
- const t=e.target.closest('button,a,[data-conv],[data-n]');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('button,a,[data-conv],[data-n],[data-gohash]');if(!t)return;const d=t.dataset;
  try{
- if(t.id==='open-comp'||t.id==='c-art'){openComposer();return}
- if(t.id==='c-photo'){openComposer('image/jpeg,image/png,image/webp');return}
- if(t.id==='c-video'){openComposer('video/mp4,video/webm');return}
+ if(t.id==='open-comp'){openComposer('post');return}
+ if(t.id==='c-photo'){openComposer('photo');return}if(t.id==='c-video'){openComposer('video');return}
+ if(t.id==='c-poll'){openComposer('poll');return}if(t.id==='c-art'){openComposer('art');return}
+ if(d.gohash){location.hash=d.gohash;return}
  if(d.connect){t.disabled=true;await connect(d.connect)}
  else if(d.acc)await respond(d.acc,true);else if(d.ign)await respond(d.ign,false);
  else if(d.withdraw)await withdraw(d.withdraw);else if(d.disc)await disconnect(d.disc);
  else if(d.msg)await startMsg(d.msg);
  else if(d.conv){location.hash='#/messaging/'+d.conv}
- else if(d.like){const id=Number(d.like),on=t.classList.contains('on');await toggle('suhas_post_likes',{post_id:id,user_id:me},{post_id:id,user_id:me},on);t.classList.toggle('on',!on);const c=t.closest('.post').querySelector('.counts span');const n=(parseInt((c.textContent.match(/\d+/)||[0])[0])||0)+(on?-1:1);c.textContent=n>0?'👍 '+n:''}
- else if(d.sv){const id=Number(d.sv),on=t.classList.contains('on');await toggle('suhas_saved_posts',{post_id:id,user_id:me},{post_id:id,user_id:me},on);t.classList.toggle('on',!on);toast(on?'Removed from saved':'Post saved')}
- else if(d.rp){if(t.classList.contains('on'))return toast('You already reposted this');const r=await sb.from('suhas_post_reposts').insert({original_post_id:Number(d.rp),user_id:me});if(r.error&&r.error.code!=='23505')throw r.error;t.classList.add('on');toast('Reposted')}
- else if(d.sh){e.preventDefault();const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'social.html#/post/'+d.sh;if(navigator.share)navigator.share({title:'Suhas Net post',url}).catch(()=>{});else{await navigator.clipboard.writeText(url);toast('Link copied')}}
+ else if(d.react){if(t.dataset.lp){delete t.dataset.lp;return}await setReaction(Number(d.react),t.classList.contains('on')?null:'like',t)}
+ else if(d.rx){t.closest('.rxw').classList.remove('show');await setReaction(Number(d.p),d.rx,t)}
+ else if(d.vote){must(await sb.from('sn_poll_votes').insert({post_id:Number(d.vote),user_id:me,option_idx:Number(d.i)}));const pid=Number(d.vote);const post=t.closest('.post');const r=await postsList(sb.from('suhas_posts').select(POSTSEL).eq('id',pid),view);if(r&&r[0]){const tmp=document.createElement('div');tmp.innerHTML=postHtml(r[0]);post.querySelector('.poll').outerHTML=tmp.querySelector('.poll').outerHTML}}
+ else if(d.sv){const id=Number(d.sv),on=t.classList.contains('on');must(on?await sb.from('suhas_saved_posts').delete().eq('post_id',id).eq('user_id',me):await sb.from('suhas_saved_posts').insert({post_id:id,user_id:me}));t.classList.toggle('on',!on);toast(on?'Removed from saved':'Post saved')}
+ else if(d.rp){if(t.classList.contains('on'))return toast('You already reposted this');const r=await sb.from('suhas_post_reposts').insert({original_post_id:Number(d.rp),user_id:me});if(r.error&&r.error.code!=='23505')throw r.error;t.classList.add('on');toast('Reposted to your network')}
+ else if(d.sh){e.preventDefault();const url=location.origin+location.pathname+'#/post/'+d.sh;if(navigator.share)navigator.share({title:'Suhas Net post',url}).catch(()=>{});else{await navigator.clipboard.writeText(url);toast('Link copied')}}
  else if(d.cm){e.preventDefault();toggleComments(Number(d.cm))}
- else if(d.del){if(!confirm('Delete this post permanently?'))return;const r=await sb.from('suhas_posts').delete().eq('id',Number(d.del)).eq('user_id',me);if(r.error)throw r.error;toast('Post deleted');route()}
- else if(d.sj){const id=Number(d.sj),on=savedJobs.has(id);const r=on?await sb.from('saved_jobs').delete().eq('user_id',me).eq('job_id',id):await sb.from('saved_jobs').insert({user_id:me,job_id:id});if(r.error)throw r.error;on?savedJobs.delete(id):savedJobs.add(id);window.__drawJobs()}
- else if(d.n){const r=await sb.from('suhas_notifications').update({read_at:new Date().toISOString()}).eq('id',d.n).eq('recipient_id',me);countNotif();const k=d.k;location.hash=k==='message'?'#/messaging':k==='friend_request'?'#/network':'#/post/'+d.e}
+ else if(d.delcm){must(await sb.from('suhas_post_comments').delete().eq('id',Number(d.delcm)).eq('user_id',me));toggleComments(Number(d.pid),true)}
+ else if(d.del){if(!confirm('Delete this post permanently?'))return;must(await sb.from('suhas_posts').delete().eq('id',Number(d.del)).eq('user_id',me));toast('Post deleted');route()}
+ else if(d.job){e.preventDefault();jobModal(d.job)}
+ else if(d.apply){applyModal(d.apply)}
+ else if(d.sj){await toggleSaveJob(d.sj);if(t.closest('#modc'))jobModal(d.sj);else{const on=saved.has(d.sj);t.classList.toggle('on',on)}}
+ else if(d.applicants)await applicantsModal(Number(d.applicants));
+ else if(d.closejob){must(await sb.from('sn_jobs').update({status:d.st}).eq('id',Number(d.closejob)).eq('posted_by',me));route()}
+ else if(d.deljob){if(!confirm('Delete this job and its applications?'))return;must(await sb.from('sn_jobs').delete().eq('id',Number(d.deljob)).eq('posted_by',me));route()}
+ else if(d.delalert){must(await sb.from('sn_job_alerts').delete().eq('id',Number(d.delalert)).eq('user_id',me));route()}
+ else if(d.cofollow){const on=t.textContent.includes('Following');must(on?await sb.from('sn_company_follows').delete().eq('company_id',Number(d.cofollow)).eq('user_id',me):await sb.from('sn_company_follows').insert({company_id:Number(d.cofollow),user_id:me}));route()}
+ else if(d.attend){const on=d.on==='1';must(on?await sb.from('sn_event_attendees').delete().eq('event_id',Number(d.attend)).eq('user_id',me):await sb.from('sn_event_attendees').insert({event_id:Number(d.attend),user_id:me}));route()}
+ else if(d.delev){if(!confirm('Delete this event?'))return;must(await sb.from('sn_events').delete().eq('id',Number(d.delev)).eq('organizer_id',me));route()}
+ else if(d.gjoin){const on=d.on==='1';const r=on?await sb.from('suhas_group_members').delete().eq('group_id',d.gjoin).eq('user_id',me):await sb.from('suhas_group_members').insert({group_id:d.gjoin,user_id:me,role:'member'});if(r.error&&r.error.code!=='23505')throw r.error;route()}
+ else if(d.follow){const on=d.on==='1';const r=on?await sb.from('suhas_follows').delete().eq('follower_id',me).eq('following_id',d.follow):await sb.from('suhas_follows').insert({follower_id:me,following_id:d.follow});if(r.error&&r.error.code!=='23505')throw r.error;route()}
+ else if(d.endorse){const on=d.on==='1';must(on?await sb.from('sn_endorsements').delete().eq('profile_id',d.pid).eq('endorser_id',me).eq('skill',d.endorse):await sb.from('sn_endorsements').insert({profile_id:d.pid,endorser_id:me,skill:d.endorse}));route()}
+ else if(d.recwrite){const to=d.recwrite;formModal('Write a recommendation for '+nm(to),[{k:'relationship',l:'How do you know them?',max:120,ph:'e.g. Worked together at O5 International'},{k:'body',l:'Recommendation',t:'ta',rows:6,req:1,max:3000}],async x=>{if((x.body||'').trim().length<10)throw new Error('Please write at least 10 characters');must(await sb.from('sn_recommendations').insert({recipient_id:to,author_id:me,relationship:nn(x.relationship),body:x.body.trim()}));toast('Recommendation sent for approval')},'Send')}
+ else if(d.recst){must(await sb.from('sn_recommendations').update({status:d.recst}).eq('id',Number(d.id)).eq('recipient_id',me));countNotif();route()}
+ else if(d.recdel){must(await sb.from('sn_recommendations').delete().eq('id',Number(d.recdel)));countNotif();route()}
+ else if(d.add){sectForm(d.add)}
+ else if(d.edit){sectForm(d.edit,PROFDATA[d.edit][Number(d.i)])}
+ else if(d.rm){if(!confirm('Delete this entry?'))return;const it=PROFDATA[d.rm][Number(d.i)];must(await sb.from(SECT[d.rm].tb).delete().eq('id',it.id).eq('user_id',me));route()}
+ else if(t.id==='post-job'){/* handled in vJobs */}
+ else if(d.n){await sb.from('suhas_notifications').update({read_at:new Date().toISOString()}).eq('id',d.n).eq('recipient_id',me);countNotif();const k=d.k;location.hash=k==='message'?'#/messaging':k==='friend_request'?'#/network':'#/post/'+d.e}
  }catch(err){toast(err.message||'Action failed',true);if(t.disabled)t.disabled=false}
 });
+document.addEventListener('change',async e=>{const s=e.target.closest('[data-appst]');if(!s)return;const r=await sb.from('sn_job_applications').update({status:s.value}).eq('id',Number(s.dataset.appst));if(r.error)toast(r.error.message,true);else toast('Status updated')});
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-cf]');if(!f)return;e.preventDefault();const i=f.querySelector('input'),c=i.value.trim();if(!c)return;i.disabled=true;
  const r=await sb.from('suhas_post_comments').insert({post_id:Number(f.dataset.cf),user_id:me,content:c});if(r.error){toast(r.error.message,true);i.disabled=false;return}
- await toggleComments(Number(f.dataset.cf),true);const el=document.querySelector(`[data-pid="${f.dataset.cf}"] [data-cm]:not(.mini)`);if(el){const n=(parseInt(el.textContent)||0)+1;el.textContent=n+' comment'+(n===1?'':'s')}});
+ await toggleComments(Number(f.dataset.cf),true);const el=document.querySelector(`[data-pid="${f.dataset.cf}"] a[data-cm]`);if(el){const n=(parseInt(el.textContent)||0)+1;el.textContent=n+' comment'+(n===1?'':'s')}});
 // ---------- realtime badges ----------
-sb.channel('sn-badges-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_notifications',filter:'recipient_id=eq.'+me},()=>{countNotif();loadConn()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages'},()=>unreadMsgs()).subscribe();
+sb.channel('sn-badges-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_notifications',filter:'recipient_id=eq.'+me},()=>{countNotif();loadConn()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages'},()=>unreadMsgs()).on('postgres_changes',{event:'INSERT',schema:'public',table:'sn_recommendations',filter:'recipient_id=eq.'+me},()=>countNotif()).subscribe();
 countNotif();unreadMsgs();
-if('serviceWorker' in navigator){/* service worker registered by update-manager.js */}
 route();
 })();
 </script>
