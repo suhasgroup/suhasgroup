@@ -1342,3 +1342,10 @@ Date: 2026-11-10
 - Supabase (project suhasgroup) additive migrations applied live: 20261128120000_suhas_net_linkedin_features.sql, 20261128130000_suhas_net_saved_member_jobs.sql (new sn_* tables with RLS, 5 new columns on suhas_public_profiles).
 - Tests: JS syntax; mocked-Supabase Playwright desktop+mobile over all 19 routes + modals, no errors. NOT verified: real signed-in session, real RLS behaviour from the browser, uploads, realtime, live deploy.
 - Not built: newsletters, Learning, Premium, InMail, company posts/analytics, email job alerts (alerts are in-app only).
+
+## 2026-11-28 (3) — Suhas Messenger + calls, app icons, 3-dot menus, settings
+- New shared module assets/suhas-messenger.js: Messenger-style chats (search, unread filter, new message, emoji, photo/video/PDF attachments, typing, seen, online dot, mute/hide, browser notifications) and audio/video calls (WebRTC; signalling over Supabase Realtime broadcast on channel sm-call-<userId>; Google STUN; optional TURN via SUHAS_CONFIG.TURN_URL/TURN_USERNAME/TURN_CREDENTIAL). Call results are logged as chat messages (missed/declined/duration).
+- messenger.html is now the standalone Suhas Messenger (same data as Suhas Net Messaging tab; deep links #/c/<conversation> and ?u=<user>). Old page preserved as messenger-classic.html.
+- social.html: Messaging tab uses the module; global incoming-call overlay on every page; call buttons on profiles; post ⋯ menu (save, copy link, connect, hide, report, edit, change audience, delete); profile ⋯ menu (copy/share link, contact info, message, call, edit); Settings page (#/settings).
+- New app icons (suhas-net-icon-*.png incl. maskable), suhas-net.webmanifest and suhas-messenger.webmanifest; app.html/home.html tiles use the new logo. release.json bumped to 2026.11.28.1.
+- Tests: mocked-Supabase Playwright, two browser pages with fake camera/mic: call ring -> accept -> live (both sides) -> remote video stream -> hang up; all 20 social routes. NOT verified: real devices, calls across different networks (STUN only; strict NAT/mobile carriers may need a TURN server), real Realtime/RLS, live deploy.

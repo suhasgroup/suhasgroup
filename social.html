@@ -6,9 +6,9 @@
 <title>Suhas Net | Professional Network</title>
 <meta name="description" content="Suhas Net — a professional network to connect, share, find jobs and grow your career.">
 <meta name="theme-color" content="#0b5fff">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="assets/suhas-net-logo-96.png">
-<link rel="apple-touch-icon" href="assets/suhas-net-logo-192.png">
+<link rel="manifest" href="suhas-net.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/suhas-net-icon-192.png">
+<link rel="apple-touch-icon" href="assets/suhas-net-icon-180.png">
 <meta property="og:title" content="Suhas Net — Professional Network">
 <meta property="og:image" content="https://suhasgroup.pages.dev/assets/suhas-net-logo-512.png">
 <style>
@@ -156,8 +156,8 @@ textarea{resize:vertical}
 </div></header>
 <div class="menu" id="menu"><div class="row"><img class="av l" id="mm-av" src="assets/suhas-net-logo-96.png" alt=""><div><b id="mm-name">Member</b><div class="sm mut" id="mm-head"></div></div></div>
  <a class="btn" style="margin:10px 0;display:block;text-align:center" id="mm-view" href="#/in/me">View profile</a>
- <a href="#/companies">🏢 Companies</a><a href="#/groups">👥 Groups</a><a href="#/events">📅 Events</a><a href="#/saved">🔖 Saved items</a><a href="#/jobs/applied">📄 My applications</a><a href="#/jobs/mine">➕ Post &amp; manage jobs</a>
- <a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
+ <a href="messenger.html">💬 Suhas Messenger</a><a href="#/companies">🏢 Companies</a><a href="#/groups">👥 Groups</a><a href="#/events">📅 Events</a><a href="#/saved">🔖 Saved items</a><a href="#/jobs/applied">📄 My applications</a><a href="#/jobs/mine">➕ Post &amp; manage jobs</a>
+ <a href="#/settings">⚙ Settings &amp; privacy</a><a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
 
 <main id="app"></main>
 
@@ -176,6 +176,7 @@ textarea{resize:vertical}
 <script src="assets/config.js"></script>
 <script src="assets/auth.js?v=20261111-independent-max"></script>
 <script src="assets/update-manager.js?v=2026.11.14.3"></script>
+<script src="assets/suhas-messenger.js?v=20261128-1"></script>
 <script>
 (async()=>{
 'use strict';
@@ -234,15 +235,16 @@ await profs([me]);
 if(PC[me]&&PC[me].full_name==='Suhas Net Member'&&!PC[me].position)PC[me]={user_id:me,full_name:meta.full_name||meta.name||sess.user.email,profile_photo_url:meta.avatar_url||meta.picture};
 function paintMe(){const p=PC[me]||{},src=safeUrl(p.profile_photo_url)||DEF;['me-av','mm-av','me-av2'].forEach(i=>$(i).src=src);$('mm-name').textContent=p.full_name||'Member';$('mm-head').textContent=head(me)}
 paintMe();await loadConn();
+try{await window.SuhasMessenger.init({sb,me,onUnread:n=>setBadge('msg',n)})}catch(e){console.warn('messenger init',e)}
 function strength(p){const c=[p.profile_photo_url,p.headline||p.position,p.bio,p.location,p.skills,p.cover_photo_url,p.company,p.university||p.college||p.school];return Math.round(c.filter(Boolean).length/c.length*100)}
 // ---------- router ----------
 const app=$('app');let view=0;
 function setNav(r){document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r))}
 async function route(){
  const h=location.hash.replace(/^#\/?/,'')||'home',parts=h.split('/'),p=parts[0],arg=decodeURIComponent(parts.slice(1).join('/')),v=++view;
- closeMenu();setNav({company:'',companies:'',group:'',groups:'',events:'',saved:'',in:'',post:'',tag:'',search:''}[p]??p);window.scrollTo(0,0);
+ closeMenu();setNav({company:'',companies:'',group:'',groups:'',events:'',saved:'',in:'',post:'',tag:'',search:'',settings:''}[p]??p);window.scrollTo(0,0);
  try{
-  const fn={home:vHome,network:vNetwork,jobs:vJobs,messaging:vMsg,notifications:vNotif,in:vProfile,post:vPost,companies:vCompanies,company:vCompany,events:vEvents,groups:vGroups,group:vGroup,saved:vSaved,search:vSearch,tag:vTag}[p]||vHome;
+  const fn={home:vHome,network:vNetwork,jobs:vJobs,messaging:vMsg,notifications:vNotif,in:vProfile,post:vPost,companies:vCompanies,company:vCompany,events:vEvents,groups:vGroups,group:vGroup,saved:vSaved,search:vSearch,tag:vTag,settings:vSettings}[p]||vHome;
   await fn(arg==='me'?me:arg,v);
  }catch(e){console.error(e);app.innerHTML=`<div class="wrap wide"><div class="card empty">Something went wrong: ${esc(e.message||e)}<br><br><button class="btn" onclick="location.reload()">Reload</button></div></div>`}
 }
@@ -274,10 +276,11 @@ async function enrich(posts){
  return posts}
 function pollHtml(p){const o=p.metadata&&p.metadata.poll&&p.metadata.poll.options;if(!Array.isArray(o))return'';const tot=p.votes.reduce((a,b)=>a+(b||0),0);
  return`<div class="poll">${o.map((t,i)=>p.myVote==null?`<button class="pbar" data-vote="${p.id}" data-i="${i}"><span>${esc(t)}</span></button>`:`<div class="pbar"><i style="width:${tot?Math.round((p.votes[i]||0)/tot*100):0}%"></i><span><span>${esc(t)}${p.myVote===i?' ✓':''}</span><span>${tot?Math.round((p.votes[i]||0)/tot*100):0}%</span></span></div>`).join('')}<div class="sm mut" style="margin-top:6px">${tot} vote${tot===1?'':'s'}</div></div>`}
-function postHtml(p){const mu=safeUrl(p.media_url),v=(p.media_type||'').startsWith('video'),mine=p.user_id===me,m=p.metadata||{};
+const POSTMAP={};const hiddenPosts=()=>{try{return JSON.parse(localStorage.getItem('sn-hidden-posts')||'[]')}catch(e){return[]}};
+function postHtml(p){POSTMAP[p.id]=p;if(hiddenPosts().includes(p.id))return'';const mu=safeUrl(p.media_url),v=(p.media_type||'').startsWith('video'),mine=p.user_id===me,m=p.metadata||{};
  const top=Object.entries(p.rxc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>RX[k][0]).join('');
  const mr=p.mine?RX[p.mine]:null;
- return`<article class="card post" data-pid="${p.id}"><div class="hd">${av(p.user_id)}<div style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(nm(p.user_id))}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div class="sm mut">${ago(p.created_at)} · ${p.audience==='public'?'🌐':p.audience==='only_me'?'🔒':'👥'}</div></div>${mine?`<button class="mini" data-del="${p.id}" title="Delete post">🗑</button>`:''}</div>
+ return`<article class="card post" data-pid="${p.id}"><div class="hd">${av(p.user_id)}<div style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(nm(p.user_id))}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div class="sm mut">${ago(p.created_at)} · ${p.audience==='public'?'🌐':p.audience==='only_me'?'🔒':'👥'}</div></div><button class="mini" data-pmenu="${p.id}" title="More actions" style="font-size:20px;font-weight:800">⋯</button></div>
  ${m.article?`<div class="art">${esc(m.article)}</div>`:''}<div class="body">${rich(p.content)}</div>${pollHtml(p)}${mu?`<div class="media">${v?`<video src="${esc(mu)}" controls preload="metadata" playsinline></video>`:`<img src="${esc(mu)}" alt="Post media" loading="lazy">`}</div>`:''}
  <div class="counts"><span>${p.total?`${top} ${p.total}`:''}</span><span><a href="#" data-cm="${p.id}" style="color:inherit">${p.cc} comment${p.cc===1?'':'s'}</a> · ${p.rc} repost${p.rc===1?'':'s'}</span></div>
  <div class="acts"><span class="rxw"><span class="rxp">${Object.entries(RX).map(([k,x])=>`<button data-rx="${k}" data-p="${p.id}" title="${x[1]}">${x[0]}</button>`).join('')}</span><button class="mini ${mr?'on':''}" data-react="${p.id}">${mr?mr[0]+' '+mr[1]:ic.lk+'Like'}</button></span><button class="mini" data-cm="${p.id}">${ic.cm}Comment</button><button class="mini ${p.reposted?'on':''}" data-rp="${p.id}">${ic.rp}Repost</button><button class="mini" data-sh="${p.id}">${ic.sh}Send</button><button class="mini ${p.saved?'on':''}" data-sv="${p.id}">${ic.sv}Save</button></div>
@@ -294,7 +297,7 @@ function openComposer(mode){
  <textarea id="ptxt" rows="${mode==='art'?9:6}" maxlength="5000" placeholder="${mode==='poll'?'Ask a question…':mode==='art'?'Write your article…':'What do you want to talk about? Use #hashtags'}" style="width:100%;border:0;font:inherit;outline:0"></textarea>
  ${mode==='poll'?[1,2,3,4].map(i=>`<input class="popt" maxlength="60" placeholder="Option ${i}${i>2?' (optional)':''}" style="width:100%;border:1px solid #c3cad5;border-radius:8px;padding:8px 11px;margin-top:6px;font:inherit">`).join(''):''}<div id="pprev"></div>
  <div class="row" style="margin-top:8px"><button class="mini" id="pm"><svg viewBox="0 0 24 24"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zM5 18l4-5 3 3 3-4 4 6z"/></svg>Photo / video</button><span class="sp"></span><button class="btn p" id="pgo">Post</button></div><input type="file" id="pf" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden></div>`;
- $('mod').classList.add('open');const f=$('pf');
+ $('mod').classList.add('open');try{$('aud').value=localStorage.getItem('sn-aud')||'public'}catch(e){}const f=$('pf');
  if(mode==='photo')f.accept='image/jpeg,image/png,image/webp';if(mode==='video')f.accept='video/mp4,video/webm';
  $('pm').onclick=()=>f.click();
  f.onchange=()=>{const x=f.files[0];if(!x)return;if(x.size>26214400){toast('File must be under 25 MB',true);f.value='';return}media=x;const u=URL.createObjectURL(x);$('pprev').innerHTML=x.type.startsWith('video')?`<video src="${u}" controls style="width:100%;max-height:300px"></video>`:`<img src="${u}" style="width:100%;max-height:300px;object-fit:contain">`};
@@ -458,32 +461,49 @@ async function vSearch(q,v){
  await loadJobs();if(v!==view)return;(pp.data||[]).forEach(p=>PC[p.user_id]=p);const jb=JOBS.filter(j=>[j.title,j.company,j.desc].join(' ').toLowerCase().includes(k.toLowerCase())).slice(0,10);const posts=await enrich(po.data||[]);
  const sec=(t,n,h)=>n?`<h3 style="padding:14px 16px 4px;border-top:1px solid var(--line)">${t} (${n})</h3>${h}`:'';
  $('sr').innerHTML=sec('People',(pp.data||[]).length,(pp.data||[]).map(p=>`<div class="li">${av(p.user_id)}<div class="t"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(p.full_name)}</b></a><div class="sm mut">${esc(head(p.user_id))}</div></div>${connBtn(p.user_id)}</div>`).join(''))+sec('Jobs',jb.length,jb.map(j=>jobRow(j)).join(''))+sec('Companies',(co.data||[]).length,(co.data||[]).map(c=>`<div class="li"><div class="lgco" style="width:44px;height:44px;font-size:18px">${initial(c.name)}</div><div class="t"><a href="#/company/${c.id}" style="color:var(--ink)"><b>${esc(c.name)}</b></a><div class="sm mut">${esc(c.tagline||c.industry||'')}</div></div></div>`).join(''))+sec('Posts',posts.length,posts.map(postHtml).join(''))||'<div class="empty">No results found.</div>'}
-// ---------- messaging ----------
-let activeConv=null,msgChan=null,pollT=null;
+// ---------- messaging (shared Suhas Messenger module) ----------
 function setBadge(k,n){['b-'+k,'b-'+k+'2'].forEach(i=>{const b=$(i);if(!b)return;b.textContent=n>99?'99+':n;b.style.display=n?'block':'none'})}
-async function unreadMsgs(){try{const m=await sb.from('suhas_conversation_members').select('conversation_id').eq('user_id',me);const ids=(m.data||[]).map(x=>x.conversation_id);if(!ids.length)return setBadge('msg',0);const r=await sb.from('suhas_messages').select('id',{count:'exact',head:true}).in('conversation_id',ids).neq('sender_id',me).is('read_at',null);setBadge('msg',r.count||0)}catch(e){}}
-async function findConv(other){const old=await sb.from('suhas_conversation_members').select('conversation_id').eq('user_id',me);let found=null;if(old.data&&old.data.length){const m=await sb.from('suhas_conversation_members').select('conversation_id').in('conversation_id',old.data.map(x=>x.conversation_id)).eq('user_id',other);found=m.data&&m.data[0]&&m.data[0].conversation_id}
- if(!found){const c=must(await sb.from('suhas_conversations').insert({created_by:me}).select('id').single());must(await sb.from('suhas_conversation_members').insert([{conversation_id:c.data.id,user_id:me},{conversation_id:c.data.id,user_id:other}]));found=c.data.id}return found}
-async function startMsg(other){try{location.hash='#/messaging/'+await findConv(other)}catch(e){toast(e.message,true)}}
+async function unreadMsgs(){try{await window.SuhasMessenger.refresh()}catch(e){}}
+async function startMsg(other){try{location.hash='#/messaging/'+await window.SuhasMessenger.findConv(other)}catch(e){toast(e.message,true)}}
+async function startCallTo(other,video){try{const id=await window.SuhasMessenger.findConv(other);window.SuhasMessenger.startCall(other,video,id)}catch(e){toast(e.message,true)}}
 async function vMsg(arg,v){
- clearInterval(pollT);if(msgChan){sb.removeChannel(msgChan);msgChan=null}
- app.innerHTML=`<div class="wrap wide"><div class="card msg ${arg?'chat':''}" id="msgbox"><div class="l" id="cl"><div class="pad"><h2>Messaging</h2></div><div class="empty">Loading…</div></div><div class="r" id="cr"><div class="empty">Select a conversation</div></div></div></div>`;
- const m=await sb.from('suhas_conversation_members').select('conversation_id').eq('user_id',me);if(v!==view)return;
- const ids=(m.data||[]).map(x=>x.conversation_id);let convs=[];
- if(ids.length){const [o,lm]=await Promise.all([sb.from('suhas_conversation_members').select('conversation_id,user_id').in('conversation_id',ids).neq('user_id',me),sb.from('suhas_messages').select('conversation_id,sender_id,body,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(300)]);
-  const other={};(o.data||[]).forEach(x=>other[x.conversation_id]=x.user_id);const last={},un={};(lm.data||[]).forEach(x=>{if(!last[x.conversation_id])last[x.conversation_id]=x;if(x.sender_id!==me&&!x.read_at)un[x.conversation_id]=(un[x.conversation_id]||0)+1});
-  await profs(Object.values(other));convs=ids.map(id=>({id,o:other[id],last:last[id],un:un[id]||0})).sort((a,b)=>new Date((b.last||{}).created_at||0)-new Date((a.last||{}).created_at||0))}
- if(v!==view)return;
- $('cl').innerHTML=`<div class="pad"><h2>Messaging</h2></div>`+(convs.length?convs.map(c=>`<div class="cv ${c.id===arg?'on':''}" data-conv="${c.id}">${av(c.o)}<div style="min-width:0;flex:1"><b>${esc(nm(c.o))}</b><div class="sm mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last?c.last.body:'No messages yet')}</div></div>${c.un?`<span class="badge" style="position:static;display:block">${c.un}</span>`:''}</div>`).join(''):'<div class="empty">No conversations yet. Visit <a href="#/network">My Network</a> and message a connection.</div>');
- if(arg){activeConv=arg;const c=convs.find(x=>x.id===arg);await openThread(arg,c&&c.o)}}
-async function loadThread(id){const r=await sb.from('suhas_messages').select('id,sender_id,body,created_at').eq('conversation_id',id).order('created_at').limit(300);const t=$('thr');if(!t)return;const stick=t.scrollHeight-t.scrollTop-t.clientHeight<80;t.innerHTML=(r.data||[]).map(x=>`<div class="bb ${x.sender_id===me?'me':''}" title="${new Date(x.created_at).toLocaleString()}">${esc(x.body)}</div>`).join('')||'<div class="empty">Say hello 👋</div>';if(stick||!t.dataset.init){t.scrollTop=t.scrollHeight;t.dataset.init=1}
- sb.from('suhas_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',id).neq('sender_id',me).is('read_at',null).then(()=>unreadMsgs())}
-async function openThread(id,other){
- $('cr').innerHTML=`<div class="row pad" style="border-bottom:1px solid var(--line)"><a href="#/messaging" class="mini" id="back">←</a>${av(other,'s')}<a href="${link(other)}" style="color:var(--ink)"><b>${esc(nm(other))}</b></a></div><div class="thr" id="thr"></div><form class="sendf" id="sf"><input id="mt" maxlength="2000" placeholder="Write a message…" autocomplete="off" required><button class="btn p">Send</button></form>`;
- $('sf').onsubmit=async e=>{e.preventDefault();const b=$('mt').value.trim();if(!b)return;$('mt').value='';const r=await sb.from('suhas_messages').insert({conversation_id:id,sender_id:me,body:b});if(r.error)toast(r.error.message,true);loadThread(id)};
- await loadThread(id);
- msgChan=sb.channel('sn-thread-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages',filter:'conversation_id=eq.'+id},()=>loadThread(id)).subscribe();
- pollT=setInterval(()=>{if(activeConv===id&&/messaging/.test(location.hash))loadThread(id)},10000)}
+ app.innerHTML='<div class="wrap wide" style="max-width:1100px"><div class="card" id="smroot" style="height:calc(100vh - 150px);min-height:460px"></div></div>';
+ const M=window.SuhasMessenger;await M.mount($('smroot'),{onOpen:id=>{const h=id?'#/messaging/'+id:'#/messaging';if(location.hash!==h)history.replaceState(null,'',h)}});
+ if(v!==view)return;if(arg)await M.open(arg)}
+// ---------- 3-dot menus ----------
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Copied')}catch(e){prompt('Copy this link',t)}}
+const baseUrl=()=>location.origin+location.pathname;
+function postMenu(btn,id){const p=POSTMAP[id];if(!p)return;const mine=p.user_id===me;const M=window.SuhasMessenger;
+ const items=[{l:p.saved?'🔖 Unsave post':'🔖 Save post',fn:async()=>{try{must(p.saved?await sb.from('suhas_saved_posts').delete().eq('post_id',id).eq('user_id',me):await sb.from('suhas_saved_posts').insert({post_id:id,user_id:me}));p.saved=!p.saved;toast(p.saved?'Post saved':'Removed from saved');const b=document.querySelector(`[data-pid="${id}"] [data-sv]`);if(b)b.classList.toggle('on',p.saved)}catch(e){toast(e.message,true)}}},
+  {l:'🔗 Copy link to post',fn:()=>copyText(baseUrl()+'#/post/'+id,'Link copied')}];
+ if(!mine){const r=relOf(p.user_id);if(r==='none')items.push({l:'➕ Connect with '+esc(nm(p.user_id)),fn:()=>connect(p.user_id)});items.push({l:'👤 View '+esc(nm(p.user_id))+'’s profile',href:'#/in/'+p.user_id});
+  items.push({l:'🙈 Hide this post',fn:()=>{try{localStorage.setItem('sn-hidden-posts',JSON.stringify([...hiddenPosts(),id]))}catch(e){}const el=document.querySelector(`[data-pid="${id}"]`);if(el)el.remove();toast('Post hidden on this device')}});
+  items.push({l:'🚩 Report post',fn:()=>formModal('Report post',[{k:'reason',l:'Reason',t:'select',o:[['spam','Spam'],['harassment','Harassment'],['hate_speech','Hate speech'],['violence','Violence'],['false_information','False information'],['impersonation','Impersonation'],['other','Other']]},{k:'details',l:'Details (optional)',t:'ta',max:500}],async d=>{must(await sb.from('suhas_post_reports').insert({post_id:id,reporter_id:me,post_owner_id:p.user_id,reason:d.reason,details:nn(d.details)}));toast('Report sent. Thank you.')},'Submit report')})}
+ else{items.push({l:'✎ Edit post',fn:()=>formModal('Edit post',[{k:'content',l:'Text',t:'ta',rows:6,req:1,max:5000,v:p.content}],async d=>{if(!d.content.trim())throw new Error('Post cannot be empty');must(await sb.from('suhas_posts').update({content:d.content.trim()}).eq('id',id).eq('user_id',me));toast('Post updated');route()}) },
+  {l:'🌐 Change who can see this',fn:()=>formModal('Who can see this post?',[{k:'audience',l:'Audience',t:'select',o:[['public','Anyone'],['friends','Connections only'],['only_me','Only me']],v:p.audience}],async d=>{must(await sb.from('suhas_posts').update({audience:d.audience}).eq('id',id).eq('user_id',me));toast('Audience updated');route()})},
+  {l:'🗑 Delete post',fn:async()=>{if(!confirm('Delete this post permanently?'))return;try{must(await sb.from('suhas_posts').delete().eq('id',id).eq('user_id',me));toast('Post deleted');route()}catch(e){toast(e.message,true)}}})}
+ M.popMenu(btn,items)}
+async function profMenu(btn,id){const M=window.SuhasMessenger,own=id===me,p=PC[id]||{};
+ const items=[{l:'🔗 Copy profile link',fn:()=>copyText(baseUrl()+'#/in/'+id,'Profile link copied')},{l:'📤 Share profile',fn:()=>{const url=baseUrl()+'#/in/'+id;navigator.share?navigator.share({title:nm(id)+' on Suhas Net',url}).catch(()=>{}):copyText(url,'Profile link copied')}},
+  {l:'ℹ️ Contact info',fn:()=>M.modal('Contact info',`<p><b>Profile</b><br><a href="${esc(baseUrl()+'#/in/'+id)}">${esc(baseUrl()+'#/in/'+id)}</a></p>${safeUrl(p.website)?`<p><b>Website</b><br><a href="${esc(safeUrl(p.website))}" target="_blank" rel="noopener noreferrer">${esc(p.website)}</a></p>`:''}${safeUrl(p.linkedin_url)?`<p><b>LinkedIn</b><br><a href="${esc(safeUrl(p.linkedin_url))}" target="_blank" rel="noopener noreferrer">${esc(p.linkedin_url)}</a></p>`:''}${p.location?`<p><b>Location</b><br>${esc(p.location)}</p>`:''}<p class="sm mut">Email and phone are private. Send a message to connect.</p>`)}];
+ if(own){items.push({l:'✎ Edit profile',fn:editProfile},{l:'⚙ Settings & privacy',href:'#/settings'})}
+ else{items.push({l:'💬 Send message',fn:()=>startMsg(id)},{l:'📞 Audio call',fn:()=>startCallTo(id,false)},{l:'🎥 Video call',fn:()=>startCallTo(id,true)});if(relOf(id)==='conn')items.push({l:'❌ Remove connection',fn:()=>disconnect(id)})}
+ M.popMenu(btn,items)}
+// ---------- settings ----------
+async function vSettings(_,v){
+ const ls=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+ const perm='Notification' in window?Notification.permission:'unsupported';
+ app.innerHTML=`<div class="wrap wide"><section><div class="card pad"><h2>Settings &amp; privacy</h2></div>
+ <div class="card sec"><h3>Account</h3><div class="c">Signed in as <b>${esc(sess.user.email||'')}</b><div class="row" style="margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/in/me">View profile</a><button class="btn" id="st-edit">Edit profile</button><button class="btn g" id="st-out">Sign out</button></div></div></div>
+ <div class="card sec"><h3>Privacy</h3><div class="c"><label class="fld">Default audience for new posts<select id="st-aud"><option value="public">Anyone</option><option value="friends">Connections only</option><option value="only_me">Only me</option></select></label><div class="sm mut" style="margin-top:6px">You can still change the audience on every post, or later from the post’s ⋯ menu.</div></div></div>
+ <div class="card sec"><h3>Messaging &amp; calls</h3><div class="c"><label class="row" style="margin-bottom:10px"><input type="checkbox" id="st-ring" ${ls('sm-silent','0')==='1'?'':'checked'}> Play ringtone for incoming calls</label><div class="row" style="flex-wrap:wrap"><button class="btn" id="st-notif">Browser notifications: ${esc(perm)}${perm==='granted'?' ✓':''}</button><a class="btn" href="messenger.html">Open Suhas Messenger</a></div><div class="sm mut" style="margin-top:8px">Calls use your browser’s microphone and camera. Both people must be online in Suhas Net or Messenger to receive a call.</div></div></div>
+ <div class="card sec"><h3>Hidden posts</h3><div class="c"><button class="btn g" id="st-unhide">Show posts I hid on this device</button></div></div>
+ <div class="card sec"><h3>Help</h3><div class="c"><a href="privacy-policy.html">Privacy policy</a> · <a href="contact.html">Contact support</a> · <a href="home.html">SUHAS GROUP</a></div></div></section></div>`;
+ $('st-aud').value=ls('sn-aud','public');$('st-aud').onchange=e=>{try{localStorage.setItem('sn-aud',e.target.value)}catch(x){}toast('Default audience saved')};
+ $('st-ring').onchange=e=>{try{localStorage.setItem('sm-silent',e.target.checked?'0':'1')}catch(x){}};
+ $('st-notif').onclick=()=>{if(!('Notification' in window))return toast('Not supported on this browser',true);Notification.requestPermission().then(()=>route())};
+ $('st-unhide').onclick=()=>{try{localStorage.removeItem('sn-hidden-posts')}catch(x){}toast('Hidden posts restored')};
+ $('st-edit').onclick=()=>{location.hash='#/in/me';setTimeout(editProfile,500)};$('st-out').onclick=()=>$('signout').click()}
 // ---------- notifications ----------
 async function vNotif(_,v){
  app.innerHTML=`<div class="wrap wide"><section><div class="card"><div class="pad row"><h2>Notifications</h2><span class="sp"></span><button class="btn g" id="markall">Mark all read</button></div><div id="nl"><div class="empty">Loading…</div></div></div></section></div>`;
@@ -519,7 +539,7 @@ async function vProfile(id,v){
  app.innerHTML=`<div class="wrap two"><section><div class="card"><div class="cover" style="${p.cover_photo_url?`background-image:url('${esc(safeUrl(p.cover_photo_url))}')`:''}"></div><div class="ph"><div class="row" style="align-items:flex-end"><img class="av xl" src="${esc(safeUrl(p.profile_photo_url)||DEF)}" alt="" onerror="this.src='${DEF}'"><span class="sp"></span>${own?'<button class="btn" id="edit-prof">✎ Edit profile</button>':''}</div>
  <h1 style="font-size:22px;margin-top:8px">${esc(p.full_name||'Member')} ${p.email_verified?'<span title="Verified email" style="color:var(--blue)">✔</span>':''}</h1><div>${esc(head(id))}</div><div class="sm mut">${esc([p.location,p.industry].filter(Boolean).join(' · '))} · <a href="#/network">${fc.count||0} connection${fc.count===1?'':'s'}</a> · ${(fo.data||[]).length} follower${(fo.data||[]).length===1?'':'s'}</div>
  ${p.open_to_work?`<div class="otw"><b>Open to work</b>${p.open_to_roles?': '+esc(p.open_to_roles):''}</div>`:''}
- <div class="row" style="margin-top:12px;flex-wrap:wrap">${connBtn(id)}${!own?`<button class="btn ${iFollow?'g':''}" data-follow="${id}" data-on="${iFollow?1:0}">${iFollow?'Following ✓':'+ Follow'}</button>`:''}${!own&&relOf(id)!=='conn'?`<button class="btn" data-msg="${id}">Message</button>`:''}${!own?`<button class="btn" data-recwrite="${id}">Recommend</button>`:''}${safeUrl(p.website)?`<a class="btn g" href="${esc(safeUrl(p.website))}" target="_blank" rel="noopener noreferrer">Website ↗</a>`:''}${safeUrl(p.linkedin_url)?`<a class="btn g" href="${esc(safeUrl(p.linkedin_url))}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`:''}${relOf(id)==='conn'?`<button class="btn g" data-disc="${id}">Remove</button>`:''}</div></div></div>
+ <div class="row" style="margin-top:12px;flex-wrap:wrap">${connBtn(id)}${!own?`<button class="btn ${iFollow?'g':''}" data-follow="${id}" data-on="${iFollow?1:0}">${iFollow?'Following ✓':'+ Follow'}</button>`:''}${!own&&relOf(id)!=='conn'?`<button class="btn" data-msg="${id}">Message</button>`:''}${!own?`<button class="btn" data-pcall="${id}" data-v="0" title="Audio call">📞</button><button class="btn" data-pcall="${id}" data-v="1" title="Video call">🎥</button>`:''}<button class="btn g" data-profmenu="${id}" title="More" style="font-weight:800">⋯</button>${!own?`<button class="btn" data-recwrite="${id}">Recommend</button>`:''}${safeUrl(p.website)?`<a class="btn g" href="${esc(safeUrl(p.website))}" target="_blank" rel="noopener noreferrer">Website ↗</a>`:''}${safeUrl(p.linkedin_url)?`<a class="btn g" href="${esc(safeUrl(p.linkedin_url))}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`:''}${relOf(id)==='conn'?`<button class="btn g" data-disc="${id}">Remove</button>`:''}</div></div></div>
  ${own?`<div class="card sec"><div class="pad"><b>Profile strength: ${pct}%</b><div class="meter"><i style="width:${pct}%"></i></div><div class="sm mut" style="margin-top:6px">${pct<100?'Add a photo, headline, about, location, skills, cover and experience to reach 100%.':'All-star profile!'}</div></div></div>
  <div class="card sec"><div class="pad row"><div style="flex:1"><b>Who viewed your profile</b><div class="sm mut">${(vw.data||[]).length} view${(vw.data||[]).length===1?'':'s'} in the last 90 days</div></div></div>${(vw.data||[]).slice(0,8).map(x=>`<div class="li">${av(x.viewer_id,'s')}<div class="t"><a href="${link(x.viewer_id)}" style="color:var(--ink)"><b>${esc(nm(x.viewer_id))}</b></a><div class="sm mut">${esc(head(x.viewer_id))} · ${ago(x.created_at)} ago</div></div></div>`).join('')}</div>`:''}
  ${p.bio||own?`<div class="card sec"><h3>About</h3><div class="c ${p.bio?'':'mut'}">${esc(p.bio||'Add a summary so people know who you are.')}</div></div>`:''}
@@ -584,7 +604,6 @@ document.addEventListener('click',async e=>{
  else if(d.acc)await respond(d.acc,true);else if(d.ign)await respond(d.ign,false);
  else if(d.withdraw)await withdraw(d.withdraw);else if(d.disc)await disconnect(d.disc);
  else if(d.msg)await startMsg(d.msg);
- else if(d.conv){location.hash='#/messaging/'+d.conv}
  else if(d.react){if(t.dataset.lp){delete t.dataset.lp;return}await setReaction(Number(d.react),t.classList.contains('on')?null:'like',t)}
  else if(d.rx){t.closest('.rxw').classList.remove('show');await setReaction(Number(d.p),d.rx,t)}
  else if(d.vote){must(await sb.from('sn_poll_votes').insert({post_id:Number(d.vote),user_id:me,option_idx:Number(d.i)}));const pid=Number(d.vote);const post=t.closest('.post');const r=await postsList(sb.from('suhas_posts').select(POSTSEL).eq('id',pid),view);if(r&&r[0]){const tmp=document.createElement('div');tmp.innerHTML=postHtml(r[0]);post.querySelector('.poll').outerHTML=tmp.querySelector('.poll').outerHTML}}
@@ -594,6 +613,9 @@ document.addEventListener('click',async e=>{
  else if(d.cm){e.preventDefault();toggleComments(Number(d.cm))}
  else if(d.delcm){must(await sb.from('suhas_post_comments').delete().eq('id',Number(d.delcm)).eq('user_id',me));toggleComments(Number(d.pid),true)}
  else if(d.del){if(!confirm('Delete this post permanently?'))return;must(await sb.from('suhas_posts').delete().eq('id',Number(d.del)).eq('user_id',me));toast('Post deleted');route()}
+ else if(d.pmenu){postMenu(t,Number(d.pmenu))}
+ else if(d.profmenu){profMenu(t,d.profmenu)}
+ else if(d.pcall){await startCallTo(d.pcall,d.v==='1')}
  else if(d.job){e.preventDefault();jobModal(d.job)}
  else if(d.apply){applyModal(d.apply)}
  else if(d.sj){await toggleSaveJob(d.sj);if(t.closest('#modc'))jobModal(d.sj);else{const on=saved.has(d.sj);t.classList.toggle('on',on)}}
@@ -622,8 +644,8 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-cf]
  const r=await sb.from('suhas_post_comments').insert({post_id:Number(f.dataset.cf),user_id:me,content:c});if(r.error){toast(r.error.message,true);i.disabled=false;return}
  await toggleComments(Number(f.dataset.cf),true);const el=document.querySelector(`[data-pid="${f.dataset.cf}"] a[data-cm]`);if(el){const n=(parseInt(el.textContent)||0)+1;el.textContent=n+' comment'+(n===1?'':'s')}});
 // ---------- realtime badges ----------
-sb.channel('sn-badges-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_notifications',filter:'recipient_id=eq.'+me},()=>{countNotif();loadConn()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages'},()=>unreadMsgs()).on('postgres_changes',{event:'INSERT',schema:'public',table:'sn_recommendations',filter:'recipient_id=eq.'+me},()=>countNotif()).subscribe();
-countNotif();unreadMsgs();
+sb.channel('sn-badges-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_notifications',filter:'recipient_id=eq.'+me},()=>{countNotif();loadConn()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'sn_recommendations',filter:'recipient_id=eq.'+me},()=>countNotif()).subscribe();
+countNotif();
 route();
 })();
 </script>

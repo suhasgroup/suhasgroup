@@ -1,0 +1,217 @@
+/* Suhas Messenger — chat + audio/video calls on Supabase (Realtime + WebRTC).
+   Used by social.html (Messaging tab) and messenger.html (standalone). */
+(function(){
+'use strict';
+const M=window.SuhasMessenger={};
+let sb,me,opts={},root=null,active=null,convs=[],filter='all',online=new Set(),presenceCh=null,threadCh=null,msgCh=null,typingT=null,pollT=null;
+const PC={};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF='assets/suhas-net-logo-96.png';
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
+const $=(s,r)=>(r||document).querySelector(s);
+function toast(t,bad){let e=document.getElementById('sm-toast');if(!e){e=document.createElement('div');e.id='sm-toast';document.body.appendChild(e)}e.textContent=t;e.className=bad?'bad':'';e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+const must=r=>{if(r&&r.error)throw r.error;return r};
+async function profs(ids){ids=[...new Set(ids.filter(Boolean))].filter(i=>!PC[i]);if(!ids.length)return;const r=await sb.from('suhas_public_profiles').select('user_id,full_name,position,company,headline,profile_photo_url').in('user_id',ids);(r.data||[]).forEach(p=>PC[p.user_id]=p);ids.forEach(i=>{if(!PC[i])PC[i]={user_id:i,full_name:'Suhas Net Member'}})}
+const nm=id=>(PC[id]&&PC[id].full_name)||'Suhas Net Member';
+const photo=id=>safeUrl(PC[id]&&PC[id].profile_photo_url)||DEF;
+const av=(id,c='')=>`<span class="sm-avw ${c}"><img class="sm-av" src="${esc(photo(id))}" alt="" onerror="this.src='${DEF}'">${online.has(id)?'<i class="sm-on"></i>':''}</span>`;
+const hm=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return hm(d);if(s<604800)return new Date(d).toLocaleDateString([],{weekday:'short'});return new Date(d).toLocaleDateString()}
+const css=`
+.sm{display:grid;grid-template-columns:340px 1fr;height:100%;min-height:420px;background:#fff;color:#101828;font:14px/1.45 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.sm *{box-sizing:border-box}.sm button{font:inherit;cursor:pointer}
+.sm-l{border-right:1px solid #e1e5ec;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.sm-r{display:flex;flex-direction:column;min-width:0;background:#fff}
+.sm-h{display:flex;align-items:center;gap:8px;padding:12px 14px}.sm-h h2{margin:0;font-size:22px;flex:1}
+.sm-ib{border:0;background:#eef1f6;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:17px;color:#0b5fff}.sm-ib:hover{background:#dde6f7}.sm-ib.plain{background:none;color:#0b5fff}.sm-ib:disabled{opacity:.5}
+.sm-s{margin:0 14px 8px;position:relative}.sm-s input{width:100%;height:38px;border:0;background:#eef1f6;border-radius:20px;padding:0 14px;font:inherit}
+.sm-f{display:flex;gap:6px;padding:0 14px 8px}.sm-f button{border:0;background:#eef1f6;border-radius:16px;padding:5px 13px;font-weight:600;color:#5b6678}.sm-f button.on{background:#dbe7ff;color:#0b5fff}
+.sm-list{flex:1;overflow:auto}
+.sm-c{display:flex;gap:10px;align-items:center;padding:9px 14px;cursor:pointer}.sm-c:hover{background:#f3f6ff}.sm-c.on{background:#e7efff}
+.sm-c .t{flex:1;min-width:0}.sm-c b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sm-c .p{color:#5b6678;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sm-c.un b,.sm-c.un .p{font-weight:800;color:#101828}
+.sm-dot{width:10px;height:10px;border-radius:50%;background:#0b5fff;flex:none}
+.sm-avw{position:relative;display:inline-block;flex:none}.sm-av{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#dde5f5;display:block}.sm-avw.s .sm-av{width:36px;height:36px}.sm-avw.l .sm-av{width:96px;height:96px}
+.sm-on{position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#31c553;border:2px solid #fff}.sm-avw.s .sm-on{width:10px;height:10px}
+.sm-th{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #e1e5ec}.sm-th .t{flex:1;min-width:0}.sm-th b{display:block}.sm-th .st{font-size:12px;color:#5b6678}
+.sm-msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:2px;background:#fff}
+.sm-day{align-self:center;color:#5b6678;font-size:12px;margin:10px 0 4px}
+.sm-b{max-width:72%;padding:8px 12px;border-radius:18px;background:#eef1f6;overflow-wrap:anywhere;white-space:pre-wrap;align-self:flex-start;position:relative}
+.sm-b.me{align-self:flex-end;background:#0b5fff;color:#fff}.sm-b.call{background:none;border:1px solid #e1e5ec;color:#5b6678;font-size:13px;align-self:center;max-width:90%}
+.sm-b img,.sm-b video{max-width:260px;max-height:300px;border-radius:12px;display:block}.sm-b.media{padding:3px;background:none}
+.sm-b a{color:inherit;text-decoration:underline}
+.sm-meta{font-size:11px;color:#5b6678;align-self:flex-end;margin:0 6px 4px}.sm-meta.o{align-self:flex-start}
+.sm-typing{height:18px;font-size:12px;color:#5b6678;padding:0 16px}
+.sm-form{display:flex;align-items:center;gap:6px;padding:10px 12px;border-top:1px solid #e1e5ec;position:relative}
+.sm-form input[type=text]{flex:1;height:40px;border:0;background:#eef1f6;border-radius:20px;padding:0 16px;font:inherit}
+.sm-emo{position:absolute;bottom:58px;left:10px;background:#fff;border:1px solid #e1e5ec;border-radius:12px;box-shadow:0 8px 24px #0003;padding:8px;display:none;grid-template-columns:repeat(8,1fr);gap:2px;z-index:5;max-width:92vw}
+.sm-emo.open{display:grid}.sm-emo button{border:0;background:none;font-size:22px;padding:3px;border-radius:6px}.sm-emo button:hover{background:#eef1f6}
+.sm-empty{margin:auto;text-align:center;color:#5b6678;padding:30px}
+.sm-back{display:none}
+.sm-menu{position:fixed;background:#fff;border:1px solid #e1e5ec;border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px;z-index:9000;min-width:200px}.sm-menu button,.sm-menu a{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px;color:#101828;text-decoration:none;font-size:14px}.sm-menu button:hover,.sm-menu a:hover{background:#f3f6ff}
+.sm-mod{position:fixed;inset:0;background:#0007;z-index:9500;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto}.sm-mod>div{background:#fff;border-radius:14px;width:100%;max-width:460px;overflow:hidden}
+.sm-mod .hd{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid #e1e5ec}.sm-mod .hd b{flex:1;font-size:17px}
+#sm-toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 18px;border-radius:24px;z-index:9999;display:none;max-width:90vw}#sm-toast.bad{background:#b42318}
+/* call overlay */
+.sm-call{position:fixed;inset:0;z-index:9800;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.sm-call video.rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.sm-call video.lv{position:absolute;right:14px;top:14px;width:110px;height:150px;object-fit:cover;border-radius:12px;background:#222;border:2px solid #fff3;z-index:2;transform:scaleX(-1)}
+.sm-call .who{position:relative;z-index:2;text-align:center;text-shadow:0 2px 8px #0008}.sm-call .who h2{margin:12px 0 4px;font-size:26px}.sm-call .who .s{opacity:.85}
+.sm-call .ctl{position:absolute;bottom:34px;left:0;right:0;display:flex;justify-content:center;gap:18px;z-index:3}
+.sm-call .ctl button{width:58px;height:58px;border-radius:50%;border:0;font-size:24px;background:#ffffff26;color:#fff;backdrop-filter:blur(6px)}.sm-call .ctl button.off{background:#fff;color:#101828}.sm-call .ctl button.end{background:#e5302f}.sm-call .ctl button.acc{background:#1fb455}
+.sm-call .who .sm-av{width:120px;height:120px;margin:auto}
+@media(max-width:760px){.sm{grid-template-columns:1fr}.sm.chat .sm-l{display:none}.sm:not(.chat) .sm-r{display:none}.sm-back{display:inline-flex}.sm-b{max-width:84%}.sm-call video.lv{width:90px;height:125px}}
+`;
+function injectCss(){if(document.getElementById('sm-css'))return;const s=document.createElement('style');s.id='sm-css';s.textContent=css;document.head.appendChild(s)}
+// ---------------- menu / modal helpers ----------------
+function popMenu(anchor,items){closePop();const m=document.createElement('div');m.className='sm-menu';m.id='sm-pop';m.innerHTML=items.map((it,i)=>it.href?`<a href="${esc(it.href)}">${it.l}</a>`:`<button data-i="${i}">${it.l}</button>`).join('');document.body.appendChild(m);
+ const r=anchor.getBoundingClientRect();m.style.top=Math.min(r.bottom+4,innerHeight-m.offsetHeight-8)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px';
+ m.onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=items[+b.dataset.i];closePop();it.fn&&it.fn()};setTimeout(()=>document.addEventListener('click',closePop,{once:true}),0)}
+function closePop(){const m=document.getElementById('sm-pop');if(m)m.remove()}
+function modal(title,html){closeModal();const d=document.createElement('div');d.className='sm-mod';d.id='sm-modal';d.innerHTML=`<div><div class="hd"><b>${esc(title)}</b><button class="sm-ib plain" data-x>✕</button></div><div style="padding:12px 16px 16px">${html}</div></div>`;d.onclick=e=>{if(e.target===d||e.target.closest('[data-x]'))closeModal()};document.body.appendChild(d);return d}
+function closeModal(){const d=document.getElementById('sm-modal');if(d)d.remove()}
+// ---------------- conversations ----------------
+async function findConv(other){const old=await sb.from('suhas_conversation_members').select('conversation_id').eq('user_id',me);let found=null;
+ if(old.data&&old.data.length){const m=await sb.from('suhas_conversation_members').select('conversation_id').in('conversation_id',old.data.map(x=>x.conversation_id)).eq('user_id',other);found=m.data&&m.data[0]&&m.data[0].conversation_id}
+ if(!found){const c=must(await sb.from('suhas_conversations').insert({created_by:me}).select('id').single());must(await sb.from('suhas_conversation_members').insert([{conversation_id:c.data.id,user_id:me},{conversation_id:c.data.id,user_id:other}]));found=c.data.id}return found}
+async function loadConvs(){
+ const m=await sb.from('suhas_conversation_members').select('conversation_id').eq('user_id',me);const ids=(m.data||[]).map(x=>x.conversation_id);convs=[];
+ if(ids.length){const [o,lm]=await Promise.all([sb.from('suhas_conversation_members').select('conversation_id,user_id').in('conversation_id',ids).neq('user_id',me),sb.from('suhas_messages').select('conversation_id,sender_id,body,created_at,read_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(400)]);
+  const other={};(o.data||[]).forEach(x=>other[x.conversation_id]=x.user_id);const last={},un={};
+  (lm.data||[]).forEach(x=>{if(!last[x.conversation_id])last[x.conversation_id]=x;if(x.sender_id!==me&&!x.read_at)un[x.conversation_id]=(un[x.conversation_id]||0)+1});
+  await profs(Object.values(other));convs=ids.filter(id=>other[id]&&!hidden(id)).map(id=>({id,o:other[id],last:last[id],un:un[id]||0})).sort((a,b)=>new Date((b.last||{}).created_at||0)-new Date((a.last||{}).created_at||0))}
+ const n=convs.reduce((a,c)=>a+(c.un?1:0),0);opts.onUnread&&opts.onUnread(n)}
+function preview(c){if(!c.last)return'Say hello 👋';const b=c.last.body||'';const mine=c.last.sender_id===me?'You: ':'';if(/^📞|^📹/.test(b))return b;const k=mediaKind(b);return mine+(k==='img'?'📷 Photo':k==='vid'?'🎬 Video':k==='file'?'📎 Attachment':b)}
+function renderList(){const q=($('.sm-q',root)||{value:''}).value.toLowerCase().trim();const list=$('.sm-list',root);if(!list)return;
+ const L=convs.filter(c=>(filter==='all'||c.un)&&(!q||nm(c.o).toLowerCase().includes(q)));
+ list.innerHTML=L.length?L.map(c=>`<div class="sm-c ${c.id===active?'on':''} ${c.un?'un':''}" data-conv="${c.id}">${av(c.o)}<div class="t"><b>${esc(nm(c.o))}</b><div class="p">${esc(preview(c))} ${c.last?'· '+ago(c.last.created_at):''}</div></div>${c.un?'<i class="sm-dot"></i>':''}</div>`).join(''):`<div class="sm-empty">${convs.length?'No chats found.':'No conversations yet.<br>Tap ✎ to start a new chat.'}</div>`}
+// ---------------- media helpers ----------------
+function mediaKind(b){if(!/^https:\/\/[^\s]+$/.test(b||''))return null;if(!/\/storage\/v1\/object\/public\/suhas-max-media\//.test(b))return null;if(/\.(jpe?g|png|webp|gif)$/i.test(b))return'img';if(/\.(mp4|webm)$/i.test(b))return'vid';if(/\.pdf$/i.test(b))return'file';return null}
+function bubble(m){const mine=m.sender_id===me,b=m.body||'',k=mediaKind(b);
+ if(/^(📞|📹)/.test(b))return`<div class="sm-b call">${esc(b)} · ${hm(m.created_at)}</div>`;
+ const inner=k==='img'?`<a href="${esc(b)}" target="_blank" rel="noopener"><img src="${esc(b)}" alt="Photo" loading="lazy"></a>`:k==='vid'?`<video src="${esc(b)}" controls preload="metadata" playsinline></video>`:k==='file'?`<a href="${esc(b)}" target="_blank" rel="noopener">📎 Open attachment</a>`:esc(b).replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+ return`<div class="sm-b ${mine?'me':''} ${k==='img'||k==='vid'?'media':''}" data-mid="${m.id}" title="${new Date(m.created_at).toLocaleString()}">${inner}</div>`}
+// ---------------- thread ----------------
+const EMO='😀 😂 😍 🥰 😎 🤔 😢 😡 👍 👏 🙏 🔥 💯 🎉 ❤️ 💡 ✅ 👋 🤝 💪 🌟 😅 😉 🙌'.split(' ');
+function renderThread(){const c=convs.find(x=>x.id===active);if(!c)return;const o=c.o;
+ $('.sm-r',root).innerHTML=`<div class="sm-th"><button class="sm-ib plain sm-back" data-back>←</button>${av(o,'s')}<div class="t"><b><a href="social.html#/in/${o}" style="color:inherit;text-decoration:none">${esc(nm(o))}</a></b><div class="st" id="sm-st">${online.has(o)?'Active now':esc((PC[o]&&(PC[o].headline||PC[o].position))||'')}</div></div><button class="sm-ib" data-call="audio" title="Audio call">📞</button><button class="sm-ib" data-call="video" title="Video call">🎥</button><button class="sm-ib" data-tmenu title="More">⋯</button></div>
+ <div class="sm-msgs" id="sm-msgs"></div><div class="sm-typing" id="sm-typing"></div>
+ <form class="sm-form" id="sm-form"><button type="button" class="sm-ib plain" data-emoji title="Emoji">😊</button><button type="button" class="sm-ib plain" data-attach title="Photo, video or PDF">📎</button><input type="text" id="sm-in" maxlength="1500" placeholder="Aa" autocomplete="off"><button class="sm-ib plain" id="sm-send" title="Send" style="font-size:20px">➤</button><input type="file" id="sm-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" hidden><div class="sm-emo" id="sm-emo">${EMO.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join('')}</div></form>`;
+ root.classList.add('chat');
+ const f=$('#sm-form',root),inp=$('#sm-in',root);
+ f.onsubmit=async e=>{e.preventDefault();const b=inp.value.trim();if(!b)return;inp.value='';await sendBody(b)};
+ inp.oninput=()=>{if(threadCh&&!typingT){threadCh.send({type:'broadcast',event:'typing',payload:{u:me}});typingT=setTimeout(()=>typingT=null,2000)}};
+ $('#sm-file',root).onchange=async e=>{const file=e.target.files[0];e.target.value='';if(file)await sendFile(file)};
+ inp.focus&&setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
+async function sendBody(b){const r=await sb.from('suhas_messages').insert({conversation_id:active,sender_id:me,body:b});if(r.error)toast(r.error.message,true);await loadThread(true)}
+async function sendFile(file){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','application/pdf':'pdf'})[file.type];
+ if(!ext)return toast('Only photos, MP4/WebM videos and PDF files can be sent.',true);if(file.size>26214400)return toast('File must be under 25 MB.',true);
+ toast('Sending…');const path=me+'/msg-'+crypto.randomUUID()+'.'+ext;const u=await sb.storage.from('suhas-max-media').upload(path,file,{cacheControl:'31536000',contentType:file.type});if(u.error)return toast(u.error.message,true);
+ await sendBody(sb.storage.from('suhas-max-media').getPublicUrl(path).data.publicUrl)}
+async function loadThread(forceScroll){
+ const id=active;if(!id)return;const r=await sb.from('suhas_messages').select('id,sender_id,body,created_at,read_at').eq('conversation_id',id).order('created_at').limit(400);if(id!==active)return;
+ const t=$('#sm-msgs',root);if(!t)return;const stick=forceScroll||t.scrollHeight-t.scrollTop-t.clientHeight<100;
+ const rows=r.data||[];let html='',day='';
+ rows.forEach(m=>{const d=new Date(m.created_at).toDateString();if(d!==day){day=d;html+=`<div class="sm-day">${new Date(m.created_at).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'})}</div>`}html+=bubble(m)});
+ const lastMine=[...rows].reverse().find(m=>m.sender_id===me);if(lastMine&&!/^(📞|📹)/.test(lastMine.body))html+=`<div class="sm-meta">${lastMine.read_at?'Seen '+hm(lastMine.read_at):'Sent '+hm(lastMine.created_at)}</div>`;
+ t.innerHTML=html||'<div class="sm-empty">No messages yet.<br>Say hello 👋</div>';if(stick)t.scrollTop=t.scrollHeight;
+ if(rows.some(m=>m.sender_id!==me&&!m.read_at)){await sb.from('suhas_messages').update({read_at:new Date().toISOString()}).eq('conversation_id',id).neq('sender_id',me).is('read_at',null);const c=convs.find(x=>x.id===id);if(c){c.un=0}opts.onUnread&&opts.onUnread(convs.filter(x=>x.un).length);renderList()}}
+function subscribeThread(id){unsub();const o=(convs.find(x=>x.id===id)||{}).o;
+ threadCh=sb.channel('sm-conv-'+id,{config:{broadcast:{self:false}}}).on('broadcast',{event:'typing'},({payload})=>{if(payload&&payload.u!==me){const e=$('#sm-typing',root);if(e){e.textContent=nm(payload.u)+' is typing…';clearTimeout(subscribeThread.t);subscribeThread.t=setTimeout(()=>{const x=$('#sm-typing',root);if(x)x.textContent=''},2500)}}}).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages',filter:'conversation_id=eq.'+id},()=>{loadThread();refreshList()}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'suhas_messages',filter:'conversation_id=eq.'+id},()=>loadThread()).subscribe();
+ clearInterval(pollT);pollT=setInterval(()=>{if(active===id&&document.body.contains(root)){loadThread();}else clearInterval(pollT)},9000)}
+function unsub(){if(threadCh){try{sb.removeChannel(threadCh)}catch(e){}threadCh=null}}
+async function refreshList(){await loadConvs();renderList()}
+async function open(id){active=id;if(!convs.find(x=>x.id===id)){await refreshList()}const c=convs.find(x=>x.id===id);if(!c){$('.sm-r',root).innerHTML='<div class="sm-empty">Conversation not found.</div>';return}
+ renderThread();renderList();await loadThread(true);subscribeThread(id);opts.onOpen&&opts.onOpen(id)}
+function closeThread(){active=null;unsub();root.classList.remove('chat');$('.sm-r',root).innerHTML='<div class="sm-empty"><div style="font-size:42px">💬</div><b>Your messages</b><br>Select a chat or start a new one.</div>';renderList();opts.onOpen&&opts.onOpen(null)}
+// ---------------- new chat ----------------
+function newChat(){const d=modal('New message','<input id="sm-nq" placeholder="Search people by name" style="width:100%;height:40px;border:1px solid #c3cad5;border-radius:10px;padding:0 12px;font:inherit"><div id="sm-nr" style="margin-top:8px"></div>');
+ const run=async()=>{const q=$('#sm-nq').value.trim().replace(/[%,()*_]/g,' ').trim();let rows;if(q.length>=2){rows=(await sb.from('suhas_public_profiles').select('user_id,full_name,position,company,headline,profile_photo_url').neq('user_id',me).or(`full_name.ilike.%${q}%,position.ilike.%${q}%,company.ilike.%${q}%`).limit(12)).data||[]}else{rows=(await sb.from('suhas_public_profiles').select('user_id,full_name,position,company,headline,profile_photo_url').neq('user_id',me).order('updated_at',{ascending:false}).limit(10)).data||[]}
+  rows.forEach(p=>PC[p.user_id]=p);$('#sm-nr').innerHTML=rows.map(p=>`<div class="sm-c" data-new="${p.user_id}">${av(p.user_id)}<div class="t"><b>${esc(p.full_name)}</b><div class="p">${esc(p.headline||[p.position,p.company].filter(Boolean).join(' at '))}</div></div></div>`).join('')||'<div class="sm-empty">No people found.</div>'};
+ let t;$('#sm-nq').oninput=()=>{clearTimeout(t);t=setTimeout(run,250)};run();
+ d.addEventListener('click',async e=>{const c=e.target.closest('[data-new]');if(!c)return;closeModal();try{const id=await findConv(c.dataset.new);await refreshList();await open(id)}catch(err){toast(err.message,true)}})}
+// ---------------- mount ----------------
+function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.classList.add('sm');root.classList.remove('chat');
+ root.innerHTML=`<div class="sm-l"><div class="sm-h"><h2>Chats</h2><button class="sm-ib" data-new-chat title="New message">✎</button><button class="sm-ib" data-lmenu title="More">⋯</button></div><div class="sm-s"><input class="sm-q" type="search" placeholder="Search Messenger" autocomplete="off"></div><div class="sm-f"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button></div><div class="sm-list"><div class="sm-empty">Loading…</div></div></div><div class="sm-r"><div class="sm-empty"><div style="font-size:42px">💬</div><b>Your messages</b><br>Select a chat or start a new one.</div></div>`;
+ root.onclick=async e=>{const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e]');if(!t)return;const d=t.dataset;
+  if(d.conv)open(d.conv);else if('newChat' in d)newChat();else if(d.f){filter=d.f;root.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b===t));renderList()}
+  else if('back' in d)closeThread();
+  else if(d.call){const c=convs.find(x=>x.id===active);if(c)M.startCall(c.o,d.call==='video',c.id)}
+  else if('emoji' in d)$('#sm-emo',root).classList.toggle('open');
+  else if(d.e){const i=$('#sm-in',root);i.value+=d.e;i.focus()}
+  else if('attach' in d)$('#sm-file',root).click();
+  else if('tmenu' in d){const c=convs.find(x=>x.id===active);popMenu(t,[{l:'👤 View profile',fn:()=>location.href='social.html#/in/'+c.o},{l:'📞 Audio call',fn:()=>M.startCall(c.o,false,c.id)},{l:'🎥 Video call',fn:()=>M.startCall(c.o,true,c.id)},{l:'🔇 '+(muted(c.id)?'Unmute':'Mute')+' notifications',fn:()=>{toggleMute(c.id);toast(muted(c.id)?'Muted':'Unmuted')}},{l:'🙈 Hide this chat on this device',fn:()=>{hide(c.id);closeThread();refreshList()}}])}
+  else if('lmenu' in d)popMenu(t,[{l:'✎ New message',fn:newChat},{l:'🔔 Enable notifications & ringtone',fn:askNotify},{l:'👁 Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:'⚙ Settings',href:'social.html#/settings'},{l:'🏠 Suhas Net',href:'social.html'}])};
+ $('.sm-q',root).oninput=renderList;
+ const ld=async()=>{await loadConvs();renderList()};
+ return ld()}
+const hidSet=()=>{try{return JSON.parse(localStorage.getItem('sm-hidden')||'[]')}catch(e){return[]}};
+const hidden=id=>hidSet().includes(id);const hide=id=>{try{localStorage.setItem('sm-hidden',JSON.stringify([...new Set([...hidSet(),id])]))}catch(e){}};
+const muteSet=()=>{try{return JSON.parse(localStorage.getItem('sm-muted')||'[]')}catch(e){return[]}};
+const muted=id=>muteSet().includes(id);const toggleMute=id=>{const s=new Set(muteSet());s.has(id)?s.delete(id):s.add(id);try{localStorage.setItem('sm-muted',JSON.stringify([...s]))}catch(e){}};
+function askNotify(){if(!('Notification' in window))return toast('Notifications are not supported on this browser',true);Notification.requestPermission().then(p=>toast(p==='granted'?'Notifications enabled':'Notifications blocked in browser settings',p!=='granted'))}
+// ---------------- init (presence, incoming message alerts, calls) ----------------
+M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
+ presenceCh=sb.channel('sm-presence',{config:{presence:{key:me}}}).on('presence',{event:'sync'},()=>{online=new Set(Object.keys(presenceCh.presenceState()));if(root&&document.body.contains(root)){renderList();const c=convs.find(x=>x.id===active);const st=$('#sm-st',root);if(c&&st&&online.has(c.o))st.textContent='Active now'}}).subscribe(s=>{if(s==='SUBSCRIBED')presenceCh.track({at:Date.now()})});
+ sb.channel('sm-inbox-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages'},async p=>{const m=p.new;if(!m||m.sender_id===me)return;await profs([m.sender_id]);
+   if(root&&document.body.contains(root))refreshList();
+   if(muted(m.conversation_id)||document.hasFocus()&&active===m.conversation_id)return;
+   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(m.sender_id),{body:mediaKind(m.body)?'Sent an attachment':m.body,icon:photo(m.sender_id)})}catch(e){}}
+   if(!document.hidden&&!(root&&document.body.contains(root)))toast('💬 '+nm(m.sender_id)+': '+(mediaKind(m.body)?'Sent an attachment':(m.body||'').slice(0,60)))}).subscribe();
+ await initCalls();loadConvs()};
+M.mount=mount;M.open=open;
+M.findConv=async function(uid){const id=await findConv(uid);try{localStorage.setItem('sm-hidden',JSON.stringify(hidSet().filter(x=>x!==id)))}catch(e){}return id};
+M.popMenu=popMenu;M.modal=modal;M.closeModal=closeModal;
+M.refresh=refreshList;M.isOnline=id=>online.has(id);
+// ================= CALLS (WebRTC, signalling over Supabase Realtime broadcast) =================
+let call=null,inCh=null,outCh={},ring=null;
+function ice(){const s=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];const c=(window.SUHAS_CONFIG||{});if(c.TURN_URL&&c.TURN_USERNAME&&c.TURN_CREDENTIAL)s.push({urls:c.TURN_URL.split(','),username:c.TURN_USERNAME,credential:c.TURN_CREDENTIAL});return{iceServers:s}}
+function chOut(uid){if(outCh[uid])return outCh[uid];const ch=sb.channel('sm-call-'+uid,{config:{broadcast:{self:false}}});outCh[uid]={ch,ready:new Promise(res=>ch.subscribe(s=>{if(s==='SUBSCRIBED')res()}))};return outCh[uid]}
+async function signal(uid,ev,payload){const o=chOut(uid);await o.ready;o.ch.send({type:'broadcast',event:ev,payload:Object.assign({from:me},payload||{})})}
+async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{self:false}}});
+ ['invite','accept','reject','busy','end','offer','answer','ice'].forEach(ev=>inCh.on('broadcast',{event:ev},({payload})=>onSignal(ev,payload||{})));inCh.subscribe()}
+function tone(on){if(!on){if(ring){clearInterval(ring.t);try{ring.c.close()}catch(e){}ring=null}if(navigator.vibrate)navigator.vibrate(0);return}
+ if(ring||localStorage.getItem('sm-silent')==='1')return;try{const c=new (window.AudioContext||window.webkitAudioContext)();const beep=()=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=440;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.05);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.9);o.start();o.stop(c.currentTime+1)};beep();ring={c,t:setInterval(()=>{beep();if(navigator.vibrate)navigator.vibrate([400,200,400])},2500)}}catch(e){}}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function callUi(){let d=document.getElementById('sm-call');if(d)d.remove();d=document.createElement('div');d.id='sm-call';d.className='sm-call';document.body.appendChild(d);return d}
+function drawCall(){const d=document.getElementById('sm-call');if(!d||!call)return;const c=call,vid=c.video;
+ const status=c.state==='ringing-out'?'Calling…':c.state==='ringing-in'?(vid?'Incoming video call':'Incoming audio call'):c.state==='connecting'?'Connecting…':fmt(c.secs||0);
+ const keep=d.querySelector('video.rv'),keepL=d.querySelector('video.lv');
+ d.innerHTML=`${vid?'<video class="rv" autoplay playsinline></video><video class="lv" autoplay playsinline muted></video>':'<audio class="ra" autoplay></audio>'}<div class="who">${vid&&c.state==='live'?'':`<img class="sm-av" src="${esc(photo(c.peer))}" alt="" onerror="this.src='${DEF}'">`}<h2>${esc(nm(c.peer))}</h2><div class="s" id="sm-cs">${status}</div></div>
+ <div class="ctl">${c.state==='ringing-in'?`<button class="end" data-act="decline" title="Decline">✕</button><button class="acc" data-act="accept" title="Accept">${vid?'🎥':'📞'}</button>`:`<button data-act="mute" class="${c.muted?'off':''}" title="Mute">${c.muted?'🔇':'🎤'}</button>${vid?`<button data-act="cam" class="${c.camOff?'off':''}" title="Camera">${c.camOff?'🚫':'📷'}</button><button data-act="flip" title="Switch camera">🔄</button>`:''}<button class="end" data-act="end" title="End call">📞</button>`}</div>`;
+ const rv=d.querySelector('video.rv'),lv=d.querySelector('video.lv'),ra=d.querySelector('audio.ra');
+ if(c.remote){if(rv)rv.srcObject=c.remote;if(ra)ra.srcObject=c.remote}if(c.local&&lv)lv.srcObject=c.local;
+ d.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='accept')acceptCall();else if(a==='decline')endCall('reject');else if(a==='end')endCall('end');else if(a==='mute'){c.muted=!c.muted;c.local&&c.local.getAudioTracks().forEach(t=>t.enabled=!c.muted);drawCall()}else if(a==='cam'){c.camOff=!c.camOff;c.local&&c.local.getVideoTracks().forEach(t=>t.enabled=!c.camOff);drawCall()}else if(a==='flip')flipCam()}}
+async function flipCam(){if(!call||!call.local)return;try{call.facing=call.facing==='user'?'environment':'user';const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.facing}});const nt=s.getVideoTracks()[0];const snd=call.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(snd)await snd.replaceTrack(nt);call.local.getVideoTracks().forEach(t=>{t.stop();call.local.removeTrack(t)});call.local.addTrack(nt);drawCall()}catch(e){toast('Could not switch camera',true)}}
+async function media(video){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Calls need a secure (https) browser with microphone access.');
+ try{return await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user'}:false})}catch(e){throw new Error(video?'Allow camera and microphone to make a video call.':'Allow microphone access to make a call.')}}
+function mkPc(){const pc=new RTCPeerConnection(ice());const c=call;
+ pc.onicecandidate=e=>{if(e.candidate)signal(c.peer,'ice',{callId:c.id,cand:e.candidate.toJSON()})};
+ pc.ontrack=e=>{c.remote=e.streams[0];const d=document.getElementById('sm-call');if(d){const rv=d.querySelector('video.rv'),ra=d.querySelector('audio.ra');if(rv)rv.srcObject=c.remote;if(ra)ra.srcObject=c.remote}};
+ pc.onconnectionstatechange=()=>{if(!call||call!==c)return;if(pc.connectionState==='connected'&&c.state!=='live'){c.state='live';c.t0=Date.now();c.secs=0;tone(false);clearTimeout(c.to);c.tick=setInterval(()=>{c.secs=Math.floor((Date.now()-c.t0)/1000);const s=document.getElementById('sm-cs');if(s)s.textContent=fmt(c.secs)},1000);drawCall()}
+  else if((pc.connectionState==='failed'||pc.connectionState==='closed')&&c.state==='live')endCall('end');else if(pc.connectionState==='failed'){toast('Could not connect the call. Network may block direct calls.',true);endCall('end')}};
+ c.local.getTracks().forEach(t=>pc.addTrack(t,c.local));c.pc=pc;return pc}
+async function logCall(c,text){if(!c.conv||!c.outgoing)return;await sb.from('suhas_messages').insert({conversation_id:c.conv,sender_id:me,body:text})}
+M.startCall=async function(other,video,conv){
+ if(call)return toast('You are already in a call.',true);
+ try{await profs([other]);const local=await media(video);call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};callUi();drawCall();mkPc();tone(true);
+  await signal(other,'invite',{callId:call.id,video,conv});call.to=setTimeout(()=>{if(call&&call.state==='ringing-out')endCall('end',true)},45000)}
+ catch(e){toast(e.message||'Could not start the call',true);cleanup()}};
+async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in')return;tone(false);
+ try{c.local=await media(c.video);c.state='connecting';drawCall();mkPc();await signal(c.peer,'accept',{callId:c.id})}catch(e){toast(e.message,true);endCall('reject')}}
+async function onSignal(ev,p){
+ if(ev==='invite'){if(call){signal(p.from,'busy',{callId:p.callId});return}await profs([p.from]);call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,q:[]};callUi();drawCall();tone(true);
+  if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
+  call.to=setTimeout(()=>{if(call&&call.state==='ringing-in')endCall('reject',true)},45000);return}
+ if(!call||p.callId!==call.id||p.from!==call.peer)return;const c=call;
+ if(ev==='accept'&&c.outgoing){clearTimeout(c.to);c.state='connecting';drawCall();tone(false);const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);signal(c.peer,'offer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
+ else if(ev==='offer'&&!c.outgoing){await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[];const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);signal(c.peer,'answer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
+ else if(ev==='answer'&&c.outgoing){await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[]}
+ else if(ev==='ice'){if(c.pc&&c.pc.remoteDescription)await c.pc.addIceCandidate(p.cand).catch(()=>{});else c.q.push(p.cand)}
+ else if(ev==='reject'||ev==='busy'){toast(ev==='busy'?nm(c.peer)+' is on another call':nm(c.peer)+' declined the call',true);logCall(c,(c.video?'📹 ':'📞 ')+(ev==='busy'?'Call — user busy':'Call declined'));cleanup()}
+ else if(ev==='end'){const secs=c.secs||0;if(c.outgoing)logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):(c.video?'📹 Missed video call':'📞 Missed audio call'));toast('Call ended');cleanup()}}
+function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='reject'?'reject':'end',{callId:c.id});
+ if(c.outgoing){const secs=c.secs||0;logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):timeout?(c.video?'📹 Missed video call':'📞 Missed audio call'):(c.video?'📹 Cancelled video call':'📞 Cancelled audio call'))}
+ cleanup()}
+function cleanup(){const c=call;tone(false);if(c){clearTimeout(c.to);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
+window.addEventListener('beforeunload',()=>{if(call)try{signal(call.peer,'end',{callId:call.id})}catch(e){}});
+})();

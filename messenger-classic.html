@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="SUHAS Messenger is the private messaging service connected to your SUHAS-MAX profile.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://suhasgroup.pages.dev/messenger.html">
+<meta property="og:site_name" content="SUHAS-MAX">
+<meta property="og:title" content="SUHAS Messenger | SUHAS-MAX">
+<meta property="og:description" content="Private messaging connected to your SUHAS-MAX profile.">
+<meta property="og:url" content="https://suhasgroup.pages.dev/messenger.html">
+<title>SUHAS Messenger | SUHAS-MAX</title>
+
+
+
+
+
+
+  <link rel="stylesheet" href="apps/suhas-max/messenger/messenger.css?v=20261113-module-v1">
+</head>
+<body>
+<div class="messenger-app">
+<header class="messenger-head">
+<div class="messenger-brand" aria-label="SUHAS Messenger"><span class="brand-suhas">SUHAS</span><span class="brand-messenger">Messenger</span></div>
+<div class="messenger-head-actions">
+<button type="button" id="messenger-compose" aria-label="New message" title="New message">✎</button>
+<button type="button" id="messenger-more" aria-label="More options" title="More options">⋮</button>
+
+<button type="button" id="messenger-back" aria-label="Open SUHAS-MAX home" title="Open SUHAS-MAX home"><img src="assets/logo.png" alt="SUHAS-MAX logo"></button>
+</div>
+</header>
+<div class="messenger-notice" id="messenger-notice" role="button" tabindex="0">Notifications are currently off. Tap to turn on.</div>
+<div class="messenger-search-wrap"><span class="messenger-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span><input id="messenger-search" type="search" placeholder="Search messages and people" autocomplete="off" aria-label="Search messages and members"></div>
+<section class="messenger-stories" aria-label="Stories">
+ <button type="button" class="story-card story-create" id="messenger-create-story"><span class="story-avatar" id="messenger-self-avatar">+</span><strong>Create story</strong></button>
+ <div class="story-track" id="messenger-story-track"><span class="story-loading">Your contacts' stories will appear here</span></div>
+</section>
+<div class="messenger-shortcuts" aria-label="Messenger shortcuts">
+<button type="button" class="shortcut active" data-filter="all">All</button>
+<button type="button" class="shortcut" data-filter="unread">Unread</button>
+<button type="button" class="shortcut" data-filter="groups">Groups</button>
+</div>
+<iframe class="messenger-frame" id="messenger-frame" title="Suhas Messenger Inbox" src="social.html?tab=messages&messenger=1"></iframe>
+<nav class="messenger-bottom" aria-label="Messenger navigation">
+<button class="selected" type="button" data-dest="messages" aria-label="Chats" title="Chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.8A3.8 3.8 0 0 1 7.8 2h8.4A3.8 3.8 0 0 1 20 5.8v7.4a3.8 3.8 0 0 1-3.8 3.8H9l-5 4v-4.8A3.8 3.8 0 0 1 4 13.2z" fill="currentColor" stroke="none"/></svg><small>Chats</small><span class="nav-badge nav-count" id="messenger-chat-count" aria-label="Unread messages" data-count="0"></span></button>
+<button type="button" data-dest="friends" aria-label="People" title="People"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0M19 5.5a3.5 3.5 0 0 1 0 6.8M21 21a7 7 0 0 0-3.2-5.9" fill="currentColor" stroke="none"/></svg><small>People</small><span class="nav-badge nav-dot" aria-label="New activity"></span></button>
+<button type="button" data-dest="notifications" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="currentColor" stroke="none"/></svg><small>Notifications</small><span class="nav-badge nav-dot" aria-label="New notifications"></span></button>
+<button type="button" id="messenger-menu" aria-label="Menu and settings" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><small>Menu</small><span class="nav-badge nav-dot" aria-label="New menu activity"></span></button>
+</nav>
+<div class="messenger-menu-screen" id="messenger-menu-screen" hidden>
+ <header class="messenger-menu-heading"><h1>Menu</h1><button type="button" id="messenger-menu-close" aria-label="Close menu">×</button></header>
+ <button type="button" class="messenger-menu-profile" data-menu-action="profile"><img id="messenger-menu-avatar" alt=""><span><b id="messenger-menu-name">Your profile</b><small id="messenger-menu-handle">View your profile</small></span><strong class="messenger-menu-alert" id="messenger-menu-alert" hidden></strong></button>
+ <button type="button" class="messenger-menu-row" data-menu-action="settings"><span class="menu-icon">⚙</span>Settings <span class="menu-chevron">›</span></button>
+ <div class="messenger-menu-divider"></div>
+ <button type="button" class="messenger-menu-row" data-menu-action="marketplace"><span class="menu-icon">▣</span>Marketplace <span class="menu-chevron">›</span></button>
+ <button type="button" class="messenger-menu-row" data-menu-action="communities"><span class="menu-icon">♟</span>Communities <span class="menu-chevron">›</span></button>
+ <button type="button" class="messenger-menu-row" data-menu-action="support"><span class="menu-icon">?</span>Support <span class="menu-chevron">›</span></button>
+ <button type="button" class="messenger-menu-row" data-menu-action="requests"><span class="menu-icon">●</span>Message requests <span class="menu-chevron">›</span></button>
+ <button type="button" class="messenger-menu-row" data-menu-action="archive"><span class="menu-icon">▤</span>Archive <span class="menu-chevron">›</span></button>
+ <div class="messenger-menu-divider"></div>
+ <button type="button" class="messenger-menu-row" data-menu-action="friends"><span class="menu-icon">♟</span>Friend requests <span class="menu-chevron">›</span></button>
+ <h2 class="messenger-menu-section">SUHAS services</h2>
+ <button type="button" class="messenger-menu-row" data-menu-action="reels"><span class="menu-icon">▶</span>SUHAS Reels <span class="menu-chevron">›</span></button>
+ <button type="button" class="messenger-menu-row" data-menu-action="saved"><span class="menu-icon">🔖</span>Saved items <span class="menu-chevron">›</span></button>
+ <button type="button" class="messenger-menu-row" data-menu-action="following"><span class="menu-icon">☆</span>Following <span class="menu-chevron">›</span></button>
+ <button type="button" class="messenger-menu-row" data-menu-action="gaming"><span class="menu-icon">🎮</span>Gaming <span class="menu-chevron">›</span></button>
+ 
+</div>
+<div class="messenger-settings-backdrop" id="messenger-settings-panel" hidden>
+ <section class="messenger-settings-sheet" role="dialog" aria-modal="true" aria-labelledby="messenger-settings-title">
+  <header><div><h2 id="messenger-settings-title">Settings</h2><p>Customize your Messenger experience</p></div><button type="button" id="messenger-settings-close" aria-label="Close settings">×</button></header>
+  <div class="settings-group"><h3>Notifications & sounds</h3>
+   <label><span><b>Message notifications</b><small>Allow browser notifications for new messages</small></span><input type="checkbox" data-pref="notifications"></label>
+   <label><span><b>Notification sounds</b><small>Play a sound for incoming messages</small></span><input type="checkbox" data-pref="sounds"></label>
+   <label><span><b>Message previews</b><small>Show message previews in notifications</small></span><input type="checkbox" data-pref="previews"></label>
+  </div>
+  <div class="settings-group"><h3>Privacy & presence</h3>
+   <label><span><b>Active status</b><small>Show when you are active</small></span><input type="checkbox" data-pref="active" checked></label>
+   <label><span><b>Read receipts</b><small>Let people know when you have seen messages</small></span><input type="checkbox" data-pref="readReceipts" checked></label>
+  </div>
+  <div class="settings-group"><h3>Chat preferences</h3>
+   <label><span><b>Enter to send</b><small>Use Enter to send a message</small></span><input type="checkbox" data-pref="enterToSend" checked></label>
+   <label><span><b>Reduce animations</b><small>Use fewer motion effects</small></span><input type="checkbox" data-pref="reduceMotion"></label>
+  </div>
+  <div class="settings-group"><h3>Privacy & safety</h3>
+   <button type="button" class="messenger-setting-link" data-mnav="requests">Message requests <span>›</span></button>
+   <button type="button" class="messenger-setting-link" data-mnav="privacy">Messaging privacy & blocked people <span>›</span></button>
+   <button type="button" class="messenger-setting-link" data-mnav="active">Active status <span>›</span></button>
+   <button type="button" class="messenger-setting-link" data-mnav="story">Story audience & muted stories <span>›</span></button>
+  </div>
+  <div class="settings-group"><h3>Preferences</h3>
+   <button type="button" class="messenger-setting-link" data-mnav="contacts">Phone contacts <span>›</span></button>
+   <button type="button" class="messenger-setting-link" data-mnav="media">Photos & media <span>›</span></button>
+   <button type="button" class="messenger-setting-link" data-mnav="account">Account settings <span>›</span></button>
+  </div>
+  <div class="settings-group"><h3>Account & support</h3>
+   <button type="button" class="messenger-setting-link" data-mnav="report">Report a problem <span>›</span></button>
+   <button type="button" class="messenger-setting-link" data-mnav="help">Help <span>›</span></button>
+   <button type="button" class="messenger-setting-link" data-mnav="legal">Legal & policies <span>›</span></button>
+  </div>
+  <p class="settings-note">These preferences are saved on this device. Account-level privacy and notification delivery remain controlled by your signed-in account and browser permissions.</p>
+ </section>
+</div>
+<div class="messenger-popover" id="messenger-popover" hidden>
+<button type="button" data-setting="notifications">Notification settings</button>
+<button type="button" data-setting="sound">Sound &amp; alerts</button>
+<button type="button" data-setting="privacy">Privacy &amp; safety</button>
+<button type="button" data-setting="account">Account settings</button>
+
+</div>
+</div>
+<script>
+(function(){
+ const frame=document.getElementById('messenger-frame');
+ // The embedded SUHAS-MAX page owns the single Supabase auth client.
+ // Creating a second client in this shell can contend for the same session storage/refresh lock.
+ frame.src=new URL('social.html?tab=messages&messenger=1&shell=1',document.baseURI).href;
+ frame.style.visibility='visible';
+ function styleMessenger(){ /* Styling is owned by the isolated messenger.js bridge. */ }
+ let inboxFallbackStarted=false;
+ function openInboxDirectly(){
+  if(inboxFallbackStarted)return;
+  inboxFallbackStarted=true;
+  const host=document.querySelector('.messenger-app');
+  const old=document.getElementById('messenger-load-error');if(old)old.remove();
+  const panel=document.createElement('section');
+  panel.id='messenger-load-error';
+  panel.setAttribute('role','alert');
+  panel.style.cssText='position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:12px;padding:28px;background:#101114;color:#f0f2f5;text-align:center;font:15px Arial,sans-serif';
+  panel.innerHTML='<div style="font-size:42px">💬</div><h2 style="margin:0">Messenger could not load</h2><p style="max-width:340px;color:#b0b3b8;line-height:1.5">Your separate Messenger page is still open. Check your connection and try again.</p><button id="messenger-retry-load" type="button" style="border:0;border-radius:24px;background:#0866ff;color:#fff;padding:12px 24px;font-weight:700">Try again</button><a href="login.html?next=messenger.html" style="color:#8ab4ff">Sign in</a>';
+  (host||document.body).appendChild(panel);
+  document.getElementById('messenger-retry-load').addEventListener('click',()=>{location.reload();});
+ }
+ frame.addEventListener('error',openInboxDirectly);
+ frame.addEventListener('load',function(){
+  try{
+   const child=frame.contentWindow;
+   const childPath=(child.location.pathname.split('/').pop()||'').toLowerCase();
+   if(childPath==='max-profile.html'||childPath==='max-profile'){location.replace('max-profile.html?setup=1');return;}
+   if(childPath==='profile.html'||childPath==='profile'){location.replace('profile.html?setup=1');return;}
+   if(childPath==='login'||childPath==='login.html'||child.document.querySelector('#login-form')){
+    const loginUrl=new URL('login.html?next=messenger.html',location.href);
+    location.replace(loginUrl.href);
+    return;
+   }
+   if(!child.document.querySelector('#messages')){
+    setTimeout(function(){
+     try{
+      if(!frame.contentDocument||!frame.contentDocument.querySelector('#messages'))openInboxDirectly();
+     }catch(e){openInboxDirectly();}
+    },1200);
+    return;
+   }
+  }catch(e){
+   // A browser error document or blocked frame must not leave a blank Messenger screen.
+   openInboxDirectly();
+   return;
+  }
+  styleMessenger();
+  populateStories();
+  setTimeout(()=>{styleMessenger();populateStories();},350);
+ });
+ // Cloudflare/browser frame failures do not always emit an error event.
+ setTimeout(function(){
+  if(inboxFallbackStarted)return;
+  try{
+   if(!frame.contentDocument||!frame.contentDocument.querySelector('#messages'))openInboxDirectly();
+  }catch(e){openInboxDirectly();}
+ },10000);
+
+ const settingsPanel=document.getElementById('messenger-settings-panel');
+ const settingsKey='suhas-messenger-preferences-v1';
+ let prefs={notifications:false,sounds:true,previews:true,active:true,readReceipts:true,enterToSend:true,reduceMotion:false};
+ try{prefs={...prefs,...JSON.parse(localStorage.getItem(settingsKey)||'{}')}}catch(e){}
+ settingsPanel.querySelectorAll('[data-pref]').forEach(el=>{el.checked=!!prefs[el.dataset.pref];el.addEventListener('change',()=>{prefs[el.dataset.pref]=el.checked;localStorage.setItem(settingsKey,JSON.stringify(prefs));if(el.dataset.pref==='notifications'&&el.checked&&'Notification'in window&&Notification.permission==='default'){Notification.requestPermission().then(p=>{if(p!=='granted'){el.checked=false;prefs.notifications=false;localStorage.setItem(settingsKey,JSON.stringify(prefs));}});}});});
+ document.getElementById('messenger-settings-close').addEventListener('click',()=>{settingsPanel.hidden=true;});
+ settingsPanel.addEventListener('click',e=>{if(e.target===settingsPanel)settingsPanel.hidden=true;});
+ function populateStories(){
+  try{const d=frame.contentDocument,track=document.getElementById('messenger-story-track');if(!d||!track)return;
+   const seen=new Set(),threads=[...d.querySelectorAll('#threads .message-thread')];track.innerHTML='';
+   threads.forEach(t=>{const name=t.querySelector('.message-thread-name')?.textContent?.trim();const img=t.querySelector('img');if(!name||seen.has(name)||!img?.src)return;seen.add(name);const b=document.createElement('button');b.type='button';b.className='story-contact';const photo=document.createElement('img');photo.src=img.src;photo.alt='';const label=document.createElement('span');label.textContent=name;b.append(photo,label);b.addEventListener('click',()=>t.click());track.appendChild(b);});
+   if(!track.children.length)track.innerHTML='<span class="story-loading">No stories yet. Start a conversation to connect with people.</span>';
+   const selfAvatar=document.getElementById('messenger-self-avatar');
+   const ownPhoto=d.querySelector('#mobile-profile-nav-avatar, #max-menu-avatar, #home-composer-avatar');
+   const ownName=d.querySelector('#max-menu-name, #profile-name, #home-composer-name')?.textContent?.trim()||'';
+   const ownSrc=ownPhoto?.currentSrc||ownPhoto?.src||'';
+   if(selfAvatar){
+    if(ownSrc&&!ownSrc.endsWith('/assets/logo.png'))selfAvatar.innerHTML='<img src="'+ownSrc.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" alt="Your profile photo" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+    else selfAvatar.textContent=(ownName||'S').slice(0,1).toUpperCase();
+   }
+  }catch(e){}
+ }
+ document.getElementById('messenger-create-story').addEventListener('click',()=>{
+  try{
+   const w=frame.contentWindow;
+   if(typeof w?.openSuhasStoryCreator==='function'){w.openSuhasStoryCreator();return;}
+   const feed=w?.document?.querySelector('[data-tab="feed"]');
+   if(feed){feed.click();setTimeout(()=>{if(typeof w.openSuhasStoryCreator==='function')w.openSuhasStoryCreator();},350);return;}
+   alert('Story creator is loading. Please try again in a moment.');
+  }catch(e){console.warn('Could not open SUHAS-MAX story creator',e);}
+ });
+
+ const pop=document.getElementById('messenger-popover');
+ const moreButton=document.getElementById('messenger-more');
+ // Portal the popover out of the clipped .messenger-app flex container.
+ // A fixed child inside that app can be positioned relative to the app/viewport incorrectly.
+ if(pop&&pop.parentElement!==document.body)document.body.appendChild(pop);
+ function positionMorePopover(){
+  if(!pop||!moreButton||pop.hidden)return;
+  const r=moreButton.getBoundingClientRect();
+  const gap=8;
+  const width=Math.min(290,window.innerWidth-24);
+  const height=pop.offsetHeight||180;
+  const left=Math.max(12,Math.min(window.innerWidth-width-12,r.right-width));
+  const below=r.bottom+gap;
+  const top=below+height<=window.innerHeight-12?below:Math.max(12,r.top-gap-height);
+  pop.style.position='fixed';
+  pop.style.left=left+'px';
+  pop.style.right='auto';
+  pop.style.top=top+'px';
+  pop.style.bottom='auto';
+  pop.style.zIndex='2147483000';
+ }
+ moreButton?.addEventListener('click',()=>{
+  if(!pop)return;
+  pop.hidden=!pop.hidden;
+  if(!pop.hidden)requestAnimationFrame(()=>requestAnimationFrame(positionMorePopover));
+ });
+ window.addEventListener('resize',positionMorePopover,{passive:true});
+ window.addEventListener('scroll',positionMorePopover,{passive:true,capture:true});
+ document.addEventListener('click',e=>{
+  if(!pop||pop.hidden)return;
+  if(pop.contains(e.target)||moreButton?.contains(e.target))return;
+  pop.hidden=true;
+ });
+ document.getElementById('messenger-settings')?.addEventListener('click',()=>{pop.hidden=true;});
+ document.getElementById('messenger-compose').addEventListener('click',()=>{try{const d=frame.contentDocument;const q=d.getElementById('message-member-search');q?.focus();q?.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}});
+ document.getElementById('messenger-search').addEventListener('input',e=>{try{const d=frame.contentDocument;const v=e.target.value;const q=d.getElementById('message-thread-search');const m=d.getElementById('message-member-search');if(q){q.value=v;q.dispatchEvent(new Event('input',{bubbles:true}));}if(m){m.value=v;m.dispatchEvent(new Event('input',{bubbles:true}));}}catch(err){}});
+ document.querySelectorAll('.shortcut').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.shortcut').forEach(x=>x.classList.toggle('active',x===b));const d=frame.contentDocument;if(!d)return;const threads=[...d.querySelectorAll('#threads .message-thread')];threads.forEach(t=>{const unread=t.querySelector('.message-thread-unread');t.style.display=b.dataset.filter==='unread'?(unread?'flex':'none'):'flex';if(b.dataset.filter==='groups'){const nav=d.querySelector('[data-tab="groups"]');if(nav)nav.click();}});}));
+ const menuScreen=document.getElementById('messenger-menu-screen');
+ function openMessengerMenu(){
+  if(!menuScreen)return;
+  try{
+   const d=frame.contentDocument;
+   const avatar=d?.querySelector('#max-menu-avatar') || d?.querySelector('#home-composer-avatar img') || d?.querySelector('#profile-avatar') || d?.querySelector('.profile-viewer-avatar');
+   const name=d?.querySelector('#max-menu-name') || d?.querySelector('#profile-name') || d?.querySelector('.profile-name');
+   const img=document.getElementById('messenger-menu-avatar');
+   if(avatar?.currentSrc || avatar?.src){img.src=avatar.currentSrc||avatar.src;img.hidden=false;}
+   else {img.removeAttribute('src');img.hidden=true;}
+   const label=name?.textContent?.trim();
+   if(label)document.getElementById('messenger-menu-name').textContent=label;
+   document.getElementById('messenger-menu-handle').textContent='View your SUHAS-MAX profile';
+  }catch(e){}
+  menuScreen.hidden=false;document.body.classList.add('messenger-menu-open');
+ }
+ function closeMessengerMenu(){menuScreen.hidden=true;document.body.classList.remove('messenger-menu-open');}
+ document.getElementById('messenger-menu-close').addEventListener('click',closeMessengerMenu);
+ menuScreen.querySelectorAll('[data-menu-action]').forEach(b=>b.addEventListener('click',()=>{
+  const action=b.dataset.menuAction;const map={communities:'groups',friends:'requests',requests:'requests',marketplace:'marketplace',reels:'reels',saved:'saved',following:'following',gaming:'gaming'};
+  if(action==='settings'){closeMessengerMenu();settingsPanel.hidden=false;return;}
+  if(action==='profile'){closeMessengerMenu();location.href='social.html?profile=me';return;}
+  if(action==='support'){closeMessengerMenu();activateChildTab('settings');return;}
+  
+  if(action==='archive'){closeMessengerMenu();alert('Archive is not available yet. Your existing conversations have not been changed or deleted.');return;}
+  if(map[action]){closeMessengerMenu();if(!activateChildTab(map[action])){const d=frame.contentDocument;const tab=d?.querySelector('[data-tab="'+map[action]+'"]');if(tab)tab.click();}return;}
+ }));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMessengerMenu();settingsPanel.hidden=true;pop.hidden=true;}});
+ const unreadBadge=document.getElementById('messenger-chat-count');
+ function refreshUnreadBadge(){try{const d=frame.contentDocument;if(!d||!unreadBadge)return;const rows=[...d.querySelectorAll('#threads .message-thread')];let count=0;rows.forEach(row=>{const badge=row.querySelector('.message-thread-unread');if(!badge)return;const n=parseInt((badge.textContent||'1').replace(/[^0-9]/g,''),10);count+=Number.isFinite(n)&&n>0?n:1;});unreadBadge.textContent=count>99?'99+':String(count);unreadBadge.dataset.count=String(count);unreadBadge.hidden=count===0;}catch(e){}}
+ frame.addEventListener('load',()=>{refreshUnreadBadge();setTimeout(refreshUnreadBadge,500);setTimeout(refreshUnreadBadge,1600);});
+ setInterval(refreshUnreadBadge,5000);
+ // Header SUHAS logo is the only home shortcut: open SUHAS-MAX social home, never SUHAS GROUP landing page.
+ document.getElementById('messenger-back')?.addEventListener('click',()=>{location.href='social.html?tab=feed';});
+ const bottomButtons=[...document.querySelectorAll('.messenger-bottom button')];
+ function setActiveBottom(button){bottomButtons.forEach(x=>{const on=x===button;x.classList.toggle('selected',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});}
+ function activateChildTab(tab){try{const w=frame.contentWindow,d=frame.contentDocument;if(!w||!d)return false;if(typeof w.activateMaxTab==='function'){w.activateMaxTab(tab);return true;}const target=d.querySelector('[data-tab="'+tab+'"]');if(target){target.click();return true;}}catch(e){console.warn('Messenger navigation failed',tab,e);}return false;}
+ document.querySelectorAll('.messenger-bottom [data-dest]').forEach(b=>b.addEventListener('click',()=>{if(activateChildTab(b.dataset.dest))setActiveBottom(b);}));
+ document.getElementById('messenger-menu')?.addEventListener('click',()=>{setActiveBottom(document.getElementById('messenger-menu'));pop.hidden=true;openMessengerMenu();});
+
+ settingsPanel.querySelectorAll('[data-mnav]').forEach(b=>b.addEventListener('click',()=>{const d=frame.contentDocument;const key=b.dataset.mnav;settingsPanel.hidden=true;if(key==='requests'){const n=d?.querySelector('[data-tab="requests"]');if(n)n.click();else location.href='social.html?tab=requests';}else if(key==='account'){location.href='social.html?profile=me';}else if(key==='privacy'||key==='active'){const n=d?.querySelector('[data-tab="settings"]');if(n)n.click();else alert('Open SUHAS-MAX Settings to manage account privacy and presence.');}else if(key==='contacts'){if('contacts'in navigator&&navigator.contacts?.select){navigator.contacts.select(['name','tel'],{multiple:true}).catch(()=>{});}else alert('Contact picker is not supported by this browser.');}else if(key==='media'){alert('Photos and media permissions are managed by your device and browser.');}else if(key==='story'){document.getElementById('messenger-create-story').click();}else if(key==='report'||key==='help'||key==='legal'){const n=d?.querySelector('[data-tab="settings"]');if(n)n.click();else alert('Support options are not available in this session.');}}));
+ document.getElementById('messenger-notice').addEventListener('click',async()=>{if(!('Notification'in window)){alert('This browser does not support notifications.');return;}const permission=await Notification.requestPermission();document.getElementById('messenger-notice').textContent=permission==='granted'?'Notifications are on.':'Notifications are still off.';});
+ document.getElementById('messenger-notice').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click();}});
+ pop.querySelectorAll('[data-setting]').forEach(b=>b.addEventListener('click',()=>{const action=b.dataset.setting;pop.hidden=true;if(action==='home'){location.href='social.html?tab=feed';return;}if(action==='notifications'){document.getElementById('messenger-notice').click();return;}if(action==='sound'){alert('Sound and alert preferences will be available here.');return;}if(action==='privacy'){const d=frame.contentDocument;d?.querySelector('[data-tab="settings"]')?.click();return;}if(action==='account'){location.href='social.html?profile=me';}}));
+
+})();
+</script>
+  <script src="apps/suhas-max/messenger/messenger.js?v=20261113-module-v1" defer></script>
+<script src="assets/update-manager.js?v=2026.11.14.3" defer></script>
+</body>
+</html>
