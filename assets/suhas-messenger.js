@@ -276,7 +276,7 @@ function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='r
  cleanup()}
 function cleanup(){const c=call;tone(false);if(c){clearTimeout(c.to);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
- const p=e.data;if(p&&p.type==='SUHAS_CALL_INVITE'&&p.callId&&p.from)onSignal('invite',p).catch(err=>console.warn('Push invite handling failed:',err));
+ const p=e.data;if(sb&&me&&p&&p.type==='SUHAS_CALL_INVITE'&&p.callId&&p.from)onSignal('invite',p).catch(err=>console.warn('Push invite handling failed:',err));
 });
 window.addEventListener('beforeunload',()=>{if(call)try{signal(call.peer,'end',{callId:call.id});updateCallStatus(call.id,call.outgoing?'cancelled':'completed')}catch(e){}});
 })();
