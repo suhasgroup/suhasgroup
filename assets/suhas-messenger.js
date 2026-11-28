@@ -42,7 +42,7 @@ const css=`
 .sm-b a{color:inherit;text-decoration:underline}
 .sm-meta{font-size:11px;color:#5b6678;align-self:flex-end;margin:0 6px 4px}.sm-meta.o{align-self:flex-start}
 .sm-typing{height:18px;font-size:12px;color:#5b6678;padding:0 16px}
-.sm-form{display:flex;flex:0 0 auto;flex-shrink:0;align-items:center;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e1e5ec;position:sticky;bottom:0;left:0;right:0;background:#fff;z-index:20;min-height:60px}
+.sm-form{display:flex;flex:0 0 auto;flex-shrink:0;align-items:center;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e1e5ec;position:relative;bottom:auto;left:auto;right:auto;background:#fff;z-index:20;min-height:60px}
 .sm-form input[type=text]{flex:1;height:40px;border:0;background:#eef1f6;border-radius:20px;padding:0 16px;font:inherit}
 .sm-emo{position:absolute;bottom:58px;left:10px;background:#fff;border:1px solid #e1e5ec;border-radius:12px;box-shadow:0 8px 24px #0003;padding:8px;display:none;grid-template-columns:repeat(8,1fr);gap:2px;z-index:5;max-width:92vw}
 .sm-emo.open{display:grid}.sm-emo button{border:0;background:none;font-size:22px;padding:3px;border-radius:6px}.sm-emo button:hover{background:#eef1f6}
@@ -69,8 +69,11 @@ function syncChatViewport(){
  const vv=window.visualViewport;
  if(!vv||!root||!root.isConnected)return;
  const rect=root.getBoundingClientRect();
- if(rect.top<80&&rect.height>window.innerHeight*.7){
-  root.style.setProperty('--sm-vv-height',Math.max(240,Math.round(vv.height))+'px');
+ // Only resize a full-screen Messenger surface. Keep the composer in normal
+ // flex flow so it stays attached to the chat panel's bottom edge (the keyboard edge).
+ if(rect.top<80&&rect.height>200){
+  const h=Math.max(240,Math.round(vv.height));
+  root.style.setProperty('--sm-vv-height',h+'px');
   if(active&&document.activeElement===$('#sm-in',root)){
    requestAnimationFrame(()=>{const list=$('#sm-msgs',root);if(list)list.scrollTop=list.scrollHeight});
   }
