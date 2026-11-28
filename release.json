@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.29.12",
-  "published_at": "2026-11-28T19:45:00.000Z",
+  "version": "2026.11.29.13",
+  "published_at": "2026-11-28T20:05:00.000Z",
   "notify_after_days": 0,
-  "update_message": "SUHAS NET video now uses a direct video tap to enable sound. No sound overlay button.",
+  "update_message": "SUHAS NET video audio tap handling updated. Tap directly on the video to enable sound.",
   "mandatory": false
 }
