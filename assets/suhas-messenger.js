@@ -68,12 +68,15 @@ let smViewportBound=false;
 function syncChatViewport(){
  const vv=window.visualViewport;
  if(!root||!root.isConnected||!root.classList.contains('chat'))return;
- // Keep the chat panel's bottom edge aligned with the visible viewport edge.
- // The browser's keyboard resize determines the available height naturally.
- const top=Math.max(0,Number(root.dataset.smBaseTop)||0);
- const visibleHeight=Math.round(vv?vv.height:window.innerHeight);
+ // Keep the composer above the bottom navigation when the keyboard is closed,
+ // and align it with the keyboard edge while the keyboard is open.
+ const baseTop=Math.max(0,Number(root.dataset.smBaseTop)||0);
+ const vvHeight=Math.round(vv?vv.height:window.innerHeight);
  const offset=Math.max(0,Math.round(vv?vv.offsetTop:0));
- const h=Math.max(200,visibleHeight-top);
+ const screenBottom=Math.round(window.innerHeight);
+ const reservedBottom=78;
+ const visibleBottom=Math.min(screenBottom-reservedBottom,offset+vvHeight);
+ const h=Math.max(200,visibleBottom-(baseTop+offset));
  root.style.setProperty('--sm-vv-height',h+'px');
  root.style.height=h+'px';
  root.style.minHeight='0';
