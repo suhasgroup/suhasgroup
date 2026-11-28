@@ -18,10 +18,10 @@ const av=(id,c='')=>`<span class="sm-avw ${c}"><img class="sm-av" src="${esc(pho
 const hm=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return hm(d);if(s<604800)return new Date(d).toLocaleDateString([],{weekday:'short'});return new Date(d).toLocaleDateString()}
 const css=`
-.sm-app{display:grid;grid-template-columns:340px 1fr;height:100%;min-height:420px;background:#fff;color:#101828;font:14px/1.45 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.sm-app{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0;overflow:hidden;background:#fff;color:#101828;font:14px/1.45 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .sm-app *{box-sizing:border-box}.sm-app button{font:inherit;cursor:pointer}
 .sm-l{border-right:1px solid #e1e5ec;display:flex;flex-direction:column;min-width:0;overflow:hidden}
-.sm-r{display:flex;flex-direction:column;min-width:0;background:#fff}
+.sm-r{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:#fff}
 .sm-h{display:flex;align-items:center;gap:8px;padding:12px 14px}.sm-h h2{margin:0;font-size:22px;flex:1}
 .sm-ib{border:0;background:#eef1f6;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:17px;color:#0b5fff}.sm-ib:hover{background:#dde6f7}.sm-ib.plain{background:none;color:#0b5fff}.sm-ib:disabled{opacity:.5}
 .sm-s{margin:0 14px 8px;position:relative}.sm-s input{width:100%;height:38px;border:0;background:#eef1f6;border-radius:20px;padding:0 14px;font:inherit}
@@ -33,7 +33,7 @@ const css=`
 .sm-avw{position:relative;display:inline-block;flex:none}.sm-av{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#dde5f5;display:block}.sm-avw.s .sm-av{width:36px;height:36px}.sm-avw.l .sm-av{width:96px;height:96px}
 .sm-on{position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#31c553;border:2px solid #fff}.sm-avw.s .sm-on{width:10px;height:10px}
 .sm-th{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #e1e5ec}.sm-th .t{flex:1;min-width:0}.sm-th b{display:block}.sm-th .st{font-size:12px;color:#5b6678}
-.sm-msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:2px;background:#fff}
+.sm-msgs{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:2px;background:#fff}
 .sm-day{align-self:center;color:#5b6678;font-size:12px;margin:10px 0 4px}
 .sm-b{max-width:72%;padding:8px 12px;border-radius:18px;background:#eef1f6;overflow-wrap:anywhere;white-space:pre-wrap;align-self:flex-start;position:relative}
 .sm-b.me{align-self:flex-end;background:#0b5fff;color:#fff}.sm-b.call{background:none;border:1px solid #e1e5ec;color:#5b6678;font-size:13px;align-self:center;max-width:90%}
@@ -41,7 +41,7 @@ const css=`
 .sm-b a{color:inherit;text-decoration:underline}
 .sm-meta{font-size:11px;color:#5b6678;align-self:flex-end;margin:0 6px 4px}.sm-meta.o{align-self:flex-start}
 .sm-typing{height:18px;font-size:12px;color:#5b6678;padding:0 16px}
-.sm-form{display:flex;align-items:center;gap:6px;padding:10px 12px;border-top:1px solid #e1e5ec;position:relative}
+.sm-form{display:flex;flex:0 0 auto;align-items:center;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e1e5ec;position:relative;background:#fff;z-index:2}
 .sm-form input[type=text]{flex:1;height:40px;border:0;background:#eef1f6;border-radius:20px;padding:0 16px;font:inherit}
 .sm-emo{position:absolute;bottom:58px;left:10px;background:#fff;border:1px solid #e1e5ec;border-radius:12px;box-shadow:0 8px 24px #0003;padding:8px;display:none;grid-template-columns:repeat(8,1fr);gap:2px;z-index:5;max-width:92vw}
 .sm-emo.open{display:grid}.sm-emo button{border:0;background:none;font-size:22px;padding:3px;border-radius:6px}.sm-emo button:hover{background:#eef1f6}
