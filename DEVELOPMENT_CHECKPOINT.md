@@ -1363,3 +1363,9 @@ Date: 2026-11-10
 - Verified the committed source contains the corrected bearer-token regex and the deployment API returned ACTIVE version 6.
 - Pending: verify VAPID public/private secret availability without exposing secret values; user must enable notifications from the signed-in Messenger app on each device so a browser permission prompt can be accepted and a push subscription saved; test a real incoming call across two separate devices and networks. Background delivery cannot be declared complete until these steps pass.
 - No Cloudflare Pages deployment or other app/module change was performed in this increment.
+
+
+## 2026-11-29 — Messenger WebRTC TURN relay
+- Added authenticated Supabase Edge Function `suhas-turn-credentials` to issue short-lived Cloudflare Realtime TURN ICE credentials server-side; long-lived TURN key remains in Supabase secrets and is never sent to browsers.
+- Messenger now fetches ICE servers before creating each audio/video peer connection and uses Cloudflare TURN alongside Google STUN. Call setup reports credential failures rather than silently proceeding without relay.
+- Bumped Messenger asset cache version and release metadata. Production deployment and two-device audio verification remain required before marking the call issue resolved.
