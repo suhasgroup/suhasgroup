@@ -23,9 +23,11 @@ export async function onRequestGet({ params, request }) {
     return new Response(html, { status: 404, headers: { "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "X-Robots-Tag":"noindex" } });
   }
   const media = safe(p.media_url), mediaType = String(p.media_type || "").toLowerCase();
-  const video = mediaType.startsWith("video/");
-  const audio = mediaType.startsWith("audio/");
-  const imageMedia = mediaType.startsWith("image/");
+  const video = mediaType.startsWith("video") || /\\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(media);
+  const audio = mediaType.startsWith("audio") || /\\.(mp3|m4a|aac|ogg|wav|flac)(?:$|[?#])/i.test(media);
+  // Accept both MIME types (image/jpeg) and app-level labels (image/photo).
+  const imageMedia = mediaType.startsWith("image") || mediaType.includes("photo") ||
+    (!video && !audio && !!media && /\\.(png|jpe?g|gif|webp|avif|heic)(?:$|[?#])/i.test(media));
   let profileImage = "";
   if (p.user_id) {
     try {
@@ -61,7 +63,8 @@ export async function onRequestGet({ params, request }) {
     } catch (_) {}
   }
   const image = video ? (thumbnail || fallback) :
-    (imageMedia ? (media || fallback) : (thumbnail || profileImage || media || fallback));
+    (imageMedia ? (media || safe(metadata.media_thumbnail_url) || fallback) :
+      (thumbnail || profileImage || fallback));
   const description = String(p.content || (audio ? "Listen to this audio on Suhas Net" : video ? "Watch this video on Suhas Net" : "View this post on Suhas Net")).replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 240);
   const typeLabel = video ? "Video" : audio ? "Audio" : imageMedia ? "Photo" : "Post";
   const title = (p.author_name ? p.author_name + " shared a " : "A ") + typeLabel + " on Suhas Net";
