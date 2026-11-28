@@ -12,6 +12,10 @@ android {
     namespace 'com.suhasgroup.app'
     compileSdk 35
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId 'com.suhasgroup.app'
         minSdk 23
