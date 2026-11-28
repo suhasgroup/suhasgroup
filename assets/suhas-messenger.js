@@ -67,26 +67,26 @@ function injectCss(){if(document.getElementById('sm-css'))return;const s=documen
 let smViewportBound=false;
 function syncChatViewport(){
  const vv=window.visualViewport;
- if(!root||!root.isConnected)return;
- const rect=root.getBoundingClientRect();
- // Match the chat surface to the actually visible viewport (including the
- // on-screen keyboard). The composer remains in flex flow at the viewport edge.
- if(rect.top<100&&rect.height>160){
-  const h=Math.max(240,Math.round(vv?vv.height:window.innerHeight));
-  root.style.setProperty('--sm-vv-height',h+'px');
-  root.style.height=h+'px';
-  root.style.minHeight='0';
-  root.style.maxHeight=h+'px';
-  if(vv)root.style.transform='translateY('+Math.max(0,Math.round(vv.offsetTop))+'px)';
-  const form=$('#sm-form',root);
-  if(form){
-   form.style.flex='0 0 auto';
-   form.style.flexShrink='0';
-   form.style.marginBottom='2mm';
-  }
-  if(active&&document.activeElement===$('#sm-in',root)){
-   requestAnimationFrame(()=>{const list=$('#sm-msgs',root);if(list)list.scrollTop=list.scrollHeight});
-  }
+ if(!root||!root.isConnected||!root.classList.contains('chat'))return;
+ // Keep the chat panel's bottom edge aligned with the visible viewport edge.
+ // The browser's keyboard resize determines the available height naturally.
+ const top=Math.max(0,Number(root.dataset.smBaseTop)||0);
+ const visibleHeight=Math.round(vv?vv.height:window.innerHeight);
+ const offset=Math.max(0,Math.round(vv?vv.offsetTop:0));
+ const h=Math.max(200,visibleHeight-top);
+ root.style.setProperty('--sm-vv-height',h+'px');
+ root.style.height=h+'px';
+ root.style.minHeight='0';
+ root.style.maxHeight=h+'px';
+ root.style.transform=offset?'translateY('+offset+'px)':'none';
+ const form=$('#sm-form',root);
+ if(form){
+  form.style.flex='0 0 auto';
+  form.style.flexShrink='0';
+  form.style.marginBottom='0';
+ }
+ if(active&&document.activeElement===$('#sm-in',root)){
+  requestAnimationFrame(()=>{const list=$('#sm-msgs',root);if(list)list.scrollTop=list.scrollHeight});
  }
 }
 function bindChatViewport(){
@@ -176,7 +176,7 @@ function newChat(){const d=modal('New message','<input id="sm-nq" placeholder="S
  let t;$('#sm-nq').oninput=()=>{clearTimeout(t);t=setTimeout(run,250)};run();
  d.addEventListener('click',async e=>{const c=e.target.closest('[data-new]');if(!c)return;closeModal();try{const id=await findConv(c.dataset.new);await refreshList();await open(id)}catch(err){toast(err.message,true)}})}
 // ---------------- mount ----------------
-function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();bindChatViewport();syncChatViewport();root.classList.add('sm-app');root.classList.remove('chat');
+function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.style.transform='none';root.dataset.smBaseTop=String(Math.max(0,Math.round(root.getBoundingClientRect().top)));bindChatViewport();syncChatViewport();root.classList.add('sm-app');root.classList.remove('chat');
  root.innerHTML=`<div class="sm-l"><div class="sm-h"><h2>${opts.brand?'<span style="display:flex;align-items:center;gap:10px"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 8px #10182833">Suhas Messenger</span>':'Chats'}</h2><button class="sm-ib" data-new-chat title="New message">✎</button><button class="sm-ib" data-lmenu title="More">⋯</button></div><div class="sm-s"><input class="sm-q" type="search" placeholder="Search Suhas Messenger" autocomplete="off"></div><div class="sm-f"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button></div><div class="sm-list"><div class="sm-empty">Loading…</div></div></div><div class="sm-r"><div class="sm-empty"><div style="font-size:42px">💬</div><b>Your messages</b><br>Select a chat or start a new one.</div></div>`;
  root.onclick=async e=>{const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e]');if(!t)return;const d=t.dataset;
   if(d.conv)open(d.conv);else if('newChat' in d)newChat();else if(d.f){filter=d.f;root.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b===t));renderList()}
