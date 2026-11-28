@@ -302,7 +302,7 @@ function drawCall(){const d=document.getElementById('sm-call');if(!d||!call)retu
  if(c.state==='ringing-in'){const answer=d.querySelector('[data-act="accept"]');let y=0;answer.addEventListener('touchstart',e=>{y=e.changedTouches[0].clientY},{passive:true});answer.addEventListener('touchend',e=>{const dy=y-e.changedTouches[0].clientY;if(dy>45&&call===c&&c.state==='ringing-in'){e.preventDefault();acceptCall()}},{passive:false})}}
 async function flipCam(){if(!call||!call.local)return;try{call.facing=call.facing==='user'?'environment':'user';const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.facing}});const nt=s.getVideoTracks()[0];const snd=call.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(snd)await snd.replaceTrack(nt);call.local.getVideoTracks().forEach(t=>{t.stop();call.local.removeTrack(t)});call.local.addTrack(nt);drawCall()}catch(e){toast('Could not switch camera',true)}}
 async function media(video){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Calls need a secure (https) browser with microphone access.');
- try{return await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user'}:false})}catch(e){throw new Error(video?'Allow camera and microphone to make a video call.':'Allow microphone access to make a call.')}}
+ try{return await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user'}:false})}catch(e){const reason=[e&&e.name,e&&e.message].filter(Boolean).join(': ');throw new Error((video?'Allow camera and microphone to make a video call.':'Allow microphone access to make a call.')+(reason?' ['+reason+']':''))}}
 async function mkPc(){const c=call;const config=await ice();if(call!==c)throw new Error('Call ended before connection setup.');const pc=new RTCPeerConnection(config);
  pc.onicecandidate=e=>{if(e.candidate)signal(c.peer,'ice',{callId:c.id,cand:e.candidate.toJSON()})};
  pc.ontrack=e=>{c.remote=e.streams[0];const d=document.getElementById('sm-call');if(d){const rv=d.querySelector('video.rv'),ra=d.querySelector('audio.ra');if(rv){rv.srcObject=c.remote;rv.play&&rv.play().catch(()=>{})}if(ra){ra.srcObject=c.remote;ra.play&&ra.play().catch(()=>{})}}};
@@ -341,7 +341,8 @@ async function resumePendingCall(){
 M.startCall=async function(other,video,conv){
  if(call)return toast('You are already in a call.',true);
  try{
-  await profs([other]);const local=await media(video);
+  // Request camera/microphone immediately from the user's tap, before any network wait.
+  const local=await media(video);await profs([other]);
   call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};
   const {error:rowError}=await sb.from('suhas_call_invites').insert({call_id:call.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing'});
   if(rowError)throw rowError;
