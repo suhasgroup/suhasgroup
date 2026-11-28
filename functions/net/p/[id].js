@@ -19,7 +19,7 @@ export async function onRequestGet({ params, request }) {
   }
   const target = origin + "/social.html#/post/" + encodeURIComponent(id);
   if (!p) {
-    const html = \`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Post unavailable — Suhas Net</title><meta name="robots" content="noindex"><meta property="og:title" content="Post unavailable — Suhas Net"><meta property="og:description" content="This post is private or no longer available."><meta property="og:image" content="\${fallback}"></head><body><p>This post is private or no longer available. <a href="\${origin}/social.html">Open Suhas Net</a></p></body></html>\`;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Post unavailable — Suhas Net</title><meta name="robots" content="noindex"><meta property="og:title" content="Post unavailable — Suhas Net"><meta property="og:description" content="This post is private or no longer available."><meta property="og:image" content="${fallback}"></head><body><p>This post is private or no longer available. <a href="${origin}/social.html">Open Suhas Net</a></p></body></html>`;
     return new Response(html, { status: 404, headers: { "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "X-Robots-Tag":"noindex" } });
   }
   const media = safe(p.media_url), video = String(p.media_type || "").startsWith("video/");
@@ -27,11 +27,11 @@ export async function onRequestGet({ params, request }) {
   const image = video ? (thumbnail || fallback) : (media || fallback);
   const description = String(p.content || "View this post on Suhas Net").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 240);
   const title = video ? "Video on Suhas Net" : media ? "Photo on Suhas Net" : "Post on Suhas Net";
-  const videoTags = video && media ? \`<meta property="og:video" content="\${esc(media)}"><meta property="og:video:secure_url" content="\${esc(media)}"><meta property="og:video:type" content="\${esc(p.media_type || "video/mp4")}">\` : "";
-  const html = \`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>\${esc(title)}</title><meta name="description" content="\${esc(description)}"><link rel="canonical" href="\${esc(target)}">
-<meta property="og:type" content="\${video ? "video.other" : "article"}"><meta property="og:site_name" content="Suhas Net"><meta property="og:title" content="\${esc(title)}"><meta property="og:description" content="\${esc(description)}"><meta property="og:image" content="\${esc(image)}"><meta property="og:image:secure_url" content="\${esc(image)}"><meta property="og:image:alt" content="\${esc(title)}"><meta property="og:url" content="\${esc(origin + "/net/p/" + id)}">
-\${videoTags}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="\${esc(title)}"><meta name="twitter:description" content="\${esc(description)}"><meta name="twitter:image" content="\${esc(image)}">
-<meta http-equiv="refresh" content="0;url=\${esc(target)}"></head><body><p>Opening <a href="\${esc(target)}">this post on Suhas Net</a>…</p><script>location.replace(\${JSON.stringify(target)})</script></body></html>\`;
+  const videoTags = video && media ? `<meta property="og:video" content="${esc(media)}"><meta property="og:video:secure_url" content="${esc(media)}"><meta property="og:video:type" content="${esc(p.media_type || "video/mp4")}">` : "";
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(target)}">
+<meta property="og:type" content="${video ? "video.other" : "article"}"><meta property="og:site_name" content="Suhas Net"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(title)}"><meta property="og:url" content="${esc(origin + "/net/p/" + id)}">
+${videoTags}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
+<meta http-equiv="refresh" content="0;url=${esc(target)}"></head><body><p>Opening <a href="${esc(target)}">this post on Suhas Net</a>…</p><script>location.replace(${JSON.stringify(target)})</script></body></html>`;
   return new Response(html, { headers: { "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=180", "X-Content-Type-Options":"nosniff" } });
 }
