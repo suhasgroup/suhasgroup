@@ -688,7 +688,7 @@ function stopActiveFeedVideo(){
 function handleFeedVideoTap(video){
   if(!video||!video.isConnected||document.hidden)return;
   const ratio=Math.max(feedVideoRatios.get(video)||0,visibleRatio(video));
-  if(ratio<0.60)return;
+  if(ratio<=0)return;
   ++feedVideoPlaybackVersion;
   activeFeedVideo=video;
   pauseOtherFeedVideos(video);
@@ -743,10 +743,11 @@ if('IntersectionObserver' in window){
   document.addEventListener('play',e=>{
     const video=e.target;
     if(!(video instanceof HTMLVideoElement)||!feedVideoRoot||!feedVideoRoot.contains(video))return;
-    if(document.hidden||visibleRatio(video)<0.60||activeFeedVideo!==video){
+    if(document.hidden){
       pauseFeedVideo(video,true);
       return;
     }
+    activeFeedVideo=video;
     pauseOtherFeedVideos(video);
   },true);
 }else if(feedVideoRoot){
