@@ -148,7 +148,29 @@ const hidSet=()=>{try{return JSON.parse(localStorage.getItem('sm-hidden')||'[]')
 const hidden=id=>hidSet().includes(id);const hide=id=>{try{localStorage.setItem('sm-hidden',JSON.stringify([...new Set([...hidSet(),id])]))}catch(e){}};
 const muteSet=()=>{try{return JSON.parse(localStorage.getItem('sm-muted')||'[]')}catch(e){return[]}};
 const muted=id=>muteSet().includes(id);const toggleMute=id=>{const s=new Set(muteSet());s.has(id)?s.delete(id):s.add(id);try{localStorage.setItem('sm-muted',JSON.stringify([...s]))}catch(e){}};
-function askNotify(){if(!('Notification' in window))return toast('Notifications are not supported on this browser',true);Notification.requestPermission().then(p=>toast(p==='granted'?'Notifications enabled':'Notifications blocked in browser settings',p!=='granted'))}
+function base64UrlBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function enablePushNotifications(){
+ if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('This browser does not support background call notifications.');
+ const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+ if(permission!=='granted')throw new Error('Allow notifications in your browser settings to receive calls.');
+ const cfg=window.SUHAS_CONFIG||{};
+ if(!cfg.SUPABASE_URL||!cfg.SUPABASE_PUBLISHABLE_KEY)throw new Error('Push configuration is missing.');
+ const registration=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+ await navigator.serviceWorker.ready;
+ let subscription=await registration.pushManager.getSubscription();
+ if(!subscription){
+  const keyResponse=await fetch(cfg.SUPABASE_URL+'/functions/v1/suhas-push-dispatch?action=public-key',{headers:{apikey:cfg.SUPABASE_PUBLISHABLE_KEY}});
+  const keyData=await keyResponse.json().catch(()=>({}));
+  if(!keyResponse.ok||!keyData.publicKey)throw new Error(keyData.error||'Call notification keys are not configured yet.');
+  subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlBytes(keyData.publicKey)});
+ }
+ const keys=subscription.toJSON().keys||{};
+ if(!keys.p256dh||!keys.auth)throw new Error('The browser returned an incomplete push subscription.');
+ const {error}=await sb.from('suhas_push_subscriptions').upsert({user_id:me,endpoint:subscription.endpoint,p256dh:keys.p256dh,auth:keys.auth},{onConflict:'endpoint'});
+ if(error)throw error;
+ toast('Background call notifications enabled on this device.');
+}
+function askNotify(){enablePushNotifications().catch(e=>toast(e.message||'Could not enable notifications',true))}
 // ---------------- init (presence, incoming message alerts, calls) ----------------
 M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
  presenceCh=sb.channel('sm-presence',{config:{presence:{key:me}}}).on('presence',{event:'sync'},()=>{online=new Set(Object.keys(presenceCh.presenceState()));if(root&&document.body.contains(root)){renderList();const c=convs.find(x=>x.id===active);const st=$('#sm-st',root);if(c&&st&&online.has(c.o))st.textContent='Active now'}}).subscribe(s=>{if(s==='SUBSCRIBED')presenceCh.track({at:Date.now()})});
@@ -157,7 +179,7 @@ M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
    if(muted(m.conversation_id)||document.hasFocus()&&active===m.conversation_id)return;
    if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(m.sender_id),{body:mediaKind(m.body)?'Sent an attachment':m.body,icon:photo(m.sender_id)})}catch(e){}}
    if(!document.hidden&&!(root&&document.body.contains(root)))toast('💬 '+nm(m.sender_id)+': '+(mediaKind(m.body)?'Sent an attachment':(m.body||'').slice(0,60)))}).subscribe();
- await initCalls();loadConvs()};
+ await initCalls();loadConvs();await resumePendingCall()};
 M.mount=mount;M.open=open;
 M.findConv=async function(uid){const id=await findConv(uid);try{localStorage.setItem('sm-hidden',JSON.stringify(hidSet().filter(x=>x!==id)))}catch(e){}return id};
 M.popMenu=popMenu;M.modal=modal;M.closeModal=closeModal;
@@ -168,7 +190,8 @@ function ice(){const s=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.goog
 function chOut(uid){if(outCh[uid])return outCh[uid];const ch=sb.channel('sm-call-'+uid,{config:{broadcast:{self:false}}});outCh[uid]={ch,ready:new Promise(res=>ch.subscribe(s=>{if(s==='SUBSCRIBED')res()}))};return outCh[uid]}
 async function signal(uid,ev,payload){const o=chOut(uid);await o.ready;o.ch.send({type:'broadcast',event:ev,payload:Object.assign({from:me},payload||{})})}
 async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{self:false}}});
- ['invite','accept','reject','busy','end','offer','answer','ice'].forEach(ev=>inCh.on('broadcast',{event:ev},({payload})=>onSignal(ev,payload||{})));inCh.subscribe()}
+ ['invite','accept','reject','busy','end','offer','answer','ice'].forEach(ev=>inCh.on('broadcast',{event:ev},({payload})=>onSignal(ev,payload||{})));
+ await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve()};const timer=setTimeout(finish,6000);inCh.subscribe(state=>{if(state==='SUBSCRIBED'||state==='CHANNEL_ERROR'||state==='TIMED_OUT')finish()})})}
 function tone(on){if(!on){if(ring){clearInterval(ring.t);try{ring.c.close()}catch(e){}ring=null}if(navigator.vibrate)navigator.vibrate(0);return}
  if(ring||localStorage.getItem('sm-silent')==='1')return;
  try{const c=new (window.AudioContext||window.webkitAudioContext)();const beep=()=>{if(c.state==='suspended')return;const o=c.createOscillator(),g=c.createGain();o.frequency.value=440;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.05);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.9);o.start();o.stop(c.currentTime+1)};ring={c,t:setInterval(()=>{beep();if(navigator.vibrate)navigator.vibrate([400,200,400])},2500)};c.resume().then(beep).catch(()=>{})}catch(e){}}
@@ -193,15 +216,51 @@ function mkPc(){const pc=new RTCPeerConnection(ice());const c=call;
   else if((pc.connectionState==='failed'||pc.connectionState==='closed')&&c.state==='live')endCall('end');else if(pc.connectionState==='failed'){toast('Could not connect the call. Network may block direct calls.',true);endCall('end')}};
  c.local.getTracks().forEach(t=>pc.addTrack(t,c.local));c.pc=pc;return pc}
 async function logCall(c,text){if(!c.conv||!c.outgoing)return;await sb.from('suhas_messages').insert({conversation_id:c.conv,sender_id:me,body:text})}
+async function sendCallPush(callId){
+ const cfg=window.SUHAS_CONFIG||{},sessionResult=await sb.auth.getSession(),session=sessionResult.data&&sessionResult.data.session;
+ if(!session)throw new Error('Your session expired. Please sign in again.');
+ const response=await fetch(cfg.SUPABASE_URL+'/functions/v1/suhas-push-dispatch',{
+  method:'POST',
+  headers:{apikey:cfg.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+  body:JSON.stringify({action:'call-invite',call_id:callId})
+ });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||'Push dispatch failed.');
+ return result;
+}
+function updateCallStatus(callId,status){
+ if(!callId||!sb)return;
+ sb.from('suhas_call_invites').update({status,updated_at:new Date().toISOString()}).eq('call_id',callId)
+  .then(({error})=>{if(error)console.warn('Call status update failed:',error.message)}).catch(()=>{});
+}
+async function resumePendingCall(){
+ if(call)return;
+ let query=sb.from('suhas_call_invites').select('call_id,caller_id,conversation_id,is_video,status,expires_at')
+  .eq('recipient_id',me).eq('status','ringing').gt('expires_at',new Date().toISOString())
+  .order('created_at',{ascending:false}).limit(1);
+ const requested=new URLSearchParams(location.search).get('incomingCall');
+ if(requested&&/^[0-9a-f-]{36}$/i.test(requested))query=query.eq('call_id',requested);
+ const {data,error}=await query.maybeSingle();
+ if(error){console.warn('Could not restore incoming call:',error.message);return}
+ if(data)await onSignal('invite',{from:data.caller_id,callId:data.call_id,video:!!data.is_video,conv:data.conversation_id});
+}
 M.startCall=async function(other,video,conv){
  if(call)return toast('You are already in a call.',true);
- try{await profs([other]);const local=await media(video);call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};callUi();drawCall();mkPc();tone(true);
-  await signal(other,'invite',{callId:call.id,video,conv});call.to=setTimeout(()=>{if(call&&call.state==='ringing-out')endCall('end',true)},45000)}
- catch(e){toast(e.message||'Could not start the call',true);cleanup()}};
+ try{
+  await profs([other]);const local=await media(video);
+  call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};
+  const {error:rowError}=await sb.from('suhas_call_invites').insert({call_id:call.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing'});
+  if(rowError)throw rowError;
+  callUi();drawCall();mkPc();tone(true);
+  await signal(other,'invite',{callId:call.id,video,conv});
+  try{const push=await sendCallPush(call.id);if(!push.sent)toast('Call sent. The other user has not enabled background notifications on this device.',true)}
+  catch(pushError){console.warn('Background call push failed:',pushError);toast('Call sent while Messenger is open; background alert could not be delivered.',true)}
+  call.to=setTimeout(()=>{if(call&&call.state==='ringing-out')endCall('end',true)},45000);
+ }catch(e){toast(e.message||'Could not start the call',true);cleanup()}};
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in')return;tone(false);
- try{c.local=await media(c.video);c.state='connecting';drawCall();mkPc();await signal(c.peer,'accept',{callId:c.id})}catch(e){toast(e.message,true);endCall('reject')}}
+ try{c.local=await media(c.video);updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();mkPc();await signal(c.peer,'accept',{callId:c.id})}catch(e){toast(e.message,true);endCall('reject')}}
 async function onSignal(ev,p){
- if(ev==='invite'){if(call){signal(p.from,'busy',{callId:p.callId});return}await profs([p.from]);call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,q:[]};callUi();drawCall();tone(true);
+ if(ev==='invite'){if(call){if(call.id===p.callId)return;updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}await profs([p.from]);call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,q:[]};callUi();drawCall();tone(true);
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
   call.to=setTimeout(()=>{if(call&&call.state==='ringing-in')endCall('reject',true)},45000);return}
  if(!call||p.callId!==call.id||p.from!==call.peer)return;const c=call;
@@ -209,11 +268,15 @@ async function onSignal(ev,p){
  else if(ev==='offer'&&!c.outgoing){await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[];const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);signal(c.peer,'answer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
  else if(ev==='answer'&&c.outgoing){await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[]}
  else if(ev==='ice'){if(c.pc&&c.pc.remoteDescription)await c.pc.addIceCandidate(p.cand).catch(()=>{});else c.q.push(p.cand)}
- else if(ev==='reject'||ev==='busy'){toast(ev==='busy'?nm(c.peer)+' is on another call':nm(c.peer)+' declined the call',true);logCall(c,(c.video?'📹 ':'📞 ')+(ev==='busy'?'Call — user busy':'Call declined'));cleanup()}
- else if(ev==='end'){const secs=c.secs||0;if(c.outgoing)logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):(c.video?'📹 Missed video call':'📞 Missed audio call'));toast('Call ended');cleanup()}}
+ else if(ev==='reject'||ev==='busy'){updateCallStatus(c.id,ev==='busy'?'busy':'rejected');toast(ev==='busy'?nm(c.peer)+' is on another call':nm(c.peer)+' declined the call',true);logCall(c,(c.video?'📹 ':'📞 ')+(ev==='busy'?'Call — user busy':'Call declined'));cleanup()}
+ else if(ev==='end'){updateCallStatus(c.id,'completed');const secs=c.secs||0;if(c.outgoing)logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):(c.video?'📹 Missed video call':'📞 Missed audio call'));toast('Call ended');cleanup()}}
 function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='reject'?'reject':'end',{callId:c.id});
+ updateCallStatus(c.id,timeout?'expired':kind==='reject'?'rejected':c.state==='live'?'completed':'cancelled');
  if(c.outgoing){const secs=c.secs||0;logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):timeout?(c.video?'📹 Missed video call':'📞 Missed audio call'):(c.video?'📹 Cancelled video call':'📞 Cancelled audio call'))}
  cleanup()}
 function cleanup(){const c=call;tone(false);if(c){clearTimeout(c.to);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
-window.addEventListener('beforeunload',()=>{if(call)try{signal(call.peer,'end',{callId:call.id})}catch(e){}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+ const p=e.data;if(p&&p.type==='SUHAS_CALL_INVITE'&&p.callId&&p.from)onSignal('invite',p).catch(err=>console.warn('Push invite handling failed:',err));
+});
+window.addEventListener('beforeunload',()=>{if(call)try{signal(call.peer,'end',{callId:call.id});updateCallStatus(call.id,call.outgoing?'cancelled':'completed')}catch(e){}});
 })();
