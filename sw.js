@@ -1,4 +1,4 @@
-const RELEASE_VERSION = new URL(self.location.href).searchParams.get('v') || 'v132';
+const RELEASE_VERSION = new URL(self.location.href).searchParams.get('v') || 'v133';
 const CACHE = 'suhas-group-app-' + RELEASE_VERSION;
 const CORE = [
   'index.html','home.html','social.html','ai.html','messenger.html','messenger.js','messenger.css','assets/suhas-messenger.js','jobs.html','job.html','group.html','about.html','employers.html','contact.html',
@@ -85,17 +85,22 @@ self.addEventListener('fetch', function(e){
     return;
   }
 
-  // Instant page refresh: return the cached exact page immediately; update it silently in the background.
+  // Navigation recovery: always ask Cloudflare for the current page first.
+  // A cache-storage failure must never turn a valid app URL into Chrome ERR_FAILED.
   if (e.request.mode === 'navigate') {
     e.respondWith((async function(){
-      var pageCache = await caches.open(CACHE);
-      var cached = await pageCache.match(e.request);
-      var network = fetch(e.request, { cache: 'no-store' }).then(function(response){
-        if(response && response.ok) pageCache.put(e.request, response.clone()).catch(function(){});
-        return response;
-      }).catch(function(){ return null; });
-      if(cached){ e.waitUntil(network); return cached; }
-      return (await network) || cachedOrOffline(e.request);
+      try {
+        return await fetch(e.request, { cache: 'no-store' });
+      } catch (networkError) {
+        try {
+          var pageCache = await caches.open(CACHE);
+          var cached = await pageCache.match(e.request, { ignoreSearch: true });
+          if (cached) return cached;
+        } catch (cacheError) {
+          console.warn('SUHAS GROUP navigation cache unavailable:', cacheError);
+        }
+        return offlineResponse(e.request);
+      }
     })());
     return;
   }
