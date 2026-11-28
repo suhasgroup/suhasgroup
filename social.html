@@ -657,53 +657,60 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-cf]
  await toggleComments(Number(f.dataset.cf),true);const el=document.querySelector(`[data-pid="${f.dataset.cf}"] a[data-cm]`);if(el){const n=(parseInt(el.textContent)||0)+1;el.textContent=n+' comment'+(n===1?'':'s')}});
 // ---------- realtime badges ----------
 sb.channel('sn-badges-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_notifications',filter:'recipient_id=eq.'+me},()=>{countNotif();loadConn()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'sn_recommendations',filter:'recipient_id=eq.'+me},()=>countNotif()).subscribe();
-// ---------- enforce one playing video across the SUHAS NET app ----------
+// ---------- tap-to-play with sound; stop and mute when scrolled away ----------
 const feedVideoRatios = new Map();
 let activeFeedVideo = null;
 let feedVideoObserver = null;
 let feedVideoPlaybackVersion = 0;
 const feedVideoRoot = $('app');
 
-function pauseFeedVideo(video){
+function pauseFeedVideo(video, mute=true){
   if(!video)return;
-  try{ video.pause(); }catch(_){}
+  try{
+    video.pause();
+    if(mute){video.muted=true;video.setAttribute('muted','');}
+  }catch(_){}
 }
 function pauseOtherFeedVideos(keep){
-  feedVideoRatios.forEach((_,video)=>{ if(video!==keep) pauseFeedVideo(video); });
+  feedVideoRatios.forEach((_,video)=>{if(video!==keep)pauseFeedVideo(video);});
 }
-function chooseVisibleFeedVideo(){
-  const version=++feedVideoPlaybackVersion;
-  if(document.hidden){
-    pauseOtherFeedVideos(null);
-    activeFeedVideo=null;
-    return;
-  }
-  let best=null,bestRatio=0;
-  feedVideoRatios.forEach((ratio,video)=>{
-    if(!video.isConnected){feedVideoRatios.delete(video);return;}
-    if(ratio>bestRatio){best=video;bestRatio=ratio;}
+function visibleRatio(video){
+  const r=video.getBoundingClientRect();
+  const w=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0));
+  const h=Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));
+  return r.width&&r.height?(w*h)/(r.width*r.height):0;
+}
+function stopActiveFeedVideo(){
+  ++feedVideoPlaybackVersion;
+  if(activeFeedVideo)pauseFeedVideo(activeFeedVideo,true);
+  activeFeedVideo=null;
+}
+function handleFeedVideoTap(video){
+  if(!video||!video.isConnected||document.hidden)return;
+  const ratio=Math.max(feedVideoRatios.get(video)||0,visibleRatio(video));
+  if(ratio<0.60)return;
+  ++feedVideoPlaybackVersion;
+  activeFeedVideo=video;
+  pauseOtherFeedVideos(video);
+  video.playsInline=true;
+  video.muted=false;
+  video.volume=1;
+  video.removeAttribute('muted');
+  const attempt=video.play();
+  if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{
+    // Browser may block audible playback; leave the user in control for another tap.
   });
-  if(bestRatio<0.60)best=null;
-  activeFeedVideo=best;
-  pauseOtherFeedVideos(best);
-  if(!best)return;
-  best.muted=true;
-  best.playsInline=true;
-  best.setAttribute('muted','');
-  best.setAttribute('playsinline','');
-  if(!best.paused)return;
-  const attempt=best.play();
-  if(attempt&&typeof attempt.then==='function'){
-    attempt.then(()=>{
-      // A delayed play() resolution must never revive an off-screen/older video.
-      if(version!==feedVideoPlaybackVersion||activeFeedVideo!==best)pauseFeedVideo(best);
-      pauseOtherFeedVideos(activeFeedVideo);
-    }).catch(()=>{});
+}
+function updateFeedVideoVisibility(){
+  if(document.hidden){stopActiveFeedVideo();pauseOtherFeedVideos(null);return;}
+  if(activeFeedVideo){
+    const ratio=feedVideoRatios.get(activeFeedVideo)||visibleRatio(activeFeedVideo);
+    if(ratio<0.60){stopActiveFeedVideo();pauseOtherFeedVideos(null);}
   }
 }
 function registerFeedVideos(){
   if(!feedVideoRoot)return;
-  feedVideoRoot.querySelectorAll('video').forEach(video=>{
+  feedVideoRoot.querySelectorAll('article.post .media video').forEach(video=>{
     if(video.dataset.suhasVisibilityBound==='1')return;
     video.dataset.suhasVisibilityBound='1';
     video.muted=true;
@@ -711,6 +718,10 @@ function registerFeedVideos(){
     video.preload='metadata';
     feedVideoRatios.set(video,0);
     if(feedVideoObserver)feedVideoObserver.observe(video);
+    video.addEventListener('click',()=>{
+      // A tap on the video surface starts/resumes it with sound.
+      if(video.paused||video.muted)handleFeedVideoTap(video);
+    });
   });
   feedVideoRatios.forEach((_,video)=>{
     if(!video.isConnected){
@@ -723,33 +734,27 @@ function registerFeedVideos(){
 if('IntersectionObserver' in window){
   feedVideoObserver=new IntersectionObserver(entries=>{
     entries.forEach(entry=>feedVideoRatios.set(entry.target,entry.isIntersecting?entry.intersectionRatio:0));
-    chooseVisibleFeedVideo();
+    updateFeedVideoVisibility();
   },{root:null,rootMargin:'0px',threshold:[0,0.25,0.4,0.6,0.75,0.9,1]});
   registerFeedVideos();
   if(feedVideoRoot)new MutationObserver(registerFeedVideos).observe(feedVideoRoot,{childList:true,subtree:true});
-  document.addEventListener('visibilitychange',chooseVisibleFeedVideo);
-  window.addEventListener('pagehide',()=>{
-    ++feedVideoPlaybackVersion;
-    pauseOtherFeedVideos(null);
-    activeFeedVideo=null;
-  });
-  // Capture every play request in the app, including rapid taps and delayed play promises.
+  document.addEventListener('visibilitychange',updateFeedVideoVisibility);
+  window.addEventListener('pagehide',()=>{stopActiveFeedVideo();pauseOtherFeedVideos(null);});
   document.addEventListener('play',e=>{
     const video=e.target;
     if(!(video instanceof HTMLVideoElement)||!feedVideoRoot||!feedVideoRoot.contains(video))return;
-    const ratio=feedVideoRatios.get(video)||0;
-    if(document.hidden||ratio<0.60||activeFeedVideo!==video){
-      pauseFeedVideo(video);
+    if(document.hidden||visibleRatio(video)<0.60||activeFeedVideo!==video){
+      pauseFeedVideo(video,true);
       return;
     }
-    ++feedVideoPlaybackVersion;
     pauseOtherFeedVideos(video);
   },true);
 }else if(feedVideoRoot){
   feedVideoRoot.addEventListener('play',e=>{
     const video=e.target;
     if(!(video instanceof HTMLVideoElement))return;
-    feedVideoRoot.querySelectorAll('video').forEach(other=>{if(other!==video)pauseFeedVideo(other);});
+    activeFeedVideo=video;
+    pauseOtherFeedVideos(video);
   },true);
 }
 countNotif();
