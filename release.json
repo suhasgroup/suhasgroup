@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.29.3",
-  "published_at": "2026-11-28T18:56:45.180Z",
+  "version": "2026.11.29.4",
+  "published_at": "2026-11-28T19:01:41.352Z",
   "notify_after_days": 0,
-  "update_message": "Messenger calling fix using Cloudflare free STUN.",
+  "update_message": "Incoming call answer and Messenger keyboard fixes.",
   "mandatory": false
 }
