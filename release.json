@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.29.6",
+  "version": "2026.11.29.7",
   "published_at": "2026-11-29T01:10:00.000Z",
   "notify_after_days": 0,
-  "update_message": "Composer stays attached to the chat panel at the keyboard edge without sticky movement.",
+  "update_message": "Messenger keeps the message composer directly above the keyboard (within 2 mm) and keeps the keyboard open after sending.",
   "mandatory": false
 }
