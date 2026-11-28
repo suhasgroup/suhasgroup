@@ -23,7 +23,23 @@ export async function onRequestGet({ params, request }) {
     return new Response(html, { status: 404, headers: { "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "X-Robots-Tag":"noindex" } });
   }
   const media = safe(p.media_url), video = String(p.media_type || "").startsWith("video/");
-  const thumbnail = safe(p.metadata && p.metadata.media_thumbnail_url);
+  let thumbnail = safe(p.metadata && p.metadata.media_thumbnail_url);
+  // Older video posts store generated share thumbnails in the preview table.
+  if (video && !thumbnail) {
+    try {
+      const previewEndpoint = SUPABASE_URL + "/rest/v1/suhas_net_share_previews?post_id=eq." +
+        encodeURIComponent(id) + "&select=thumbnail_path&limit=1";
+      const previewResponse = await fetch(previewEndpoint, {
+        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
+      });
+      const previews = previewResponse.ok ? await previewResponse.json() : [];
+      const path = Array.isArray(previews) && previews[0] && previews[0].thumbnail_path;
+      if (path && typeof path === "string") {
+        const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+        thumbnail = safe(SUPABASE_URL + "/storage/v1/object/public/suhas-max-media/" + encodedPath);
+      }
+    } catch (_) {}
+  }
   const image = video ? (thumbnail || fallback) : (media || fallback);
   const description = String(p.content || "View this post on Suhas Net").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 240);
   const title = video ? "Video on Suhas Net" : media ? "Photo on Suhas Net" : "Post on Suhas Net";
