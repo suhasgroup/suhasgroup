@@ -234,16 +234,32 @@ async function askMicrophone(){
   showCallPermissions();
  }
 }
+async function askCamera(){
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Camera permission needs a supported HTTPS browser.');
+  const stream=await navigator.mediaDevices.getUserMedia({video:true});
+  stream.getTracks().forEach(track=>track.stop());
+  toast('Camera permission enabled on this device.');
+  showCallPermissions();
+ }catch(e){
+  const denied=e&&(['NotAllowedError','PermissionDeniedError'].includes(e.name));
+  toast(denied?'Camera is blocked. Allow it in your phone browser site settings.':(e.message||'Could not enable camera.'),true);
+  showCallPermissions();
+ }
+}
 async function showCallPermissions(){
- let mic='unknown';
+ let mic='unknown',camera='unknown';
  try{if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'microphone'});mic=p.state}}catch(e){}
+ try{if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'camera'});camera=p.state}}catch(e){}
  const notify=('Notification' in window)?Notification.permission:'unsupported';
- const micLabel=mic==='granted'?'Allowed':mic==='denied'?'Blocked — change browser site settings':'Not enabled';
+ const stateLabel=s=>s==='granted'?'Allowed':s==='denied'?'Blocked — change browser site settings':'Not enabled';
+ const micLabel=stateLabel(mic),cameraLabel=stateLabel(camera);
  const notifyLabel=notify==='granted'?'Allowed':notify==='denied'?'Blocked — change browser site settings':notify==='unsupported'?'Not supported':'Not enabled';
- const d=modal('Call permissions',`<p style="margin:0 0 12px;color:#52627b">Enable these permissions on this phone so SUHAS MAX can alert you to incoming calls and use your microphone after you answer.</p><div style="padding:10px 0;border-bottom:1px solid #e1e5ec"><b>Notifications:</b> <span id="sm-notify-state">${esc(notifyLabel)}</span><button id="sm-allow-notify" style="display:block;margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#0b5fff;color:white;font-weight:700">Allow notifications</button></div><div style="padding:10px 0"><b>Microphone:</b> <span id="sm-mic-state">${esc(micLabel)}</span><button id="sm-allow-mic" style="display:block;margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#0b5fff;color:white;font-weight:700">Allow microphone</button></div><p style="font-size:12px;color:#667085;margin:8px 0 0">If permission is blocked, open your phone's browser/app settings → Site settings or Permissions, then allow Notifications and Microphone for SUHAS MAX. Microphone is used only when you start or answer a call.</p>`);
- const nb=d.querySelector('#sm-allow-notify'),mb=d.querySelector('#sm-allow-mic');
+ const d=modal('Suhas Group — Call permissions',`<p style="margin:0 0 12px;color:#52627b">Allow these permissions on this device for Suhas Net calls. Camera and microphone are accessed only when you enable them or start/answer a call.</p><div style="padding:10px 0;border-bottom:1px solid #e1e5ec"><b>Notifications:</b> <span id="sm-notify-state">${esc(notifyLabel)}</span><button id="sm-allow-notify" style="display:block;margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#0b5fff;color:white;font-weight:700">Allow notifications</button></div><div style="padding:10px 0;border-bottom:1px solid #e1e5ec"><b>Camera:</b> <span id="sm-camera-state">${esc(cameraLabel)}</span><button id="sm-allow-camera" style="display:block;margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#0b5fff;color:white;font-weight:700">Allow camera</button></div><div style="padding:10px 0"><b>Microphone:</b> <span id="sm-mic-state">${esc(micLabel)}</span><button id="sm-allow-mic" style="display:block;margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#0b5fff;color:white;font-weight:700">Allow microphone</button></div><p style="font-size:12px;color:#667085;margin:8px 0 0">If access was previously blocked, open Android Settings → Apps → your browser → Permissions, or the browser's site settings, and allow Camera and Microphone for Suhas Net. Gallery and storage are selected through the system file picker; they do not need blanket access.</p>`);
+ const nb=d.querySelector('#sm-allow-notify'),mb=d.querySelector('#sm-allow-mic'),cb=d.querySelector('#sm-allow-camera');
  if(nb)nb.onclick=async()=>{nb.disabled=true;nb.textContent='Enabling…';try{await enablePushNotifications();d.querySelector('#sm-notify-state').textContent='Allowed'}catch(e){toast(e.message||'Could not enable notifications',true);d.querySelector('#sm-notify-state').textContent=('Notification' in window&&Notification.permission==='denied')?'Blocked — allow in browser settings':'Not enabled'}finally{nb.disabled=false;nb.textContent='Allow notifications'}};
- if(mb)mb.onclick=async()=>{mb.disabled=true;mb.textContent='Requesting…';await askMicrophone();try{const p=await navigator.permissions.query({name:'microphone'});d.querySelector('#sm-mic-state').textContent=p.state==='granted'?'Allowed':p.state==='denied'?'Blocked — change browser site settings':'Not enabled'}catch(e){d.querySelector('#sm-mic-state').textContent='Check browser permission settings'}mb.disabled=false;mb.textContent='Allow microphone'};
+ if(cb)cb.onclick=async()=>{cb.disabled=true;cb.textContent='Requesting…';await askCamera();try{const p=await navigator.permissions.query({name:'camera'});d.querySelector('#sm-camera-state').textContent=stateLabel(p.state)}catch(e){d.querySelector('#sm-camera-state').textContent='Check browser permission settings'}cb.disabled=false;cb.textContent='Allow camera'};
+ if(mb)mb.onclick=async()=>{mb.disabled=true;mb.textContent='Requesting…';await askMicrophone();try{const p=await navigator.permissions.query({name:'microphone'});d.querySelector('#sm-mic-state').textContent=stateLabel(p.state)}catch(e){d.querySelector('#sm-mic-state').textContent='Check browser permission settings'}mb.disabled=false;mb.textContent='Allow microphone'};
 }
 // ---------------- init (presence, incoming message alerts, calls) ----------------
 M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
