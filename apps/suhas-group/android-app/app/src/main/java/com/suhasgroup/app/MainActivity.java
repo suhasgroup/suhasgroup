@@ -2,11 +2,13 @@ package com.suhasgroup.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -25,6 +27,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     private PermissionRequest pendingWebPermission;
     private boolean pageLoaded;
+    private static final int FILE_CHOOSER_REQUEST = 4102;
+    private ValueCallback<Uri[]> filePathCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,6 +75,19 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), FILE_CHOOSER_REQUEST);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
             public void onPermissionRequestCanceled(PermissionRequest request) {
                 if (pendingWebPermission == request) pendingWebPermission = null;
             }
@@ -85,9 +102,14 @@ public class MainActivity extends Activity {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
                 wanted.add(Manifest.permission.RECORD_AUDIO);
         }
-        if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            wanted.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (Build.VERSION.SDK_INT >= 33) {
+            String[] extra = {Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_MEDIA_IMAGES,
+                    Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO};
+            for (String perm : extra)
+                if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) wanted.add(perm);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Build.VERSION.SDK_INT <= 32 &&
+                checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            wanted.add(Manifest.permission.READ_EXTERNAL_STORAGE);
         }
         if (wanted.isEmpty()) {
             loadHome();
@@ -116,16 +138,17 @@ public class MainActivity extends Activity {
         for (String resource : request.getResources()) {
             if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) needsCamera = true;
             else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) needsMic = true;
-            else {
-                request.deny();
-                return;
-            }
+        }
+
+        if (!needsCamera && !needsMic) {
+            request.deny();
+            return;
         }
 
         boolean cameraOk = !needsCamera || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
         boolean micOk = !needsMic || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         if (cameraOk && micOk) {
-            request.grant(request.getResources());
+            request.grant(captureResources(request));
             return;
         }
 
@@ -154,12 +177,11 @@ public class MainActivity extends Activity {
                     allowed &= checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
                 else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource))
                     allowed &= checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-                else allowed = false;
             }
-            if (allowed) request.grant(request.getResources()); else request.deny();
+            if (allowed) request.grant(captureResources(request)); else request.deny();
         }
 
-        if (!pageLoaded) loadHome();
+        loadHome();
         if (grantResults.length > 0) {
             for (int result : grantResults) {
                 if (result != PackageManager.PERMISSION_GRANTED) {
@@ -168,6 +190,21 @@ public class MainActivity extends Activity {
                 }
             }
         }
+    }
+
+    private String[] captureResources(PermissionRequest request) {
+        List<String> out = new ArrayList<>();
+        for (String r : request.getResources())
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) || PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) out.add(r);
+        return out.toArray(new String[0]);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != FILE_CHOOSER_REQUEST || filePathCallback == null) return;
+        filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+        filePathCallback = null;
     }
 
     @Override
