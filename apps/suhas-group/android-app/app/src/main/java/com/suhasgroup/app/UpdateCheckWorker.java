@@ -100,7 +100,9 @@ public class UpdateCheckWorker extends Worker {
             int releaseVersionCode = parseVersionCode(releaseBody, versionCodeMarker);
             if (releaseVersionCode <= BuildConfig.VERSION_CODE) return Result.success();
 
+            if (releaseVersionCode <= getApplicationContext().getSharedPreferences("update", 0).getInt("notified", 0)) return Result.success();
             showUpdateNotification(apkUrl, releaseTag);
+            getApplicationContext().getSharedPreferences("update", 0).edit().putInt("notified", releaseVersionCode).apply();
             return Result.success();
         } catch (Exception ignored) {
             return Result.retry();
@@ -132,7 +134,7 @@ public class UpdateCheckWorker extends Worker {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID, "SUHAS GROUP Software Updates",
-                    NotificationManager.IMPORTANCE_DEFAULT);
+                    NotificationManager.IMPORTANCE_HIGH);
             channel.setDescription("Notifications when a new SUHAS GROUP version is available.");
             manager.createNotificationChannel(channel);
         }
@@ -149,13 +151,14 @@ public class UpdateCheckWorker extends Worker {
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
                 .setContentTitle("Software Updated")
-                .setContentText("A new SUHAS GROUP update is available (" + releaseTag + ").")
+                .setContentText("Install now — new SUHAS GROUP update (" + releaseTag + ").")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("A new SUHAS GROUP update is available. Tap Install Now to download it."))
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                        .bigText("A new SUHAS GROUP update is available. Tap Install now to download and update."))
+                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_launcher_logo))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
-                .addAction(0, "Install Now", pendingIntent);
+                .addAction(0, "Install now", pendingIntent);
 
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification.build());
     }

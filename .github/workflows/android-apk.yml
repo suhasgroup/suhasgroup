@@ -9,7 +9,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -52,7 +52,19 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle assembleRelease
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          # Retry to survive weak/flaky network while downloading dependencies
+          for i in 1 2 3 4; do
+            gradle --no-daemon --stacktrace \
+              -Dorg.gradle.internal.http.connectionTimeout=120000 \
+              -Dorg.gradle.internal.http.socketTimeout=120000 \
+              -Dorg.gradle.internal.repository.max.tentatives=6 \
+              assembleRelease && exit 0
+            echo "Build attempt $i failed; retrying in 20s"; sleep 20
+          done
+          exit 1
 
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
@@ -61,3 +73,17 @@ jobs:
           path: apps/suhas-group/android-app/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish release for in-app update notification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apps/suhas-group/android-app/app/build/outputs/apk/release/app-release.apk SUHAS-GROUP.apk
+          for i in 1 2 3; do
+            gh release create "android-v${{ github.run_number }}" SUHAS-GROUP.apk \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "SUHAS GROUP Android 1.0.${{ github.run_number }}" \
+              --notes "versionCode: ${{ github.run_number }}" --latest && exit 0
+            sleep 15
+          done
+          exit 1
