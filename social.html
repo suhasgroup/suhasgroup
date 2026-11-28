@@ -660,6 +660,7 @@ sb.channel('sn-badges-'+me).on('postgres_changes',{event:'INSERT',schema:'public
 // ---------- tap-to-play with sound; stop and mute when scrolled away ----------
 const feedVideoRatios = new Map();
 let activeFeedVideo = null;
+let feedVideoSoundEnabled = false;
 let feedVideoObserver = null;
 let feedVideoPlaybackVersion = 0;
 const feedVideoRoot = $('app');
@@ -690,6 +691,7 @@ function handleFeedVideoTap(video){
   const ratio=Math.max(feedVideoRatios.get(video)||0,visibleRatio(video));
   if(ratio<=0)return;
   ++feedVideoPlaybackVersion;
+  feedVideoSoundEnabled=true; // A user tap enables sound for later feed videos in this page session.
   activeFeedVideo=video;
   pauseOtherFeedVideos(video);
   video.playsInline=true;
@@ -718,8 +720,9 @@ function updateFeedVideoVisibility(){
     activeFeedVideo=candidate;
     pauseOtherFeedVideos(candidate);
     candidate.playsInline=true;
-    candidate.muted=true;
-    candidate.setAttribute('muted','');
+    candidate.muted=!feedVideoSoundEnabled;
+    if(feedVideoSoundEnabled)candidate.removeAttribute('muted');
+    else candidate.setAttribute('muted','');
     const attempt=candidate.play();
     if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
   }
