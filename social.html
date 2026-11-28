@@ -789,15 +789,7 @@ function registerFeedVideos(){
     video.preload='auto';
     feedVideoRatios.set(video,0);
     if(feedVideoObserver)feedVideoObserver.observe(video);
-    video.addEventListener('click',event=>{
-      // Use the user's direct video tap to start playback with audio; no overlay button.
-      if(video.muted||video.volume===0||video.paused){
-        event.preventDefault();
-        handleFeedVideoTap(video);
-        return;
-      }
-      video.pause();
-    },true);
+    // Playback with sound is handled by the delegated pointerup gesture below.
     video.addEventListener('volumechange',()=>{
       // Native player mute/unmute controls do not always dispatch a click on the video element.
       if(!video.muted&&video.volume>0)feedVideoSoundEnabled=true;
@@ -810,6 +802,15 @@ function registerFeedVideos(){
       if(activeFeedVideo===video)activeFeedVideo=null;
     }
   });
+}
+// Use the actual touch/mouse pointer gesture so mobile browsers receive a direct
+// user activation when switching an autoplay-muted video to audible playback.
+if(feedVideoRoot){
+  feedVideoRoot.addEventListener('pointerup',event=>{
+    const video=event.target instanceof HTMLVideoElement?event.target:event.target.closest?.('video');
+    if(!video||!feedVideoRoot.contains(video)||!video.matches('article.post .media video'))return;
+    handleFeedVideoTap(video);
+  },true);
 }
 if('IntersectionObserver' in window){
   feedVideoObserver=new IntersectionObserver(entries=>{
