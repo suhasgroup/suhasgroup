@@ -699,13 +699,9 @@ function handleFeedVideoTap(video){
   video.volume=1;
   video.removeAttribute('muted');
   const mediaBox=video.parentElement;
+  if(mediaBox){const soundBtn=mediaBox.querySelector('.sn-enable-sound');if(soundBtn)soundBtn.remove();}
   const attempt=video.play();
-  if(attempt&&typeof attempt.then==='function')attempt.then(()=>{
-    const soundBtn=mediaBox&&mediaBox.querySelector('.sn-enable-sound');
-    if(soundBtn)soundBtn.remove();
-  }).catch(()=>{
-    // Browser may block audible playback; leave the user in control for another tap.
-  });
+  if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
 }
 function updateFeedVideoVisibility(){
   if(document.hidden){stopActiveFeedVideo();pauseOtherFeedVideos(null);return;}
@@ -724,11 +720,18 @@ function updateFeedVideoVisibility(){
     activeFeedVideo=candidate;
     pauseOtherFeedVideos(candidate);
     candidate.playsInline=true;
-    candidate.muted=!feedVideoSoundEnabled;
-    if(feedVideoSoundEnabled)candidate.removeAttribute('muted');
-    else candidate.setAttribute('muted','');
+    // Try sound-first. Browsers that block audible autoplay fall back to muted autoplay.
+    candidate.muted=false;
+    candidate.volume=1;
+    candidate.removeAttribute('muted');
     const attempt=candidate.play();
-    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
+    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{
+      if(candidate!==activeFeedVideo||!candidate.isConnected)return;
+      candidate.muted=true;
+      candidate.setAttribute('muted','');
+      const fallback=candidate.play();
+      if(fallback&&typeof fallback.catch==='function')fallback.catch(()=>{});
+    });
   }
 }
 function registerFeedVideos(){
@@ -746,26 +749,10 @@ function registerFeedVideos(){
     feedVideoRatios.set(video,0);
     if(feedVideoObserver)feedVideoObserver.observe(video);
     video.addEventListener('click',()=>{
-      // A direct user tap is the browser-authorized gesture for enabling audio.
-      if(video.paused||video.muted)handleFeedVideoTap(video);
+      // Center tap toggles pause/play; no extra sound button.
+      if(!video.paused){video.pause();return;}
+      handleFeedVideoTap(video);
     });
-    const mediaBox=video.parentElement;
-    if(mediaBox){
-      mediaBox.style.position='relative';
-      if(!mediaBox.querySelector('.sn-enable-sound')){
-        const soundBtn=document.createElement('button');
-        soundBtn.type='button';
-        soundBtn.className='sn-enable-sound';
-        soundBtn.textContent='🔊 Enable sound';
-        soundBtn.setAttribute('aria-label','Enable video sound');
-        soundBtn.style.cssText='position:absolute;z-index:5;left:50%;top:18px;transform:translateX(-50%);border:0;border-radius:22px;padding:10px 16px;background:rgba(0,0,0,.78);color:#fff;font-weight:700;font-size:14px;cursor:pointer';
-        soundBtn.addEventListener('click',()=>{
-          handleFeedVideoTap(video);
-          if(!video.muted)soundBtn.remove();
-        });
-        mediaBox.appendChild(soundBtn);
-      }
-    }
     video.addEventListener('volumechange',()=>{
       // Native player mute/unmute controls do not always dispatch a click on the video element.
       if(!video.muted&&video.volume>0)feedVideoSoundEnabled=true;
