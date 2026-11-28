@@ -1,4 +1,4 @@
-const RELEASE_VERSION = new URL(self.location.href).searchParams.get('v') || 'v131';
+const RELEASE_VERSION = new URL(self.location.href).searchParams.get('v') || 'v132';
 const CACHE = 'suhas-group-app-' + RELEASE_VERSION;
 const CORE = [
   'index.html','home.html','social.html','ai.html','messenger.html','messenger.js','messenger.css','assets/suhas-messenger.js','jobs.html','job.html','group.html','about.html','employers.html','contact.html',
@@ -70,33 +70,33 @@ self.addEventListener('fetch', function(e){
   var requestUrl = new URL(url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  // Versioned CSS and JavaScript must never be served from an older query-string variant.
-  // Fetch current assets first so a refresh cannot mix the latest HTML with stale styling or behavior.
+  // Instant asset path: serve a cached CSS/JS file immediately and refresh its cache in the background.
   if (/\.(?:css|js)$/i.test(requestUrl.pathname)) {
-    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(async function(response) {
-      if (response && response.ok) {
-        var assetCache = await caches.open(CACHE);
-        await assetCache.put(e.request, response.clone());
-      }
-      return response;
-    }).catch(async function() {
-      return cachedOrOffline(e.request);
-    }));
+    e.respondWith((async function(){
+      var assetCache = await caches.open(CACHE);
+      var cached = await assetCache.match(e.request);
+      var network = fetch(e.request, { cache: 'no-store' }).then(function(response){
+        if(response && response.ok) assetCache.put(e.request, response.clone()).catch(function(){});
+        return response;
+      }).catch(function(){ return null; });
+      if(cached){ e.waitUntil(network); return cached; }
+      return (await network) || cachedOrOffline(e.request);
+    })());
     return;
   }
 
-  // Page refreshes must stay on the exact requested URL and fetch the latest HTML.
-  // If the network is unavailable, fall back only to that same page (never index.html).
+  // Instant page refresh: return the cached exact page immediately; update it silently in the background.
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(async function(response) {
-      if (response && response.ok) {
-        var pageCache = await caches.open(CACHE);
-        await pageCache.put(e.request, response.clone());
-      }
-      return response;
-    }).catch(async function() {
-      return cachedOrOffline(e.request);
-    }));
+    e.respondWith((async function(){
+      var pageCache = await caches.open(CACHE);
+      var cached = await pageCache.match(e.request);
+      var network = fetch(e.request, { cache: 'no-store' }).then(function(response){
+        if(response && response.ok) pageCache.put(e.request, response.clone()).catch(function(){});
+        return response;
+      }).catch(function(){ return null; });
+      if(cached){ e.waitUntil(network); return cached; }
+      return (await network) || cachedOrOffline(e.request);
+    })());
     return;
   }
 
