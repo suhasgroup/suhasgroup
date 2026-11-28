@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         setContentView(webView);
         configureWebView();
+        UpdateCheckWorker.schedule(this);
         requestAppPermissions();
     }
 
