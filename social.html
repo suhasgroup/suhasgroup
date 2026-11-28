@@ -322,7 +322,7 @@ async function makeRemoteVideoThumbnail(src){
   const done=blob=>{if(settled)return;settled=true;clearTimeout(timer);video.onloadedmetadata=video.onseeked=video.onerror=null;video.removeAttribute('src');video.load();resolve(blob||null)};
   const timer=setTimeout(()=>done(null),12000);
   video.crossOrigin='anonymous';video.preload='auto';video.muted=true;video.playsInline=true;
-  video.onloadedmetadata=()=>{try{if(!Number.isFinite(video.duration)||video.duration<=0)return done(null);video.currentTime=Math.min(1,video.duration/2)}catch(_){done(null)}};
+  video.onloadedmetadata=()=>{try{if(!Number.isFinite(video.duration)||video.duration<=0)return done(null);video.currentTime=Math.min(video.duration*0.6,Math.max(2,video.duration*0.25))}catch(_){done(null)}};
   video.onseeked=()=>{try{const vw=video.videoWidth,vh=video.videoHeight;if(!vw||!vh)return done(null);const w=Math.min(vw,1280),h=Math.max(1,Math.round(vh*w/vw)),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');if(!ctx)return done(null);ctx.drawImage(video,0,0,w,h);canvas.toBlob(blob=>done(blob&&blob.size?blob:null),'image/jpeg',0.86)}catch(_){done(null)}};
   video.onerror=()=>done(null);video.src=url;video.load();
  });
