@@ -707,6 +707,22 @@ function updateFeedVideoVisibility(){
     const ratio=feedVideoRatios.get(activeFeedVideo)||visibleRatio(activeFeedVideo);
     if(ratio<0.60){stopActiveFeedVideo();pauseOtherFeedVideos(null);}
   }
+  // Muted autoplay is permitted by most mobile browsers; sound remains tap-controlled.
+  let candidate=null,bestRatio=0;
+  feedVideoRatios.forEach((ratio,video)=>{
+    const current=Math.max(ratio||0,visibleRatio(video));
+    if(video.isConnected&&current>=0.60&&current>bestRatio){candidate=video;bestRatio=current;}
+  });
+  if(candidate&&candidate!==activeFeedVideo){
+    stopActiveFeedVideo();
+    activeFeedVideo=candidate;
+    pauseOtherFeedVideos(candidate);
+    candidate.playsInline=true;
+    candidate.muted=true;
+    candidate.setAttribute('muted','');
+    const attempt=candidate.play();
+    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
+  }
 }
 function registerFeedVideos(){
   if(!feedVideoRoot)return;
