@@ -78,7 +78,6 @@
     showNotice(release,registration);
    }else if(activeVersion===release.version&&((previous&&previous!==release.version)||(!previous&&hadControllerAtStart))){
     write('suhas-last-seen-release',release.version);
-    showCompleted(release);
    }else if(activeVersion===release.version){
     write('suhas-last-seen-release',release.version);
    }
@@ -86,14 +85,6 @@
     if(read('suhas-pending-installed-release')===release.version)location.reload();
    });
   }catch(error){console.warn('SUHAS update service:',error);}
- }
- function showCompleted(release){
-  if(document.getElementById('suhas-software-updated'))return;
-  var box=document.createElement('div');box.id='suhas-software-updated';box.className='suhas-software-updated';box.setAttribute('role','status');
-  var copy=document.createElement('span');var title=document.createElement('strong');title.textContent='Software Updated';
-  var detail=document.createElement('small');detail.textContent='SUHAS is now updated to version '+release.version+'.';
-  copy.append(title,detail);box.append(copy);(document.body||document.documentElement).appendChild(box);
-  window.setTimeout(function(){box.remove();},9000);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
