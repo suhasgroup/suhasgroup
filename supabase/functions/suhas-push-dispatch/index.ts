@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
 
     // Call invitations are authenticated with the caller's Supabase session.
     if (body.action === "call-invite") {
-      const token = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (!token) return json({ error: "Authentication required." }, 401);
       const { data: authData, error: authError } = await db.auth.getUser(token);
       if (authError || !authData?.user) return json({ error: "Invalid session." }, 401);
