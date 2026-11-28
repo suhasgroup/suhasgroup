@@ -782,9 +782,9 @@ function registerFeedVideos(){
     feedVideoRatios.set(video,0);
     if(feedVideoObserver)feedVideoObserver.observe(video);
     video.addEventListener('click',()=>{
-      // Center tap toggles pause/play; no extra sound button.
-      if(!video.paused){video.pause();return;}
-      handleFeedVideoTap(video);
+      // If autoplay started muted, the first tap must enable sound instead of pausing.
+      if(video.muted||video.volume===0||video.paused){handleFeedVideoTap(video);return;}
+      video.pause();
     });
     video.addEventListener('volumechange',()=>{
       // Native player mute/unmute controls do not always dispatch a click on the video element.
