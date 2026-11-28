@@ -1353,3 +1353,13 @@ Date: 2026-11-10
 ## 2026-11-28 (4) — Suhas Messenger icon
 - New yellow-background chat-bubble icon (assets/suhas-messenger-icon.svg + PNG 96/180/192/512 + maskable), manifest name/short_name "Suhas Messenger", brand header in messenger.html. release 2026.11.28.2. Call regression test re-run OK.
 - Icon redesigned: black glossy circle with blue rim and white message icon on yellow (matches Suhas Net style). release 2026.11.28.3.
+
+
+## 2026-11-28 (5) — Background call push authentication fix
+- Audited the production Supabase project used by the repository: `ehvgxbifqtyajeersnvq` (`suhasgroup`, ACTIVE_HEALTHY). The separate `Suhasmessage` project is inactive and is not the production target.
+- Confirmed `suhas-push-dispatch` was ACTIVE at version 5 and `suhas_call_invites` exists. The `suhas_push_subscriptions` table exists but had 0 registered devices.
+- Found and fixed the Authorization bearer-token parsing regex in `supabase/functions/suhas-push-dispatch/index.ts`; the previous escaped regex did not strip the normal "Bearer " prefix.
+- Committed the source fix to main (commit `74e016d8ec5a10b04e67c524672deb0b6ea1cc8d`) and deployed the function to production; Supabase confirmed ACTIVE version 6.
+- Verified the committed source contains the corrected bearer-token regex and the deployment API returned ACTIVE version 6.
+- Pending: verify VAPID public/private secret availability without exposing secret values; user must enable notifications from the signed-in Messenger app on each device so a browser permission prompt can be accepted and a push subscription saved; test a real incoming call across two separate devices and networks. Background delivery cannot be declared complete until these steps pass.
+- No Cloudflare Pages deployment or other app/module change was performed in this increment.
