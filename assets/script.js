@@ -1,14 +1,4 @@
 document.documentElement.classList.add('js');
-/* Show only a clean refresh spinner while the current page is leaving. */
-(function(){
- if(window.__sgRefreshScreenInstalled)return;
- window.__sgRefreshScreenInstalled=true;
- var style=document.createElement('style');
- style.textContent='html.sg-refreshing,html.sg-refreshing body{background:#f4f7fc!important}html.sg-refreshing body>*{visibility:hidden!important}html.sg-refreshing body:before{content:"";position:fixed;z-index:2147483647;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #d5e2f5;border-top-color:#0866ff;border-radius:50%;animation:sg-refresh-spin .75s linear infinite;visibility:visible}@keyframes sg-refresh-spin{to{transform:rotate(360deg)}}';
- document.head.appendChild(style);
- window.addEventListener('beforeunload',function(){document.documentElement.classList.add('sg-refreshing');});
- window.addEventListener('pageshow',function(){document.documentElement.classList.remove('sg-refreshing');});
-})();
 document.addEventListener('DOMContentLoaded', function () {
   var toggle = document.querySelector('.menu-toggle');
   var links = document.querySelector('.nav-links');
