@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.29.2",
-  "published_at": "2026-11-29T00:30:00.000Z",
+  "version": "2026.11.29.3",
+  "published_at": "2026-11-28T18:56:45.180Z",
   "notify_after_days": 0,
-  "update_message": "Instant cached refresh with silent background updates.",
+  "update_message": "Messenger calling fix using Cloudflare free STUN.",
   "mandatory": false
 }
