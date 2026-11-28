@@ -657,48 +657,67 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-cf]
  await toggleComments(Number(f.dataset.cf),true);const el=document.querySelector(`[data-pid="${f.dataset.cf}"] a[data-cm]`);if(el){const n=(parseInt(el.textContent)||0)+1;el.textContent=n+' comment'+(n===1?'':'s')}});
 // ---------- realtime badges ----------
 sb.channel('sn-badges-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_notifications',filter:'recipient_id=eq.'+me},()=>{countNotif();loadConn()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'sn_recommendations',filter:'recipient_id=eq.'+me},()=>countNotif()).subscribe();
-// ---------- single visible feed video playback ----------
+// ---------- enforce one playing video across the SUHAS NET app ----------
 const feedVideoRatios = new Map();
 let activeFeedVideo = null;
 let feedVideoObserver = null;
+let feedVideoPlaybackVersion = 0;
 const feedVideoRoot = $('app');
+
 function pauseFeedVideo(video){
   if(!video)return;
-  try{video.pause()}catch(_){}
+  try{ video.pause(); }catch(_){}
+}
+function pauseOtherFeedVideos(keep){
+  feedVideoRatios.forEach((_,video)=>{ if(video!==keep) pauseFeedVideo(video); });
 }
 function chooseVisibleFeedVideo(){
-  if(document.hidden){feedVideoRatios.forEach((_,v)=>pauseFeedVideo(v));activeFeedVideo=null;return}
+  const version=++feedVideoPlaybackVersion;
+  if(document.hidden){
+    pauseOtherFeedVideos(null);
+    activeFeedVideo=null;
+    return;
+  }
   let best=null,bestRatio=0;
-  feedVideoRatios.forEach((ratio,v)=>{
-    if(!v.isConnected){feedVideoRatios.delete(v);return}
-    if(ratio>bestRatio){best=v;bestRatio=ratio}
+  feedVideoRatios.forEach((ratio,video)=>{
+    if(!video.isConnected){feedVideoRatios.delete(video);return;}
+    if(ratio>bestRatio){best=video;bestRatio=ratio;}
   });
   if(bestRatio<0.60)best=null;
-  feedVideoRatios.forEach((_,v)=>{if(v!==best)pauseFeedVideo(v)});
-  if(best===activeFeedVideo&&best&&!best.paused)return;
   activeFeedVideo=best;
-  if(best){
-    best.muted=true;
-    best.playsInline=true;
-    best.setAttribute('muted','');
-    best.setAttribute('playsinline','');
-    const attempt=best.play();
-    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
+  pauseOtherFeedVideos(best);
+  if(!best)return;
+  best.muted=true;
+  best.playsInline=true;
+  best.setAttribute('muted','');
+  best.setAttribute('playsinline','');
+  if(!best.paused)return;
+  const attempt=best.play();
+  if(attempt&&typeof attempt.then==='function'){
+    attempt.then(()=>{
+      // A delayed play() resolution must never revive an off-screen/older video.
+      if(version!==feedVideoPlaybackVersion||activeFeedVideo!==best)pauseFeedVideo(best);
+      pauseOtherFeedVideos(activeFeedVideo);
+    }).catch(()=>{});
   }
 }
 function registerFeedVideos(){
-  if(!feedVideoObserver)return;
-  feedVideoRoot.querySelectorAll('article.post .media video').forEach(video=>{
+  if(!feedVideoRoot)return;
+  feedVideoRoot.querySelectorAll('video').forEach(video=>{
     if(video.dataset.suhasVisibilityBound==='1')return;
     video.dataset.suhasVisibilityBound='1';
     video.muted=true;
     video.playsInline=true;
     video.preload='metadata';
     feedVideoRatios.set(video,0);
-    feedVideoObserver.observe(video);
+    if(feedVideoObserver)feedVideoObserver.observe(video);
   });
   feedVideoRatios.forEach((_,video)=>{
-    if(!video.isConnected){feedVideoObserver.unobserve(video);feedVideoRatios.delete(video);if(activeFeedVideo===video)activeFeedVideo=null}
+    if(!video.isConnected){
+      if(feedVideoObserver)feedVideoObserver.unobserve(video);
+      feedVideoRatios.delete(video);
+      if(activeFeedVideo===video)activeFeedVideo=null;
+    }
   });
 }
 if('IntersectionObserver' in window){
@@ -707,21 +726,30 @@ if('IntersectionObserver' in window){
     chooseVisibleFeedVideo();
   },{root:null,rootMargin:'0px',threshold:[0,0.25,0.4,0.6,0.75,0.9,1]});
   registerFeedVideos();
-  new MutationObserver(registerFeedVideos).observe(feedVideoRoot,{childList:true,subtree:true});
+  if(feedVideoRoot)new MutationObserver(registerFeedVideos).observe(feedVideoRoot,{childList:true,subtree:true});
   document.addEventListener('visibilitychange',chooseVisibleFeedVideo);
-  window.addEventListener('pagehide',()=>{feedVideoRatios.forEach((_,v)=>pauseFeedVideo(v));activeFeedVideo=null});
+  window.addEventListener('pagehide',()=>{
+    ++feedVideoPlaybackVersion;
+    pauseOtherFeedVideos(null);
+    activeFeedVideo=null;
+  });
+  // Capture every play request in the app, including rapid taps and delayed play promises.
   document.addEventListener('play',e=>{
     const video=e.target;
-    if(!(video instanceof HTMLVideoElement)||!video.matches('article.post .media video'))return;
-    if((feedVideoRatios.get(video)||0)<0.60){pauseFeedVideo(video);return}
-    feedVideoRatios.forEach((_,other)=>{if(other!==video)pauseFeedVideo(other)});
-    activeFeedVideo=video;
+    if(!(video instanceof HTMLVideoElement)||!feedVideoRoot||!feedVideoRoot.contains(video))return;
+    const ratio=feedVideoRatios.get(video)||0;
+    if(document.hidden||ratio<0.60||activeFeedVideo!==video){
+      pauseFeedVideo(video);
+      return;
+    }
+    ++feedVideoPlaybackVersion;
+    pauseOtherFeedVideos(video);
   },true);
-}else{
+}else if(feedVideoRoot){
   feedVideoRoot.addEventListener('play',e=>{
     const video=e.target;
-    if(!(video instanceof HTMLVideoElement)||!video.matches('article.post .media video'))return;
-    feedVideoRoot.querySelectorAll('article.post .media video').forEach(other=>{if(other!==video)pauseFeedVideo(other)});
+    if(!(video instanceof HTMLVideoElement))return;
+    feedVideoRoot.querySelectorAll('video').forEach(other=>{if(other!==video)pauseFeedVideo(other);});
   },true);
 }
 countNotif();
