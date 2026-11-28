@@ -147,7 +147,7 @@ public class UpdateCheckWorker extends Worker {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(context.getApplicationInfo().icon)
+                .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
                 .setContentTitle("Software Updated")
                 .setContentText("A new SUHAS GROUP update is available (" + releaseTag + ").")
                 .setStyle(new NotificationCompat.BigTextStyle()
