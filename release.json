@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.29.4",
-  "published_at": "2026-11-28T19:01:41.352Z",
+  "version": "2026.11.29.5",
+  "published_at": "2026-11-29T00:00:00.000Z",
   "notify_after_days": 0,
-  "update_message": "Incoming call answer and Messenger keyboard fixes.",
+  "update_message": "Messenger keyboard layout keeps the write box above the keyboard.",
   "mandatory": false
 }
