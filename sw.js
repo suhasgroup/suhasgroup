@@ -1,4 +1,4 @@
-const RELEASE_VERSION = new URL(self.location.href).searchParams.get('v') || 'v130';
+const RELEASE_VERSION = new URL(self.location.href).searchParams.get('v') || 'v131';
 const CACHE = 'suhas-group-app-' + RELEASE_VERSION;
 const CORE = [
   'index.html','home.html','social.html','ai.html','messenger.html','messenger.js','messenger.css','assets/suhas-messenger.js','jobs.html','job.html','group.html','about.html','employers.html','contact.html',
