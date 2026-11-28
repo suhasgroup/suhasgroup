@@ -281,7 +281,7 @@ function postHtml(p){POSTMAP[p.id]=p;if(hiddenPosts().includes(p.id))return'';co
  const top=Object.entries(p.rxc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>RX[k][0]).join('');
  const mr=p.mine?RX[p.mine]:null;
  return`<article class="card post" data-pid="${p.id}"><div class="hd">${av(p.user_id)}<div style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(nm(p.user_id))}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div class="sm mut">${ago(p.created_at)} · ${p.audience==='public'?'🌐':p.audience==='only_me'?'🔒':'👥'}</div></div><button class="mini" data-pmenu="${p.id}" title="More actions" style="font-size:20px;font-weight:800">⋯</button></div>
- ${m.article?`<div class="art">${esc(m.article)}</div>`:''}<div class="body">${rich(p.content)}</div>${pollHtml(p)}${mu?`<div class="media">${v?`<video src="${esc(mu)}" controls preload="metadata" playsinline></video>`:`<img src="${esc(mu)}" alt="Post media" loading="lazy">`}</div>`:''}
+ ${m.article?`<div class="art">${esc(m.article)}</div>`:''}<div class="body">${rich(p.content)}</div>${pollHtml(p)}${mu?`<div class="media">${v?`<video src="${esc(mu)}" controls preload="metadata" playsinline muted autoplay></video>`:`<img src="${esc(mu)}" alt="Post media" loading="lazy">`}</div>`:''}
  <div class="counts"><span>${p.total?`${top} ${p.total}`:''}</span><span><a href="#" data-cm="${p.id}" style="color:inherit">${p.cc} comment${p.cc===1?'':'s'}</a> · ${p.rc} repost${p.rc===1?'':'s'}</span></div>
  <div class="acts"><span class="rxw"><span class="rxp">${Object.entries(RX).map(([k,x])=>`<button data-rx="${k}" data-p="${p.id}" title="${x[1]}">${x[0]}</button>`).join('')}</span><button class="mini ${mr?'on':''}" data-react="${p.id}">${mr?mr[0]+' '+mr[1]:ic.lk+'Like'}</button></span><button class="mini" data-cm="${p.id}">${ic.cm}Comment</button><button class="mini ${p.reposted?'on':''}" data-rp="${p.id}">${ic.rp}Repost</button><button class="mini" data-sh="${p.id}">${ic.sh}Send</button><button class="mini ${p.saved?'on':''}" data-sv="${p.id}">${ic.sv}Save</button></div>
  <div class="cmts" id="cm-${p.id}"></div></article>`}
@@ -705,13 +705,13 @@ function updateFeedVideoVisibility(){
   if(document.hidden){stopActiveFeedVideo();pauseOtherFeedVideos(null);return;}
   if(activeFeedVideo){
     const ratio=feedVideoRatios.get(activeFeedVideo)||visibleRatio(activeFeedVideo);
-    if(ratio<0.60){stopActiveFeedVideo();pauseOtherFeedVideos(null);}
+    if(ratio<0.25){stopActiveFeedVideo();pauseOtherFeedVideos(null);}
   }
   // Muted autoplay is permitted by most mobile browsers; sound remains tap-controlled.
   let candidate=null,bestRatio=0;
   feedVideoRatios.forEach((ratio,video)=>{
     const current=Math.max(ratio||0,visibleRatio(video));
-    if(video.isConnected&&current>=0.60&&current>bestRatio){candidate=video;bestRatio=current;}
+    if(video.isConnected&&current>=0.25&&current>bestRatio){candidate=video;bestRatio=current;}
   });
   if(candidate&&candidate!==activeFeedVideo){
     stopActiveFeedVideo();
@@ -730,8 +730,12 @@ function registerFeedVideos(){
     if(video.dataset.suhasVisibilityBound==='1')return;
     video.dataset.suhasVisibilityBound='1';
     video.muted=true;
+    video.setAttribute('muted','');
+    video.autoplay=true;
+    video.setAttribute('autoplay','');
     video.playsInline=true;
-    video.preload='metadata';
+    video.setAttribute('playsinline','');
+    video.preload='auto';
     feedVideoRatios.set(video,0);
     if(feedVideoObserver)feedVideoObserver.observe(video);
     video.addEventListener('click',()=>{
@@ -751,10 +755,13 @@ if('IntersectionObserver' in window){
   feedVideoObserver=new IntersectionObserver(entries=>{
     entries.forEach(entry=>feedVideoRatios.set(entry.target,entry.isIntersecting?entry.intersectionRatio:0));
     updateFeedVideoVisibility();
-  },{root:null,rootMargin:'0px',threshold:[0,0.25,0.4,0.6,0.75,0.9,1]});
+  },{root:null,rootMargin:'0px',threshold:[0,0.1,0.25,0.4,0.6,0.75,0.9,1]});
   registerFeedVideos();
-  if(feedVideoRoot)new MutationObserver(registerFeedVideos).observe(feedVideoRoot,{childList:true,subtree:true});
+  if(feedVideoRoot)new MutationObserver(()=>{registerFeedVideos();updateFeedVideoVisibility();}).observe(feedVideoRoot,{childList:true,subtree:true});
+  window.addEventListener('scroll',updateFeedVideoVisibility,{passive:true});
+  window.addEventListener('resize',updateFeedVideoVisibility,{passive:true});
   document.addEventListener('visibilitychange',updateFeedVideoVisibility);
+  updateFeedVideoVisibility();
   window.addEventListener('pagehide',()=>{stopActiveFeedVideo();pauseOtherFeedVideos(null);});
   document.addEventListener('play',e=>{
     const video=e.target;
