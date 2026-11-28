@@ -135,6 +135,7 @@ function renderThread(){const c=convs.find(x=>x.id===active);if(!c)return;const 
  <div class="sm-msgs" id="sm-msgs"></div><div class="sm-typing" id="sm-typing"></div>
  <form class="sm-form" id="sm-form"><button type="button" class="sm-ib plain" data-emoji title="Emoji">😊</button><button type="button" class="sm-ib plain" data-attach title="Photo, video or PDF">📎</button><input type="text" id="sm-in" maxlength="1500" placeholder="Aa" autocomplete="off"><button type="submit" class="sm-ib plain" id="sm-send" title="Send" style="font-size:20px">➤</button><input type="file" id="sm-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" hidden><div class="sm-emo" id="sm-emo">${EMO.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join('')}</div></form>`;
  root.classList.add('chat');
+ syncChatViewport();requestAnimationFrame(syncChatViewport);
  const f=$('#sm-form',root),inp=$('#sm-in',root),send=$('#sm-send',root);
  // Do not let tapping Send steal focus from the input and collapse Android's keyboard.
  send?.addEventListener('pointerdown',e=>e.preventDefault());
