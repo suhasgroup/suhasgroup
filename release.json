@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.29.9",
+  "version": "2026.11.29.10",
   "published_at": "2026-11-29T01:12:00.000Z",
   "notify_after_days": 0,
-  "update_message": "Messenger composer stays at the bottom of the chat and naturally moves above the phone keyboard; removed the artificial 2mm gap.",
+  "update_message": "Messenger composer stays visible above the Home navigation when the keyboard closes, and remains aligned above the keyboard while typing.",
   "mandatory": false
 }
