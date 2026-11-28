@@ -108,7 +108,6 @@ textarea{resize:vertical}
 .empty{padding:28px 16px;text-align:center;color:var(--mut)}
 .foot{font-size:12px;color:var(--mut);text-align:center;padding:12px}
 .bnav{display:none}
-body.messenger-chat-open .bnav{display:none!important}
 @media(max-width:1000px){.wrap{grid-template-columns:225px minmax(0,1fr)}.wrap .rt{display:none}.wrap.two{grid-template-columns:minmax(0,1fr)}.wrap.two .rt{display:block}}
 @media(max-width:760px){
  .wrap,.wrap.two{grid-template-columns:minmax(0,1fr);margin-top:10px;gap:10px}.wrap .lf{display:none}.nav{display:none}.search{flex:1}.brand span{display:none}
@@ -177,7 +176,7 @@ body.messenger-chat-open .bnav{display:none!important}
 <script src="assets/config.js"></script>
 <script src="assets/auth.js?v=20261111-independent-max"></script>
 <script src="assets/update-manager.js?v=2026.11.28.4"></script>
-<script src="assets/suhas-messenger.js?v=20261129-8"></script>
+<script src="assets/suhas-messenger.js?v=20261129-10"></script>
 <script>
 (async()=>{
 'use strict';
@@ -243,7 +242,7 @@ const app=$('app');let view=0;
 function setNav(r){document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r))}
 async function route(){
  const h=location.hash.replace(/^#\/?/,'')||'home',parts=h.split('/'),p=parts[0],arg=decodeURIComponent(parts.slice(1).join('/')),v=++view;
- document.body.classList.toggle('messenger-chat-open',p==='messaging'&&!!arg);
+ document.body.classList.remove('messenger-chat-open');
  closeMenu();setNav({company:'',companies:'',group:'',groups:'',events:'',saved:'',in:'',post:'',tag:'',search:'',settings:''}[p]??p);window.scrollTo(0,0);
  try{
   const fn={home:vHome,network:vNetwork,jobs:vJobs,messaging:vMsg,notifications:vNotif,in:vProfile,post:vPost,companies:vCompanies,company:vCompany,events:vEvents,groups:vGroups,group:vGroup,saved:vSaved,search:vSearch,tag:vTag,settings:vSettings}[p]||vHome;
