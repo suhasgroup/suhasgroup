@@ -16,6 +16,12 @@ tar --exclude='./.git' --exclude='./.github' --exclude='./node_modules' \
   --exclude='./max-profile.html' --exclude='./suhas-max-ai.html' \
   --exclude='./suhas-final.zip' -cf - . | tar -xf - -C "$OUT"
 
+# Publish the SUHAS NET share-preview Pages Function only.
+if [ -d ./functions/net ]; then
+  mkdir -p "$OUT/functions/net"
+  cp -a ./functions/net/. "$OUT/functions/net/"
+fi
+
 cat > "$OUT/_redirects" <<'R'
 /apps/suhas-ecom/* https://suhasmax.pages.dev/ 302
 /apps/suhas-ecom https://suhasmax.pages.dev/ 302
