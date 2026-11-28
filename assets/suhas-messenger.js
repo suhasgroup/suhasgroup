@@ -187,7 +187,7 @@ M.popMenu=popMenu;M.modal=modal;M.closeModal=closeModal;
 M.refresh=refreshList;M.isOnline=id=>online.has(id);
 // ================= CALLS (WebRTC, signalling over Supabase Realtime broadcast) =================
 let call=null,inCh=null,outCh={},ring=null;
-async function ice(){const result=await sb.functions.invoke('suhas-turn-credentials');if(result.error)throw new Error('Secure call relay is not ready: '+(result.error.message||'credential request failed'));const servers=result.data&&result.data.iceServers;if(!Array.isArray(servers)||!servers.some(x=>x&&x.urls))throw new Error('Secure call relay returned an invalid server list. Check the TURN key secrets in Supabase.');return{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},...servers]}}
+async function ice(){return{iceServers:[{urls:['stun:stun.cloudflare.com:3478']}]}}
 function chOut(uid){if(outCh[uid])return outCh[uid];const ch=sb.channel('sm-call-'+uid,{config:{broadcast:{self:false}}});outCh[uid]={ch,ready:new Promise(res=>ch.subscribe(s=>{if(s==='SUBSCRIBED')res()}))};return outCh[uid]}
 async function signal(uid,ev,payload){const o=chOut(uid);await o.ready;o.ch.send({type:'broadcast',event:ev,payload:Object.assign({from:me},payload||{})})}
 async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{self:false}}});
