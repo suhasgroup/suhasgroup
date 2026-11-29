@@ -2,7 +2,7 @@
 
 > Official SUHAS GROUP website and SUHAS-MAX community platform. The site provides company information, recruitment and career resources, employer enquiries, and instructions for installing SUHAS-MAX as a Progressive Web App.
 
-SUHAS GROUP connects people with career opportunities and provides information about its recruitment, garments, design, and denim businesses. SUHAS-MAX is an installable web app; a standalone Android APK is not published on this website.
+SUHAS GROUP connects people with career opportunities and provides information about its recruitment, garments, design, and denim businesses. SUHAS-MAX is an installable web app; an official Android APK is available from the download page (https://suhasgroup.pages.dev/download.html).
 
 ## Main pages
 
@@ -24,3 +24,12 @@ SUHAS GROUP connects people with career opportunities and provides information a
 
 - [Sitemap](https://suhasgroup.pages.dev/sitemap.xml): XML list of public pages intended for search engines.
 - [Robots instructions](https://suhasgroup.pages.dev/robots.txt): Public crawler access guidance.
+
+## Apps
+
+- [Suhas Net](https://suhasgroup.pages.dev/social.html): Professional network by SUHAS GROUP.
+- [Suhas Messenger](https://suhasgroup.pages.dev/messenger.html): Chat and audio/video calls.
+- [Suhas AI](https://suhasgroup.pages.dev/ai.html): AI assistant.
+- [Download app](https://suhasgroup.pages.dev/download.html): Android APK, iPhone and PC install.
+
+Founder: Md. Hasnain (Hasnainpvt).

@@ -1373,3 +1373,9 @@ Date: 2026-11-10
 ## 2026-11-29 — Swipe-to-answer incoming calls + Android permissions
 - Incoming audio/video call screen: slider with red Decline (left) and green Accept (right); drag the knob to either side, or tap the labels. Verified with two-page fake-media test (swipe accept → both live with remote video; swipe decline → both overlays close).
 - Android WebView app (branch android/suhas-group-webview): manifest adds network state, audio settings, vibrate, media/storage permissions; MainActivity requests camera, microphone, notifications and media at first launch, grants only camera/mic to the trusted origin, supports file chooser for uploads.
+
+## 2026-11-29 — SEO + Android APK download
+- Added meta keywords/description, canonical, Open Graph/Twitter tags and JSON-LD (Organization, WebSite, SoftwareApplication for Suhas Net/Messenger/AI/Android app, Person for Md. Hasnain) to index, social, messenger, ai, download, about, jobs, group. Sitemap lastmod and llms.txt updated.
+- download.html: added Android APK button (latest GitHub release) with install steps; PWA install flow untouched.
+- Android branch commit authors normalised to noreply@anthropic.com (force-with-lease).
+- Google Search Console verification/submission still needs the owner's Google login.
