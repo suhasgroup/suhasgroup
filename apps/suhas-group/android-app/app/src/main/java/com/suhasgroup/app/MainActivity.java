@@ -48,11 +48,15 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         refreshLayout = new SwipeRefreshLayout(this);
-        refreshLayout.setColorSchemeColors(0xFF0A66C2);
-        refreshLayout.setProgressBackgroundColorSchemeColor(0xFFFFFFFF);
+        // Instant refresh: no spinner or loading indicator is shown.
+        refreshLayout.setColorSchemeColors(0x00000000);
+        refreshLayout.setProgressBackgroundColorSchemeColor(0x00000000);
         refreshLayout.addView(webView, new FrameLayout.LayoutParams(-1, -1));
         refreshLayout.setOnChildScrollUpCallback((parent, child) -> !pageAtTop || webView.getScrollY() > 0);
-        refreshLayout.setOnRefreshListener(() -> webView.reload());
+        refreshLayout.setOnRefreshListener(() -> {
+            refreshLayout.setRefreshing(false);
+            webView.reload();
+        });
 
         // Keep the page below the status bar / cutout and above the navigation bar and keyboard.
         FrameLayout root = new FrameLayout(this);
