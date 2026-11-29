@@ -81,14 +81,17 @@ let smViewportBound=false;
 function syncChatViewport(){
  const vv=window.visualViewport;
  if(!root||!root.isConnected||!root.classList.contains('chat'))return;
- // Keep the composer above the bottom navigation when the keyboard is closed,
- // and align it with the keyboard edge while the keyboard is open.
  const baseTop=Math.max(0,Number(root.dataset.smBaseTop)||0);
  const vvHeight=Math.round(vv?vv.height:window.innerHeight);
  const offset=Math.max(0,Math.round(vv?vv.offsetTop:0));
- const screenBottom=Math.round(window.innerHeight);
- const reservedBottom=78;
- const visibleBottom=Math.min(screenBottom-reservedBottom,offset+vvHeight);
+ const layoutBottom=Math.round(window.innerHeight);
+ const visualBottom=Math.min(layoutBottom,offset+vvHeight);
+ // Android WebView may resize either the layout viewport or only the visual viewport.
+ // Detect both cases so the composer sits directly against the keyboard, not above it.
+ const screenHeight=Math.round((window.screen&&window.screen.height)||layoutBottom);
+ const keyboardOpen=(layoutBottom<screenHeight-140)||(vvHeight<layoutBottom-140);
+ const bottomNav=(!opts.brand&&!keyboardOpen)?78:0;
+ const visibleBottom=keyboardOpen?visualBottom:Math.max(0,layoutBottom-bottomNav);
  const h=Math.max(200,visibleBottom-(baseTop+offset));
  root.style.setProperty('--sm-vv-height',h+'px');
  root.style.height=h+'px';
