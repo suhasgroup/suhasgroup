@@ -75,6 +75,36 @@ const css=`
 @media(max-width:380px){.sm-call .ctl .sw-side{padding:0 8px;font-size:13px}}
 .sm-call .who .sm-av{width:120px;height:120px;margin:auto}
 @media(max-width:760px){.sm-app{grid-template-columns:1fr}.sm-app.chat .sm-l{display:none}.sm-app:not(.chat) .sm-r{display:none}.sm-back{display:inline-flex}.sm-b{max-width:84%}.sm-call video.lv{width:90px;height:125px}}
+/* Standalone SUHAS Messenger app shell: branded header, app navigation and functional settings/call surfaces. */
+.sm-app.branded{grid-template-rows:minmax(0,1fr) 64px}
+.sm-app.branded .sm-bottom{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-around;gap:4px;padding:4px 10px calc(4px + env(safe-area-inset-bottom));border-top:1px solid #e1e5ec;background:#fff;z-index:30}
+.sm-app.branded .sm-bottom button{display:flex;flex:1;max-width:110px;min-width:0;height:54px;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:13px;background:transparent;color:#667085}
+.sm-app.branded .sm-bottom button span{font-size:22px;line-height:1.1}
+.sm-app.branded .sm-bottom button small{font-size:11px;font-weight:650}
+.sm-app.branded .sm-bottom button.active{background:#e7f0ff;color:#0b5fff}
+.sm-app.branded .sm-l,.sm-app.branded .sm-r{grid-row:1;min-height:0}
+.sm-app.branded.chat{grid-template-rows:minmax(0,1fr)}
+.sm-app.branded.chat .sm-bottom{display:none}
+.sm-call-person{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e1e5ec}
+.sm-call-person .t{flex:1;min-width:0}.sm-call-person .p{overflow:hidden;color:#667085;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.sm-call-action{width:38px;height:38px;border:0;border-radius:50%;background:#e7f0ff;color:#0b5fff;font-size:17px}
+.sm-settings section{padding:12px 0;border-bottom:1px solid #e1e5ec}
+.sm-settings h3{margin:0 0 8px;color:#0b5fff;font-size:14px}
+.sm-settings p,.sm-settings small{color:#667085;font-size:12px;line-height:1.5}
+.sm-settings label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0}
+.sm-settings label span{display:flex;flex-direction:column;gap:3px}
+.sm-settings input{width:42px;height:24px;accent-color:#0b5fff}
+.sm-setting-link{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 0;border:0;border-bottom:1px solid #eef0f3;background:#fff;color:#101828;text-align:left;text-decoration:none;font:inherit}
+.sm-setting-link span{color:#667085}
+.sm-settings-note{margin:6px 0 0}
+@media(max-width:760px){
+ .sm-app.branded{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 64px}
+ .sm-app.branded:not(.chat) .sm-l{display:flex}
+ .sm-app.branded:not(.chat) .sm-r{display:none}
+ .sm-app.branded.chat{grid-template-rows:minmax(0,1fr)}
+ .sm-app.branded.chat .sm-bottom{display:none}
+}
+
 `;
 function injectCss(){if(document.getElementById('sm-css'))return;const s=document.createElement('style');s.id='sm-css';s.textContent=css;document.head.appendChild(s)}
 let smViewportBound=false;
@@ -195,18 +225,37 @@ function newChat(){const d=modal('New message','<input id="sm-nq" placeholder="S
   rows.forEach(p=>PC[p.user_id]=p);$('#sm-nr').innerHTML=rows.map(p=>`<div class="sm-c" data-new="${p.user_id}">${av(p.user_id)}<div class="t"><b>${esc(p.full_name)}</b><div class="p">${esc(p.headline||[p.position,p.company].filter(Boolean).join(' at '))}</div></div></div>`).join('')||'<div class="sm-empty">No people found.</div>'};
  let t;$('#sm-nq').oninput=()=>{clearTimeout(t);t=setTimeout(run,250)};run();
  d.addEventListener('click',async e=>{const c=e.target.closest('[data-new]');if(!c)return;closeModal();try{const id=await findConv(c.dataset.new);await refreshList();await open(id)}catch(err){toast(err.message,true)}})}
+function showCalls(){
+ const rows=convs.filter(c=>c.o);
+ const html=rows.length?rows.map(c=>`<div class="sm-call-person">${av(c.o,'s')}<div class="t"><b>${esc(nm(c.o))}</b><div class="p">${esc(preview(c))}</div></div><button class="sm-call-action" data-call-person="${c.o}" data-call-kind="audio" data-call-conv="${c.id}">☎</button><button class="sm-call-action" data-call-person="${c.o}" data-call-kind="video" data-call-conv="${c.id}">▣</button></div>`).join(''):'<div class="sm-empty">No recent conversations yet. Start a chat to make a call.</div>';
+ const d=modal('Calls',html);
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-call-person]');if(!b)return;const uid=b.dataset.callPerson,id=b.dataset.callConv,video=b.dataset.callKind==='video';closeModal();M.startCall(uid,video,id)});
+}
+function showSettings(){
+ const silent=localStorage.getItem('sm-silent')==='1';
+ const html=`<div class="sm-settings">
+  <section><h3>Notifications & sounds</h3><label><span><b>Silent mode</b><small>Turn off Messenger ringtone on this device.</small></span><input id="sm-silent-switch" type="checkbox" ${silent?'checked':''}></label><button class="sm-setting-link" id="sm-enable-notifications">Enable notifications & call alerts <span>›</span></button></section>
+  <section><h3>Privacy & security</h3><p>Manage your account privacy, profile visibility and security from SUHAS NET settings.</p><a class="sm-setting-link" href="social.html#/settings">Open Privacy & Security Settings <span>›</span></a></section>
+  <section><h3>Chats</h3><button class="sm-setting-link" id="sm-restore-hidden">Show hidden chats on this device <span>›</span></button><p class="sm-settings-note">Hidden chats are restored only on this device. Your messages remain stored in your account.</p></section>
+  <section><h3>About</h3><p>SUHAS MESSENGER · Secure account-based messaging</p><a class="sm-setting-link" href="privacy-policy.html">Privacy Policy <span>›</span></a></section>
+ </div>`;
+ const d=modal('Settings',html);
+ d.querySelector('#sm-silent-switch')?.addEventListener('change',e=>{localStorage.setItem('sm-silent',e.target.checked?'1':'0');toast(e.target.checked?'Silent mode enabled':'Ringtone enabled')});
+ d.querySelector('#sm-enable-notifications')?.addEventListener('click',async()=>{try{await askNotify()}catch(e){toast(e.message||'Could not enable notifications.',true)}});
+ d.querySelector('#sm-restore-hidden')?.addEventListener('click',()=>{localStorage.removeItem('sm-hidden');closeModal();refreshList();toast('Hidden chats restored')});
+}
 // ---------------- mount ----------------
-function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.style.transform='none';root.dataset.smBaseTop=String(Math.max(0,Math.round(root.getBoundingClientRect().top)));bindChatViewport();syncChatViewport();root.classList.add('sm-app');root.classList.remove('chat');
- root.innerHTML=`<div class="sm-l"><div class="sm-h"><h2>${opts.brand?'<span style="display:flex;align-items:center;gap:10px"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 8px #10182833">Suhas Messenger</span>':'Chats'}</h2><button class="sm-ib" data-new-chat title="New message">✎</button><button class="sm-ib" data-lmenu title="More">⋯</button></div><div class="sm-s"><input class="sm-q" type="search" placeholder="Search Suhas Messenger" autocomplete="off"></div><div class="sm-f"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button></div><div class="sm-list"><div class="sm-empty">Loading…</div></div></div><div class="sm-r"><div class="sm-empty"><div style="font-size:42px">💬</div><b>Your messages</b><br>Select a chat or start a new one.</div></div>`;
- root.onclick=async e=>{const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e]');if(!t)return;const d=t.dataset;
-  if(d.conv)open(d.conv);else if('newChat' in d)newChat();else if(d.f){filter=d.f;root.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b===t));renderList()}
+function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.style.transform='none';root.dataset.smBaseTop=String(Math.max(0,Math.round(root.getBoundingClientRect().top)));bindChatViewport();syncChatViewport();root.classList.add('sm-app');root.classList.toggle('branded',!!opts.brand);root.classList.remove('chat');
+ root.innerHTML=`<div class="sm-l"><div class="sm-h"><h2>${opts.brand?'<span style="display:flex;align-items:center;gap:10px"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 8px #10182833">Suhas Messenger</span>':'Chats'}</h2><button class="sm-ib" data-nav="calls" title="Calls">☎</button><button class="sm-ib" data-new-chat title="New message">✎</button><button class="sm-ib" data-lmenu title="More">⋯</button></div><div class="sm-s"><input class="sm-q" type="search" placeholder="Search Suhas Messenger" autocomplete="off"></div><div class="sm-f"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button></div><div class="sm-list"><div class="sm-empty">Loading…</div></div></div><div class="sm-r"><div class="sm-empty"><div style="font-size:42px">💬</div><b>Your messages</b><br>Select a chat or start a new one.</div></div><nav class="sm-bottom" aria-label="Messenger navigation"><button class="active" data-nav="chats"><span>▣</span><small>Chats</small></button><button data-nav="people"><span>♙</span><small>People</small></button><button data-nav="calls"><span>☎</span><small>Calls</small></button><button data-nav="settings"><span>⚙</span><small>Settings</small></button></nav>`;
+ root.onclick=async e=>{const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e],[data-nav]');if(!t)return;const d=t.dataset;
+  if(d.conv)open(d.conv);else if(d.nav==='chats'){if(active)closeThread();root.querySelectorAll('.sm-bottom [data-nav]').forEach(b=>b.classList.toggle('active',b===t))}else if(d.nav==='people'){root.querySelectorAll('.sm-bottom [data-nav]').forEach(b=>b.classList.toggle('active',b===t));newChat()}else if(d.nav==='calls'){root.querySelectorAll('.sm-bottom [data-nav]').forEach(b=>b.classList.toggle('active',b===t));showCalls()}else if(d.nav==='settings'){root.querySelectorAll('.sm-bottom [data-nav]').forEach(b=>b.classList.toggle('active',b===t));showSettings()}else if('newChat' in d)newChat();else if(d.f){filter=d.f;root.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b===t));renderList()}
   else if('back' in d)closeThread();
   else if(d.call){const c=convs.find(x=>x.id===active);if(c)M.startCall(c.o,d.call==='video',c.id)}
   else if('emoji' in d)$('#sm-emo',root).classList.toggle('open');
   else if(d.e){const i=$('#sm-in',root);i.value+=d.e;i.focus()}
   else if('attach' in d)$('#sm-file',root).click();
   else if('tmenu' in d){const c=convs.find(x=>x.id===active);popMenu(t,[{l:'👤 View profile',fn:()=>location.href='social.html#/in/'+c.o},{l:'📞 Audio call',fn:()=>M.startCall(c.o,false,c.id)},{l:'🎥 Video call',fn:()=>M.startCall(c.o,true,c.id)},{l:'🔇 '+(muted(c.id)?'Unmute':'Mute')+' notifications',fn:()=>{toggleMute(c.id);toast(muted(c.id)?'Muted':'Unmuted')}},{l:'🙈 Hide this chat on this device',fn:()=>{hide(c.id);closeThread();refreshList()}}])}
-  else if('lmenu' in d)popMenu(t,[{l:'✎ New message',fn:newChat},{l:'🔔 Call permissions',fn:showCallPermissions},{l:'🔔 Enable notifications & ringtone',fn:askNotify},{l:'👁 Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:'⚙ Settings',href:'social.html#/settings'},{l:'🏠 Suhas Net',href:'social.html'}])};
+  else if('lmenu' in d)popMenu(t,[{l:'✎ New message',fn:newChat},{l:'🔔 Call permissions',fn:showCallPermissions},{l:'🔔 Enable notifications & ringtone',fn:askNotify},{l:'👁 Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:'⚙ Settings & privacy',fn:showSettings},{l:'☎ Audio / video calls',fn:showCalls},{l:'🏠 Suhas Net',href:'social.html'}])};
  $('.sm-q',root).oninput=renderList;
  const ld=async()=>{await loadConvs();renderList();let mic='prompt',pushReady=false;try{if(navigator.permissions&&navigator.permissions.query)mic=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}try{if('serviceWorker' in navigator&&'PushManager' in window){const reg=await navigator.serviceWorker.getRegistration('/');pushReady=!!(reg&&await reg.pushManager.getSubscription())}}catch(e){}if(!IN_APP&&(!('Notification' in window)||Notification.permission!=='granted'||mic!=='granted'||!pushReady))await showCallPermissions()};
  return ld()}
