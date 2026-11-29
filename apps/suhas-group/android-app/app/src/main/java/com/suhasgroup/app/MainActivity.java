@@ -7,6 +7,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -14,7 +16,13 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +33,8 @@ public class MainActivity extends Activity {
     private static final String TRUSTED_HOST = "suhasgroup.pages.dev";
 
     private WebView webView;
+    private SwipeRefreshLayout refreshLayout;
+    private volatile boolean pageAtTop = true;
     private PermissionRequest pendingWebPermission;
     private boolean pageLoaded;
     private static final int FILE_CHOOSER_REQUEST = 4102;
@@ -37,7 +47,25 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(0xFF071A33);
 
         webView = new WebView(this);
-        setContentView(webView);
+        refreshLayout = new SwipeRefreshLayout(this);
+        refreshLayout.setColorSchemeColors(0xFF0A66C2);
+        refreshLayout.setProgressBackgroundColorSchemeColor(0xFFFFFFFF);
+        refreshLayout.addView(webView, new FrameLayout.LayoutParams(-1, -1));
+        refreshLayout.setOnChildScrollUpCallback((parent, child) -> !pageAtTop || webView.getScrollY() > 0);
+        refreshLayout.setOnRefreshListener(() -> webView.reload());
+
+        // Keep the page below the status bar / cutout and above the navigation bar and keyboard.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF071A33);
+        root.addView(refreshLayout, new FrameLayout.LayoutParams(-1, -1));
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
+        setContentView(root);
+        ViewCompat.requestApplyInsets(root);
         configureWebView();
         UpdateCheckWorker.schedule(this);
         requestAppPermissions();
@@ -54,7 +82,19 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void atTop(boolean top) { pageAtTop = top; }
+        }, "SuhasApp");
+
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                refreshLayout.setRefreshing(false);
+                // Pull-to-refresh only when the touched area is scrolled to the top (never during calls, modals or inputs).
+                view.evaluateJavascript("(function(){if(window.__sgPtr)return;window.__sgPtr=1;document.addEventListener('touchstart',function(e){var n=e.target,top=true;try{if(n.closest&&n.closest('#sm-call,#sm-modal,.sm-modal,input,textarea,video,[contenteditable]'))top=false;while(top&&n&&n!==document.body&&n!==document.documentElement){if(n.scrollHeight>n.clientHeight+2){var o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollTop>0){top=false;break}}n=n.parentNode}if((document.scrollingElement||document.documentElement).scrollTop>0)top=false}catch(_){}try{SuhasApp.atTop(top)}catch(_){}},{passive:true,capture:true})})();", null);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
