@@ -205,7 +205,7 @@ function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.
   else if('tmenu' in d){const c=convs.find(x=>x.id===active);popMenu(t,[{l:'👤 View profile',fn:()=>location.href='social.html#/in/'+c.o},{l:'📞 Audio call',fn:()=>M.startCall(c.o,false,c.id)},{l:'🎥 Video call',fn:()=>M.startCall(c.o,true,c.id)},{l:'🔇 '+(muted(c.id)?'Unmute':'Mute')+' notifications',fn:()=>{toggleMute(c.id);toast(muted(c.id)?'Muted':'Unmuted')}},{l:'🙈 Hide this chat on this device',fn:()=>{hide(c.id);closeThread();refreshList()}}])}
   else if('lmenu' in d)popMenu(t,[{l:'✎ New message',fn:newChat},{l:'🔔 Call permissions',fn:showCallPermissions},{l:'🔔 Enable notifications & ringtone',fn:askNotify},{l:'👁 Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:'⚙ Settings',href:'social.html#/settings'},{l:'🏠 Suhas Net',href:'social.html'}])};
  $('.sm-q',root).oninput=renderList;
- const ld=async()=>{await loadConvs();renderList();let mic='prompt',pushReady=false;try{if(navigator.permissions&&navigator.permissions.query)mic=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}try{if('serviceWorker' in navigator&&'PushManager' in window){const reg=await navigator.serviceWorker.getRegistration('/');pushReady=!!(reg&&await reg.pushManager.getSubscription())}}catch(e){}if(!('Notification' in window)||Notification.permission!=='granted'||mic!=='granted'||!pushReady)await showCallPermissions()};
+ const ld=async()=>{await loadConvs();renderList();let mic='prompt',pushReady=false;try{if(navigator.permissions&&navigator.permissions.query)mic=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}try{if('serviceWorker' in navigator&&'PushManager' in window){const reg=await navigator.serviceWorker.getRegistration('/');pushReady=!!(reg&&await reg.pushManager.getSubscription())}}catch(e){}if(!IN_APP&&(!('Notification' in window)||Notification.permission!=='granted'||mic!=='granted'||!pushReady))await showCallPermissions()};
  return ld()}
 const hidSet=()=>{try{return JSON.parse(localStorage.getItem('sm-hidden')||'[]')}catch(e){return[]}};
 const hidden=id=>hidSet().includes(id);const hide=id=>{try{localStorage.setItem('sm-hidden',JSON.stringify([...new Set([...hidSet(),id])]))}catch(e){}};
@@ -261,6 +261,7 @@ async function askCamera(){
  }
 }
 async function showCallPermissions(){
+ if(IN_APP){toast('Permissions are managed by the app. Change them in Android Settings → Apps → SUHAS GROUP → Permissions.');return}
  let mic='unknown',camera='unknown',persisted='unknown';
  try{if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'microphone'});mic=p.state}}catch(e){}
  try{if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:'camera'});camera=p.state}}catch(e){}
@@ -292,7 +293,12 @@ M.popMenu=popMenu;M.modal=modal;M.closeModal=closeModal;
 M.refresh=refreshList;M.isOnline=id=>online.has(id);
 // ================= CALLS (WebRTC, signalling over Supabase Realtime broadcast) =================
 let call=null,inCh=null,outCh={},ring=null;
-async function ice(){return{iceServers:[{urls:['stun:stun.cloudflare.com:3478']}]}}
+const IN_APP=/\bwv\b|SuhasGroupApp/i.test(navigator.userAgent||'');
+async function ice(){const cfg=window.SUHAS_CONFIG||{};const base=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}];let relay=[];
+ try{const r=await Promise.race([sb.functions.invoke('suhas-turn-credentials'),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),4000))]);const sv=r&&r.data&&r.data.iceServers;if(Array.isArray(sv))relay=sv.filter(x=>x&&x.urls)}catch(e){}
+ if(!relay.length&&cfg.TURN_URL)relay=[{urls:String(cfg.TURN_URL).split(','),username:cfg.TURN_USERNAME,credential:cfg.TURN_CREDENTIAL}];
+ if(!relay.length)relay=[{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
+ return{iceServers:base.concat(relay)}}
 function chOut(uid){if(outCh[uid])return outCh[uid];const ch=sb.channel('sm-call-'+uid,{config:{broadcast:{self:false}}});outCh[uid]={ch,ready:new Promise(res=>ch.subscribe(s=>{if(s==='SUBSCRIBED')res()}))};return outCh[uid]}
 async function signal(uid,ev,payload){const o=chOut(uid);await o.ready;o.ch.send({type:'broadcast',event:ev,payload:Object.assign({from:me},payload||{})})}
 async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{self:false}}});
@@ -373,7 +379,7 @@ M.startCall=async function(other,video,conv){
   call.to=setTimeout(()=>{if(call&&call.state==='ringing-out')endCall('end',true)},45000);
  }catch(e){toast(e.message||'Could not start the call',true);cleanup()}};
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accepting)return;c.accepting=true;tone(false);
- try{c.local=await media(c.video);if(call!==c)return;await mkPc();if(call!==c)return;updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();await signal(c.peer,'accept',{callId:c.id})}
+ try{c.local=await media(c.video);if(call!==c)return;await mkPc();if(call!==c)return;updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id})}
  catch(e){if(call===c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}try{c.pc&&c.pc.close()}catch(_){}c.local=null;c.pc=null;c.state='ringing-in';c.accepting=false;drawCall();tone(true)}toast((e&&e.message)||'Could not answer. Check microphone/camera permission and try again.',true);return}
  if(call===c)c.accepting=false}
 async function onSignal(ev,p){
@@ -381,17 +387,18 @@ async function onSignal(ev,p){
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
   call.to=setTimeout(()=>{if(call&&call.state==='ringing-in')endCall('reject',true)},45000);return}
  if(!call||p.callId!==call.id||p.from!==call.peer)return;const c=call;
- if(ev==='accept'&&c.outgoing){clearTimeout(c.to);c.state='connecting';drawCall();tone(false);const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);signal(c.peer,'offer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
+ if(ev==='accept'&&c.outgoing){clearTimeout(c.to);c.state='connecting';drawCall();connGuard(c);tone(false);const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);signal(c.peer,'offer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
  else if(ev==='offer'&&!c.outgoing){await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[];const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);signal(c.peer,'answer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
  else if(ev==='answer'&&c.outgoing){await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[]}
  else if(ev==='ice'){if(c.pc&&c.pc.remoteDescription)await c.pc.addIceCandidate(p.cand).catch(()=>{});else c.q.push(p.cand)}
  else if(ev==='reject'||ev==='busy'){updateCallStatus(c.id,ev==='busy'?'busy':'rejected');toast(ev==='busy'?nm(c.peer)+' is on another call':nm(c.peer)+' declined the call',true);logCall(c,(c.video?'📹 ':'📞 ')+(ev==='busy'?'Call — user busy':'Call declined'));cleanup()}
  else if(ev==='end'){updateCallStatus(c.id,'completed');const secs=c.secs||0;if(c.outgoing)logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):(c.video?'📹 Missed video call':'📞 Missed audio call'));toast('Call ended');cleanup()}}
+function connGuard(c){clearTimeout(c.ct);c.ct=setTimeout(()=>{if(call===c&&c.state==='connecting'){toast('Call could not connect. Check internet on both phones and try again.',true);endCall('end')}},30000)}
 function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='reject'?'reject':'end',{callId:c.id});
  updateCallStatus(c.id,timeout?'expired':kind==='reject'?'rejected':c.state==='live'?'completed':'cancelled');
  if(c.outgoing){const secs=c.secs||0;logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):timeout?(c.video?'📹 Missed video call':'📞 Missed audio call'):(c.video?'📹 Cancelled video call':'📞 Cancelled audio call'))}
  cleanup()}
-function cleanup(){const c=call;tone(false);if(c){clearTimeout(c.to);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
+function cleanup(){const c=call;tone(false);if(c){clearTimeout(c.to);clearTimeout(c.ct);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
  const p=e.data;if(sb&&me&&p&&p.type==='SUHAS_CALL_INVITE'&&p.callId&&p.from)onSignal('invite',p).catch(err=>console.warn('Push invite handling failed:',err));
 });

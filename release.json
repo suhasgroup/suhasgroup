@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.29.15",
+  "version": "2026.11.29.16",
   "published_at": "2026-11-29T05:30:00.000Z",
   "notify_after_days": 0,
-  "update_message": "Suhas apps are now easier to find on Google; Android APK download added.",
+  "update_message": "Call connection improved with relay servers; app permission page removed inside the Android app.",
   "mandatory": false
 }

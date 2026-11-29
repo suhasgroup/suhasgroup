@@ -182,7 +182,7 @@ textarea{resize:vertical}
 <script src="assets/config.js"></script>
 <script src="assets/auth.js?v=20261111-independent-max"></script>
 <script src="assets/update-manager.js?v=2026.11.28.4"></script>
-<script src="assets/suhas-messenger.js?v=20261129-swipe-call-1"></script>
+<script src="assets/suhas-messenger.js?v=20261129-call-relay-1"></script>
 <script>
 (async()=>{
 'use strict';
@@ -853,6 +853,7 @@ if('IntersectionObserver' in window){
    Browser permission prompts require a user gesture; the combined button requests
    camera + microphone together, then notifications. Gallery access is per-selection. */
 function showStartupPermissionGuide(){
+  if(/\bwv\b|SuhasGroupApp/i.test(navigator.userAgent||''))return;
   let seen=false;try{seen=localStorage.getItem('sg-permission-guide-v2')==='1'}catch(_){}
   if(seen)return;
   const style=document.createElement('style');

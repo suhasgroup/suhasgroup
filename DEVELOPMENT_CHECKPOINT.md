@@ -1379,3 +1379,8 @@ Date: 2026-11-10
 - download.html: added Android APK button (latest GitHub release) with install steps; PWA install flow untouched.
 - Android branch commit authors normalised to noreply@anthropic.com (force-with-lease).
 - Google Search Console verification/submission still needs the owner's Google login.
+
+## 2026-11-29 — Call relay fallback + no permission page in Android app
+- Found: client ICE config was STUN-only (earlier TURN fetch no longer present), so calls between different mobile networks stayed on "Connecting". Edge Function suhas-turn-credentials is deployed but has no invocation logs and its Cloudflare TURN secrets (CF_TURN_KEY_ID, CF_TURN_API_TOKEN) are not confirmed.
+- ice(): tries suhas-turn-credentials (4s timeout) → SUHAS_CONFIG TURN_* → public openrelay.metered.ca fallback (best effort, third-party, not guaranteed). Added 30s connection guard that ends a stuck call with a clear message.
+- In the Android app (UA contains wv / SuhasGroupApp) the web permission setup page/modals are skipped; the app asks permissions at launch.
