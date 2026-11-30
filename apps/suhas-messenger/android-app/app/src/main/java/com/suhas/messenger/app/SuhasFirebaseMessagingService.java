@@ -197,7 +197,8 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
         String callUrl = trustedUrl(data.get("call_url"));
         PendingIntent answer = openApp(callUrl, ID_CALL + 1, true);
         Intent declineIntent = new Intent(this, CallActionReceiver.class)
-                .setAction(CallActionReceiver.ACTION_DECLINE);
+                .setAction(CallActionReceiver.ACTION_DECLINE)
+                .putExtra("call_id", data.get("call_id"));
         PendingIntent decline = PendingIntent.getBroadcast(this, ID_CALL + 2, declineIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent fullScreen = openApp(callUrl, ID_CALL + 3, true);
