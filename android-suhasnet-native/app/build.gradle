@@ -14,6 +14,20 @@ android {
   buildConfigField "String", "SUPABASE_URL", "\"https://ehvgxbifqtyajeersnvq.supabase.co\""
   buildConfigField "String", "SUPABASE_PUBLISHABLE_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVodmd4YmlmcXR5YWplZXJzbnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5ODYzMTQsImV4cCI6MjEwOTU2MjMxNH0.W_d6eHPWk0V7SNnJF5Vd9AxbG8SVqMjmHhIzmVOoaGY\""
  }
+ signingConfigs {
+  release {
+   storeFile file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "missing-release-key.jks")
+   storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
+   keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: ""
+   keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: ""
+  }
+ }
+ buildTypes {
+  release {
+   signingConfig signingConfigs.release
+   minifyEnabled false
+  }
+ }
  buildFeatures { buildConfig true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
