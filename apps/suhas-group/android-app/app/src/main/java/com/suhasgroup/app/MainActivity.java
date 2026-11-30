@@ -43,6 +43,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (getIntent() != null && getIntent().getBooleanExtra("suhas_is_call", false)) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
         getWindow().setStatusBarColor(0xFF071A33);
         getWindow().setNavigationBarColor(0xFF071A33);
 
@@ -71,6 +75,9 @@ public class MainActivity extends Activity {
         setContentView(root);
         ViewCompat.requestApplyInsets(root);
         configureWebView();
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+                .addOnSuccessListener(token -> getSharedPreferences("suhas_push", MODE_PRIVATE)
+                        .edit().putString("fcm_token", token).apply());
         UpdateCheckWorker.schedule(this);
         requestAppPermissions();
     }
@@ -89,6 +96,11 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void atTop(boolean top) { pageAtTop = top; }
+
+            @JavascriptInterface
+            public String getFcmToken() {
+                return getSharedPreferences("suhas_push", MODE_PRIVATE).getString("fcm_token", "");
+            }
         }, "SuhasApp");
 
         webView.setWebViewClient(new WebViewClient() {
@@ -163,10 +175,38 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean isTrustedAppUrl(String value) {
+        try {
+            Uri uri = Uri.parse(value);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && TRUSTED_HOST.equalsIgnoreCase(uri.getHost());
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private void loadHome() {
         if (!pageLoaded && webView != null) {
             pageLoaded = true;
-            webView.loadUrl(HOME_URL);
+            String target = getIntent() == null ? null : getIntent().getStringExtra("suhas_target_url");
+            webView.loadUrl(target != null && isTrustedAppUrl(target) ? target : HOME_URL);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra("suhas_is_call", false)) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+        String target = intent == null ? null : intent.getStringExtra("suhas_target_url");
+        if (webView != null && target != null && isTrustedAppUrl(target)) {
+            webView.loadUrl(target);
         }
     }
 

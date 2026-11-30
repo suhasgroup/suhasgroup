@@ -29,6 +29,19 @@ html,body{margin:0;height:100%;background:#fff;font-family:Inter,-apple-system,"
  if(!s){location.replace('login.html?next='+encodeURIComponent('messenger.html'+location.search+location.hash));return}
  const M=window.SuhasMessenger,me=s.user.id;
  await M.init({sb,me});
+ // Register the native Android FCM token to this signed-in account. Browser/PWA sessions skip this bridge.
+ async function registerAndroidPushToken(attempt){
+  try{
+   if(!window.SuhasApp||typeof window.SuhasApp.getFcmToken!=='function')return;
+   const token=window.SuhasApp.getFcmToken();
+   if(!token){if(attempt<8)setTimeout(()=>registerAndroidPushToken(attempt+1),1500);return}
+   const {error}=await sb.from('suhas_android_push_tokens').upsert({
+    user_id:me,fcm_token:token,platform:'android',app_id:'com.suhasgroup.app',updated_at:new Date().toISOString()
+   },{onConflict:'fcm_token'});
+   if(error)console.warn('Android push token registration failed',error.message);
+  }catch(e){console.warn('Android push token registration unavailable',e)}
+ }
+ setTimeout(()=>registerAndroidPushToken(0),500);
  await M.mount(document.getElementById('app'),{brand:true,onOpen:id=>{const h=id?'#/c/'+id:'#/';if(location.hash!==h)history.replaceState(null,'',h)}});
  // deep links: #/c/<conversationId> or ?u=<userId> (start a chat with that user)
  const m=location.hash.match(/#\/c\/([0-9a-f-]{36})/i),u=new URLSearchParams(location.search).get('u');
