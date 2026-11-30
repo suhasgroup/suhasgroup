@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.suhas.nativeapp'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'com.suhasMessenger.app'
+  minSdk 24
+  targetSdk 35
+  versionCode 1
+  versionName '1.0.0-native-preview'
+  buildConfigField "String", "APP_NAME", "\"SuhasMessenger\""
+  buildConfigField "String", "APP_KIND", "\"messenger\""
+  buildConfigField "String", "PEER_APP_ID", "\"com.suhasNet.app\""
+  buildConfigField "String", "SUPABASE_URL", "\"https://ehvgxbifqtyajeersnvq.supabase.co\""
+  buildConfigField "String", "SUPABASE_PUBLISHABLE_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVodmd4YmlmcXR5YWplZXJzbnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5ODYzMTQsImV4cCI6MjEwOTU2MjMxNH0.W_d6eHPWk0V7SNnJF5Vd9AxbG8SVqMjmHhIzmVOoaGY\""
+ }
+ buildFeatures { buildConfig true }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+ implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+}
