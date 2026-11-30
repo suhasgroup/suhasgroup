@@ -1,0 +1,48 @@
+name: SuhasNet Android APK
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [suhasnet-native-android]
+    paths:
+      - 'android-suhasnet/**'
+      - '.github/workflows/suhasnet-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suhasnet-android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build SuhasNet APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        working-directory: android-suhasnet
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuhasNet-Android-APK
+          path: android-suhasnet/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
