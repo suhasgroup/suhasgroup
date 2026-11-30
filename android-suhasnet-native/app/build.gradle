@@ -6,9 +6,9 @@ android {
   applicationId 'com.suhasNet.app'
   minSdk 24
   targetSdk 35
-  versionCode 2
-  versionName '2.0.0-native-preview'
-  buildConfigField "String", "APP_NAME", "\"SuhasNet\""
+  versionCode 3
+  versionName '2.1.0-native'
+  buildConfigField "String", "APP_NAME", "\"Suhas Net\""
   buildConfigField "String", "APP_KIND", "\"net\""
   buildConfigField "String", "PEER_APP_ID", "\"com.suhasMessenger.app\""
   buildConfigField "String", "SUPABASE_URL", "\"https://ehvgxbifqtyajeersnvq.supabase.co\""
