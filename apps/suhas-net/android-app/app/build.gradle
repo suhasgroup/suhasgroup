@@ -1,6 +1,11 @@
 plugins {
     id 'com.android.application'
-    id 'com.google.gms.google-services'
+}
+
+// Firebase configuration is supplied after this Android app is registered
+// inside the existing SUHAS Firebase project.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
 }
 
 def releaseStoreFile = System.getenv('ANDROID_KEYSTORE_PATH')
@@ -10,7 +15,7 @@ def releaseKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
 def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
 
 android {
-    namespace 'com.suhasgroup.app'
+    namespace 'com.suhas.net.app'
     compileSdk 35
 
     buildFeatures {
@@ -18,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId 'com.suhasgroup.app'
+        applicationId 'com.suhas.net.app'
         minSdk 23
         targetSdk 35
         versionCode = (System.getenv('APP_VERSION_CODE') ?: '1').toInteger()
