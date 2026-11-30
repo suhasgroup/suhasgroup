@@ -3,12 +3,14 @@ package com.suhas.messenger.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -93,6 +95,7 @@ public class MainActivity extends Activity {
         }
         UpdateCheckWorker.schedule(this);
         requestAppPermissions();
+        maybePromptFullScreenIntentAccess();
     }
 
     private void configureWebView() {
@@ -371,6 +374,33 @@ public class MainActivity extends Activity {
         if (requestCode != FILE_CHOOSER_REQUEST || filePathCallback == null) return;
         filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
         filePathCallback = null;
+    }
+
+    private void maybePromptFullScreenIntentAccess() {
+        if (Build.VERSION.SDK_INT < 34) return;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager == null || manager.canUseFullScreenIntent()) return;
+        android.content.SharedPreferences prefs = getSharedPreferences("suhas_call_settings", MODE_PRIVATE);
+        if (prefs.getBoolean("full_screen_prompted", false)) return;
+        prefs.edit().putBoolean("full_screen_prompted", true).apply();
+        new AlertDialog.Builder(this)
+                .setTitle("Allow lock-screen call alerts")
+                .setMessage("Allow full-screen notifications so incoming SUHAS calls can appear while your phone is locked. Android requires your approval.")
+                .setPositiveButton("Open Settings", (dialog, which) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (Exception ignored) { }
+                })
+                .setNegativeButton("Not now", null)
+                .show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.post(() ->
+                webView.evaluateJavascript("window.dispatchEvent(new Event('suhas-fcm-token-ready'))", null));
     }
 
     @Override
