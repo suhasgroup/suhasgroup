@@ -1,4 +1,4 @@
-package com.suhasgroup.app;
+package com.suhas.net.app;
 
 import android.Manifest;
 import android.app.Activity;
@@ -29,7 +29,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final int APP_PERMISSIONS_REQUEST = 4101;
-    private static final String HOME_URL = "https://suhasgroup.pages.dev/";
+    private static final String HOME_URL = "https://suhasgroup.pages.dev/social.html";
     private static final String TRUSTED_HOST = "suhasgroup.pages.dev";
 
     private WebView webView;
@@ -75,9 +75,16 @@ public class MainActivity extends Activity {
         setContentView(root);
         ViewCompat.requestApplyInsets(root);
         configureWebView();
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
-                .addOnSuccessListener(token -> getSharedPreferences("suhas_push", MODE_PRIVATE)
-                        .edit().putString("fcm_token", token).apply());
+        if (!com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+                    .addOnSuccessListener(token -> {
+                        getSharedPreferences("suhas_push", MODE_PRIVATE)
+                                .edit().putString("fcm_token", token).apply();
+                        if (webView != null) webView.post(() ->
+                                webView.evaluateJavascript(
+                                        "window.dispatchEvent(new Event('suhas-fcm-token-ready'))", null));
+                    });
+        }
         UpdateCheckWorker.schedule(this);
         requestAppPermissions();
     }
@@ -86,7 +93,7 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " SuhasGroupApp/1.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " SuhasNetApp/1.0");
         settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
@@ -100,6 +107,11 @@ public class MainActivity extends Activity {
             @JavascriptInterface
             public String getFcmToken() {
                 return getSharedPreferences("suhas_push", MODE_PRIVATE).getString("fcm_token", "");
+            }
+
+            @JavascriptInterface
+            public String getAppId() {
+                return BuildConfig.APPLICATION_ID;
             }
         }, "SuhasApp");
 
