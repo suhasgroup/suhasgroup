@@ -34,7 +34,7 @@ The website already references the published owner portrait and logo above. The 
 
 ## SUHAS product navigation
 - SUHAS GROUP (main app): https://suhasgroup.pages.dev/app.html
-- SUHAS NET (social app): https://suhasgroup.pages.dev/social.html
+- SUHAS NET (social app): https://suhasgroup.pages.dev/social.html\n- SUHAS E-COM (independent E-Commerce service): https://suhasmax.pages.dev/apps/Suhas%20E-Commerce/index.html\n- SUHAS AI (independent AI service): https://suhasgroup.pages.dev/ai.html
 - Professional CV Studio: https://suhasgroup.pages.dev/resume-builder.html
 - Main Menu: https://suhasgroup.pages.dev/main-menu.html
 - SUHAS AI: https://suhasgroup.pages.dev/ai.html
