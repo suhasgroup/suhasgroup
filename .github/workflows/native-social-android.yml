@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: native-social-android
@@ -77,17 +77,3 @@ jobs:
           path: dist/${{ matrix.apk_name }}
           retention-days: 30
           if-no-files-found: error
-      - name: Publish latest app release
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ matrix.release_tag }}
-          target_commitish: main
-          name: ${{ matrix.app }} latest
-          body: |
-            Automated SUHAS app update.
-            versionCode: ${{ steps.app_version.outputs.version_code }}
-            versionName: ${{ steps.app_version.outputs.version_name }}
-          files: dist/${{ matrix.apk_name }}
-          overwrite_files: true
-          fail_on_unmatched_files: true
