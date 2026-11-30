@@ -87,6 +87,7 @@ document.addEventListener('DOMContentLoaded',function(){if(!suhasMaxAuthContext(
 <script>
 var maxLoginMode=typeof suhasMaxAuthContext==='function'&&suhasMaxAuthContext();
 function maxDestination(){var next=window.safeNext(new URLSearchParams(location.search).get('next'));return next==='main-menu.html'?'/home.html':next;}
+async function openMainExperience(userId){var p=await sb.from('suhas_member_profiles').select('profile_complete').eq('user_id',userId).maybeSingle();if(p.error)throw p.error;location.replace(p.data&&p.data.profile_complete===true?'home.html':'main-menu.html');}
 var forgotLink=document.querySelector('a[href="reset.html"]');
 function emailFingerprint(value){var h=2166136261;for(var i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 function attemptKey(email){return 'suhasLoginFailures:v1:'+emailFingerprint(email);}
@@ -115,7 +116,7 @@ if(forgotLink)forgotLink.style.display='none';
  var change=document.createElement('button');
  change.type='button';change.className='btn';change.textContent='Switch account';
  change.style.cssText='border:1px solid #cbd5e1;background:#fff;color:#173b70';
- proceed.addEventListener('click',function(){proceed.disabled=true;proceed.textContent='Opening...';location.replace('main-menu.html');});
+ proceed.addEventListener('click',async function(){proceed.disabled=true;proceed.textContent='Opening...';try{await openMainExperience(session.user.id);}catch(e){showMsg('msg','Could not open your SUHAS account. Please try again.',false);proceed.disabled=false;proceed.textContent='Continue account';}});
  change.addEventListener('click',async function(){
   change.disabled=true;change.textContent='Switching...';
   var out=await sb.auth.signOut();
@@ -146,7 +147,7 @@ document.getElementById('login-form').addEventListener('submit',async function(e
   }
   try{localStorage.removeItem(attemptKey(email));}catch(e){}
   if(maxLoginMode){const p=await sb.from('suhas_public_profiles').select('profile_complete').eq('user_id',r.data.user.id).maybeSingle();if(p.error)throw p.error;if(!p.data||p.data.profile_complete!==true){window.location.replace('max-profile.html?setup=1');return;}window.location.replace(maxDestination());}
-  else window.location.replace('main-menu.html');
+  else await openMainExperience(r.data.user.id);
  }catch(err){showMsg('msg','Unable to complete login. Please check your connection and try again.',false);btn.disabled=false;btn.textContent='Login';}
 });
 </script>
