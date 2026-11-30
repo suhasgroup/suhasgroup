@@ -43,10 +43,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (getIntent() != null && getIntent().getBooleanExtra("suhas_is_call", false)) {
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        }
         getWindow().setStatusBarColor(0xFF071A33);
         getWindow().setNavigationBarColor(0xFF071A33);
 
@@ -128,7 +124,8 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
-                runOnUiThread(() -> handleWebPermission(request));
+                // Calling is restricted to the dedicated SUHAS NET and SUHAS Messenger apps.
+                request.deny();
             }
 
             @Override
@@ -154,10 +151,6 @@ public class MainActivity extends Activity {
     private void requestAppPermissions() {
         List<String> wanted = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
-                wanted.add(Manifest.permission.CAMERA);
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-                wanted.add(Manifest.permission.RECORD_AUDIO);
         }
         if (Build.VERSION.SDK_INT >= 33) {
             String[] extra = {Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_MEDIA_IMAGES,
@@ -197,13 +190,6 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.getBooleanExtra("suhas_is_call", false)) {
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        } else {
-            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        }
         String target = intent == null ? null : intent.getStringExtra("suhas_target_url");
         if (webView != null && target != null && isTrustedAppUrl(target)) {
             webView.loadUrl(target);
