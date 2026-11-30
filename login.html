@@ -87,6 +87,13 @@ document.addEventListener('DOMContentLoaded',function(){if(!suhasMaxAuthContext(
 <script>
 var maxLoginMode=typeof suhasMaxAuthContext==='function'&&suhasMaxAuthContext();
 function maxDestination(){var next=window.safeNext(new URLSearchParams(location.search).get('next'));return next==='main-menu.html'?'/home.html':next;}
+var forgotLink=document.querySelector('a[href="reset.html"]');
+function emailFingerprint(value){var h=2166136261;for(var i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
+function attemptState(email){try{var saved=JSON.parse(sessionStorage.getItem('suhasLoginAttempts')||'null');return saved&&saved.emailHash===emailFingerprint(email)?Number(saved.count)||0:0;}catch(e){return 0;}}
+function saveAttempt(email,count){try{sessionStorage.setItem('suhasLoginAttempts',JSON.stringify({emailHash:emailFingerprint(email),count:count}));}catch(e){}}
+function updateForgot(){if(!forgotLink)return;var email=document.getElementById('email').value.trim().toLowerCase();var count=email?attemptState(email):0;forgotLink.style.display=count>=3?'inline':'none';if(maxLoginMode){var p=new URLSearchParams(location.search);forgotLink.href='reset.html?max=1&next='+encodeURIComponent(p.get('next')||'/home.html');}}
+document.getElementById('email').addEventListener('input',updateForgot);
+if(forgotLink)forgotLink.style.display='none';
 (async function(){
  var sessionResult=await sb.auth.getSession();
  var session=sessionResult.data&&sessionResult.data.session;
@@ -107,32 +114,39 @@ function maxDestination(){var next=window.safeNext(new URLSearchParams(location.
  var change=document.createElement('button');
  change.type='button';change.className='btn';change.textContent='Switch account';
  change.style.cssText='border:1px solid #cbd5e1;background:#fff;color:#173b70';
- proceed.addEventListener('click',async function(){
-  proceed.disabled=true;proceed.textContent='Opening...';
-  var p=await sb.from('suhas_member_profiles').select('profile_complete').eq('user_id',session.user.id).maybeSingle();
-  location.replace('main-menu.html');
- });
+ proceed.addEventListener('click',function(){proceed.disabled=true;proceed.textContent='Opening...';location.replace('main-menu.html');});
  change.addEventListener('click',async function(){
   change.disabled=true;change.textContent='Switching...';
   var out=await sb.auth.signOut();
   if(out.error){showMsg('msg','Could not switch account: '+out.error.message,false);change.disabled=false;change.textContent='Switch account';return;}
-  box.remove();
-  document.getElementById('email').focus();
-  showMsg('msg','Signed out from the previous account. Enter another email and password.',true);
+  box.remove();document.getElementById('email').focus();showMsg('msg','Signed out from the previous account. Enter another email and password.',true);
  });
  actions.append(proceed,change);box.append(email,note,actions);
  var form=document.querySelector('.auth-form .form-card');
  if(form)form.insertBefore(box,form.querySelector('#msg'));
 })();
-document.getElementById('tg').addEventListener('click', function(){ var p=document.getElementById('password'); var h=p.type==='password'; p.type=h?'text':'password'; this.textContent=h?'Hide':'Show'; });
-document.getElementById('login-form').addEventListener('submit', async function(e){
-  e.preventDefault();
-  var btn=document.getElementById('sub'); btn.disabled=true; btn.textContent='Logging in...';
-  try{
-    var r = await sb.auth.signInWithPassword({ email: document.getElementById('email').value.trim().toLowerCase(), password: document.getElementById('password').value });
-    if(r.error){ showMsg('msg', r.error.message, false); btn.disabled=false; btn.textContent='Login'; return; }
-    if(maxLoginMode){const p=await sb.from('suhas_public_profiles').select('profile_complete').eq('user_id',r.data.user.id).maybeSingle();if(p.error)throw p.error;if(!p.data||p.data.profile_complete!==true){window.location.replace('max-profile.html?setup=1');return;}window.location.replace(maxDestination());}else window.location.replace('main-menu.html');
-  }catch(err){ showMsg('msg','Error: '+err.message,false); btn.disabled=false; btn.textContent='Login'; }
+document.getElementById('tg').addEventListener('click',function(){var p=document.getElementById('password');var h=p.type==='password';p.type=h?'text':'password';this.textContent=h?'Hide':'Show';});
+(function(){
+ var p=new URLSearchParams(location.search);
+ var registeredEmail=p.get('email');
+ if(registeredEmail){document.getElementById('email').value=registeredEmail;updateForgot();}
+ if(p.get('registered')==='1')showMsg('msg','Account created. Please log in with your email and password. If email confirmation is enabled, verify your email first.',true);
+})();
+document.getElementById('login-form').addEventListener('submit',async function(e){
+ e.preventDefault();
+ var btn=document.getElementById('sub');btn.disabled=true;btn.textContent='Logging in...';
+ var email=document.getElementById('email').value.trim().toLowerCase();
+ try{
+  var r=await sb.auth.signInWithPassword({email:email,password:document.getElementById('password').value});
+  if(r.error){
+   var attempts=attemptState(email)+1;saveAttempt(email,attempts);updateForgot();
+   showMsg('msg',attempts>=3?'Email or password is incorrect. You can now use “Forgot password?” to reset your password.':'Email or password is incorrect. Please try again.',false);
+   btn.disabled=false;btn.textContent='Login';return;
+  }
+  try{sessionStorage.removeItem('suhasLoginAttempts');}catch(e){}
+  if(maxLoginMode){const p=await sb.from('suhas_public_profiles').select('profile_complete').eq('user_id',r.data.user.id).maybeSingle();if(p.error)throw p.error;if(!p.data||p.data.profile_complete!==true){window.location.replace('max-profile.html?setup=1');return;}window.location.replace(maxDestination());}
+  else window.location.replace('main-menu.html');
+ }catch(err){showMsg('msg','Unable to complete login. Please check your connection and try again.',false);btn.disabled=false;btn.textContent='Login';}
 });
 </script>
 </body></html>
