@@ -105,6 +105,11 @@ public class MainActivity extends Activity {
             public String getFcmToken() {
                 return getSharedPreferences("suhas_push", MODE_PRIVATE).getString("fcm_token", "");
             }
+
+            @JavascriptInterface
+            public String getAppId() {
+                return BuildConfig.APPLICATION_ID;
+            }
         }, "SuhasApp");
 
         webView.setWebViewClient(new WebViewClient() {
