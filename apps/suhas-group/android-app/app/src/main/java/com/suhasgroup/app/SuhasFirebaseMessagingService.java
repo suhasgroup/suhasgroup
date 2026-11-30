@@ -79,9 +79,10 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
         return HOME;
     }
 
-    private PendingIntent openApp(String url, int requestCode) {
+    private PendingIntent openApp(String url, int requestCode, boolean isCall) {
         Intent intent = new Intent(this, MainActivity.class);
         intent.putExtra("suhas_target_url", trustedUrl(url));
+        intent.putExtra("suhas_is_call", isCall);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(this, requestCode, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -98,7 +99,7 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
         if (body == null || body.trim().isEmpty()) body = "You have a new message";
         String url = trustedUrl(data.get("chat_url"));
         String shortcutId = "suhas-chat-" + conversationId.replaceAll("[^A-Za-z0-9_-]", "_");
-        PendingIntent bubbleIntent = openApp(url, conversationId.hashCode());
+        PendingIntent bubbleIntent = openApp(url, conversationId.hashCode(), false);
 
         if (Build.VERSION.SDK_INT >= 30) {
             ShortcutInfoCompat shortcut = new ShortcutInfoCompat.Builder(this, shortcutId)
@@ -139,12 +140,12 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
         String caller = data.get("caller_name");
         if (caller == null || caller.trim().isEmpty()) caller = "SUHAS GROUP call";
         String callUrl = trustedUrl(data.get("call_url"));
-        PendingIntent answer = openApp(callUrl, ID_CALL + 1);
+        PendingIntent answer = openApp(callUrl, ID_CALL + 1, true);
         Intent declineIntent = new Intent(this, CallActionReceiver.class)
                 .setAction(CallActionReceiver.ACTION_DECLINE);
         PendingIntent decline = PendingIntent.getBroadcast(this, ID_CALL + 2, declineIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent fullScreen = openApp(callUrl, ID_CALL + 3);
+        PendingIntent fullScreen = openApp(callUrl, ID_CALL + 3, true);
         Person person = new Person.Builder().setName(caller).setImportant(true).build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_CALLS)
                 .setSmallIcon(R.drawable.ic_launcher_logo)
