@@ -105,6 +105,44 @@ const css=`
  .sm-app.branded.chat .sm-bottom{display:none}
 }
 
+/* SuhasNet inbox visual refresh: LinkedIn-inspired styling, isolated from standalone Messenger. */
+.sm-app:not(.branded){grid-template-columns:360px minmax(0,1fr);background:#f3f6f8;color:#191919;font-family:Arial,Inter,-apple-system,"Segoe UI",sans-serif}
+.sm-app:not(.branded) .sm-l{background:#fff;border:1px solid #d8dde3;border-radius:12px;box-shadow:0 1px 2px #0000000d}
+.sm-app:not(.branded) .sm-h{min-height:68px;padding:14px 16px 10px;border-bottom:1px solid #e8eaed;gap:9px}
+.sm-app:not(.branded) .sm-h h2{font-size:21px;font-weight:750;letter-spacing:-.45px;color:#191919}
+.sm-app:not(.branded) .sm-ib{width:38px;height:38px;border:1px solid #d5dbe2;background:#fff;color:#0a66c2;box-shadow:0 1px 2px #0000000c;transition:background .15s,transform .15s,box-shadow .15s}
+.sm-app:not(.branded) .sm-ib:hover{background:#eef6fc;box-shadow:0 2px 5px #00000012}
+.sm-app:not(.branded) .sm-ib:active{transform:scale(.95)}
+.sm-app:not(.branded) .sm-s{margin:12px 14px 10px}
+.sm-app:not(.branded) .sm-s input{height:40px;padding:0 15px;border:1px solid #d5dbe2;border-radius:6px;background:#f3f6f8;color:#191919}
+.sm-app:not(.branded) .sm-s input:focus{outline:2px solid #70b5f9;outline-offset:1px;background:#fff}
+.sm-app:not(.branded) .sm-f{gap:18px;padding:0 16px 8px;border-bottom:1px solid #e8eaed}
+.sm-app:not(.branded) .sm-f button{position:relative;padding:8px 2px;border:0;border-radius:0;background:transparent;color:#56616c;font-size:13px;font-weight:650}
+.sm-app:not(.branded) .sm-f button.on{background:transparent;color:#0a66c2}
+.sm-app:not(.branded) .sm-f button.on:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:3px;border-radius:3px;background:#0a66c2}
+.sm-app:not(.branded) .sm-list{background:#fff}
+.sm-app:not(.branded) .sm-c{min-height:82px;padding:12px 14px;gap:12px;border-bottom:1px solid #e8eaed;background:#fff;transition:background .15s}
+.sm-app:not(.branded) .sm-c:hover{background:#f3f8fc}
+.sm-app:not(.branded) .sm-c.on{background:#edf5fc;box-shadow:inset 3px 0 #0a66c2}
+.sm-app:not(.branded) .sm-c .sm-av{width:54px;height:54px;border:1px solid #d8dde3}
+.sm-app:not(.branded) .sm-c .sm-on{width:13px;height:13px;right:0;bottom:0;border:2px solid #fff;background:#16a765}
+.sm-app:not(.branded) .sm-c b{font-size:14px;font-weight:650;color:#191919}
+.sm-app:not(.branded) .sm-c .p{margin-top:3px;color:#56616c;font-size:12px;font-weight:400}
+.sm-app:not(.branded) .sm-c.un b,.sm-app:not(.branded) .sm-c.un .p{font-weight:750;color:#191919}
+.sm-app:not(.branded) .sm-r{overflow:hidden;border:1px solid #d8dde3;border-radius:12px;background:#fff;box-shadow:0 1px 2px #0000000d}
+.sm-app:not(.branded) .sm-th{min-height:68px;padding:10px 16px;border-bottom:1px solid #e8eaed;background:#fff}
+.sm-app:not(.branded) .sm-th .sm-av{width:42px;height:42px;border:1px solid #d8dde3}
+.sm-app:not(.branded) .sm-th b{font-size:14px;color:#191919}
+.sm-app:not(.branded) .sm-th .st{font-size:12px;color:#687782}
+.sm-app:not(.branded) .sm-msgs{padding:18px;background:#f3f6f8}
+.sm-app:not(.branded) .sm-b{padding:10px 13px;border:1px solid #e0e5ea;border-radius:14px 14px 14px 4px;background:#fff;color:#191919;box-shadow:0 1px 1px #00000008}
+.sm-app:not(.branded) .sm-b.me{border-color:#0a66c2;background:#0a66c2;color:#fff;border-radius:14px 14px 4px 14px}
+.sm-app:not(.branded) .sm-form{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e0e5ea;background:#fff}
+.sm-app:not(.branded) .sm-form input[type=text]{height:42px;border:1px solid #d5dbe2;border-radius:22px;background:#f3f6f8}
+.sm-app:not(.branded) .sm-form .sm-ib{border:0;background:#eef6fc;box-shadow:none}
+.sm-app:not(.branded) .sm-form #sm-send{background:#0a66c2;color:#fff}
+@media(max-width:760px){.sm-app:not(.branded){grid-template-columns:minmax(0,1fr);background:#fff}.sm-app:not(.branded) .sm-l,.sm-app:not(.branded) .sm-r{border:0;border-radius:0;box-shadow:none}.sm-app:not(.branded) .sm-c{min-height:84px;padding:12px 14px}.sm-app:not(.branded) .sm-c .sm-av{width:56px;height:56px}}
+
 `;
 function injectCss(){if(document.getElementById('sm-css'))return;const s=document.createElement('style');s.id='sm-css';s.textContent=css;document.head.appendChild(s)}
 let smViewportBound=false;
@@ -246,7 +284,7 @@ function showSettings(){
 }
 // ---------------- mount ----------------
 function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.style.transform='none';root.dataset.smBaseTop=String(Math.max(0,Math.round(root.getBoundingClientRect().top)));bindChatViewport();syncChatViewport();root.classList.add('sm-app');root.classList.toggle('branded',!!opts.brand);root.classList.remove('chat');
- root.innerHTML=`<div class="sm-l"><div class="sm-h"><h2>${opts.brand?'<span style="display:flex;align-items:center;gap:10px"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 8px #10182833">Suhas Messenger</span>':'Chats'}</h2><button class="sm-ib" data-nav="calls" title="Calls">☎</button><button class="sm-ib" data-new-chat title="New message">✎</button><button class="sm-ib" data-lmenu title="More">⋯</button></div><div class="sm-s"><input class="sm-q" type="search" placeholder="Search Suhas Messenger" autocomplete="off"></div><div class="sm-f"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button></div><div class="sm-list"><div class="sm-empty">Loading…</div></div></div><div class="sm-r"><div class="sm-empty"><div style="font-size:42px">💬</div><b>Your messages</b><br>Select a chat or start a new one.</div></div><nav class="sm-bottom" aria-label="Messenger navigation"><button class="active" data-nav="chats"><span>▣</span><small>Chats</small></button><button data-nav="people"><span>♙</span><small>People</small></button><button data-nav="calls"><span>☎</span><small>Calls</small></button><button data-nav="settings"><span>⚙</span><small>Settings</small></button></nav>`;
+ root.innerHTML=`<div class="sm-l"><div class="sm-h"><h2>${opts.brand?'<span style="display:flex;align-items:center;gap:10px"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 8px #10182833">Suhas Messenger</span>':'Messaging'}</h2><button class="sm-ib" data-nav="calls" title="Calls">☎</button><button class="sm-ib" data-new-chat title="New message">✎</button><button class="sm-ib" data-lmenu title="More">⋯</button></div><div class="sm-s"><input class="sm-q" type="search" placeholder="Search conversations and people" autocomplete="off"></div><div class="sm-f"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button></div><div class="sm-list"><div class="sm-empty">Loading…</div></div></div><div class="sm-r"><div class="sm-empty"><div style="font-size:42px">💬</div><b>Your messages</b><br>Select a chat or start a new one.</div></div><nav class="sm-bottom" aria-label="Messenger navigation"><button class="active" data-nav="chats"><span>▣</span><small>Chats</small></button><button data-nav="people"><span>♙</span><small>People</small></button><button data-nav="calls"><span>☎</span><small>Calls</small></button><button data-nav="settings"><span>⚙</span><small>Settings</small></button></nav>`;
  root.onclick=async e=>{const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e],[data-nav]');if(!t)return;const d=t.dataset;
   if(d.conv)open(d.conv);else if(d.nav==='chats'){if(active)closeThread();root.querySelectorAll('.sm-bottom [data-nav]').forEach(b=>b.classList.toggle('active',b===t))}else if(d.nav==='people'){root.querySelectorAll('.sm-bottom [data-nav]').forEach(b=>b.classList.toggle('active',b===t));newChat()}else if(d.nav==='calls'){root.querySelectorAll('.sm-bottom [data-nav]').forEach(b=>b.classList.toggle('active',b===t));showCalls()}else if(d.nav==='settings'){root.querySelectorAll('.sm-bottom [data-nav]').forEach(b=>b.classList.toggle('active',b===t));showSettings()}else if('newChat' in d)newChat();else if(d.f){filter=d.f;root.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b===t));renderList()}
   else if('back' in d)closeThread();
