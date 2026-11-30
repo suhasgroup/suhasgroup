@@ -79,8 +79,13 @@ public class MainActivity extends Activity {
         // in the existing SUHAS Firebase project.
         if (!com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {
             com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
-                    .addOnSuccessListener(token -> getSharedPreferences("suhas_push", MODE_PRIVATE)
-                            .edit().putString("fcm_token", token).apply());
+                    .addOnSuccessListener(token -> {
+                        getSharedPreferences("suhas_push", MODE_PRIVATE)
+                                .edit().putString("fcm_token", token).apply();
+                        if (webView != null) webView.post(() ->
+                                webView.evaluateJavascript(
+                                        "window.dispatchEvent(new Event('suhas-fcm-token-ready'))", null));
+                    });
         }
         UpdateCheckWorker.schedule(this);
         requestAppPermissions();
