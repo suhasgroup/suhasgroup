@@ -13,8 +13,8 @@ public class CallActionReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent != null && ACTION_DECLINE.equals(intent.getAction())) {
-            // Dismiss the local incoming-call alert. Server-side call rejection
-            // must be wired to the authenticated call-signalling endpoint.
+            // Dismiss the local alert and pass the decline to the authenticated
+            // Messenger session so it can update the existing call invitation.
             SuhasFirebaseMessagingService.stopCallRingtone();
             NotificationManagerCompat.from(context).cancel(82001);
             String callId = intent.getStringExtra("call_id");
