@@ -171,6 +171,7 @@ Deno.serve(async (req: Request) => {
       const callerName = profile?.full_name || "SUHAS member";
       const nativeCall = await sendFcmToUser(db, invite.recipient_id, {
         type: "incoming_call",
+        call_id: invite.call_id,
         caller_name: callerName,
         call_type: invite.is_video ? "video" : "audio",
         conversation_id: invite.conversation_id || "",
