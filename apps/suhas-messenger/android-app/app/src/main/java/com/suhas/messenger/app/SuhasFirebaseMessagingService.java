@@ -3,6 +3,8 @@ package com.suhas.messenger.app;
 import android.app.NotificationChannel;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.app.NotificationManager;
@@ -32,6 +34,7 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
     private static final String HOME = "https://suhasgroup.pages.dev/messenger.html";
     private static final int ID_CALL = 82001;
     private static MediaPlayer activeCallPlayer;
+    private static Ringtone activeSystemRingtone;
     private static final Handler RING_HANDLER = new Handler(Looper.getMainLooper());
     private static Runnable stopRingtoneTask;
 
@@ -43,10 +46,32 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
             try { activeCallPlayer.release(); } catch (Exception ignored) { }
             activeCallPlayer = null;
         }
+        if (activeSystemRingtone != null) {
+            try { activeSystemRingtone.stop(); } catch (Exception ignored) { }
+            activeSystemRingtone = null;
+        }
     }
 
-    private static synchronized void startCallRingtone(Context context, int ringtoneId) {
+    private static synchronized void startCallRingtone(Context context, int ringtoneId, String callerId) {
         stopCallRingtone();
+        String deviceUri = RingtoneCatalog.getDeviceRingtoneUriForCaller(context, callerId);
+        if (deviceUri != null) {
+            try {
+                Ringtone ringtone = RingtoneManager.getRingtone(context, Uri.parse(deviceUri));
+                if (ringtone != null) {
+                    ringtone.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build());
+                    if (Build.VERSION.SDK_INT >= 28) ringtone.setLooping(true);
+                    ringtone.play();
+                    activeSystemRingtone = ringtone;
+                    stopRingtoneTask = SuhasFirebaseMessagingService::stopCallRingtone;
+                    RING_HANDLER.postDelayed(stopRingtoneTask, 45000L);
+                    return;
+                }
+            } catch (Exception ignored) { }
+        }
         try {
             File audio = RingtoneCatalog.audioFile(context, ringtoneId);
             MediaPlayer player = new MediaPlayer();
@@ -192,7 +217,7 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
         if (caller == null || caller.trim().isEmpty()) caller = "SUHAS Messenger call";
         String callerId = data.get("caller_id");
         int ringtoneId = RingtoneCatalog.getForCaller(this, callerId);
-        if (RingtoneCatalog.isRingtoneEnabled(this)) startCallRingtone(this, ringtoneId);
+        if (RingtoneCatalog.isRingtoneEnabled(this)) startCallRingtone(this, ringtoneId, callerId);
         String callChannel = ensureCallChannel(callerId, caller, ringtoneId);
         String callUrl = trustedUrl(data.get("call_url"));
         PendingIntent answer = openApp(callUrl, ID_CALL + 1, true);
