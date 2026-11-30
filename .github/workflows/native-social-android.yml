@@ -8,7 +8,7 @@ on:
       - 'android-suhasmessenger/**'
       - '.github/workflows/native-social-android.yml'
   push:
-    branches: [native-suhasnet-messenger-foundation-20261130]
+    branches: [main, native-suhasnet-messenger-foundation-20261130]
     paths:
       - 'android-suhasnet-native/**'
       - 'android-suhasmessenger/**'
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: native-social-android
@@ -34,9 +34,13 @@ jobs:
           - app: SuhasNet
             project: android-suhasnet-native
             artifact: SuhasNet-Native-APK
+            release_tag: suhasnet-latest
+            apk_name: SuhasNet.apk
           - app: SuhasMessenger
             project: android-suhasmessenger
             artifact: SuhasMessenger-Native-APK
+            release_tag: suhasmessenger-latest
+            apk_name: SuhasMessenger.apk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,10 +60,34 @@ jobs:
       - name: Build debug APK
         working-directory: ${{ matrix.project }}
         run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Upload APK
+      - name: Prepare APK and version
+        id: app_version
+        shell: bash
+        run: |
+          VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' "${{ matrix.project }}/app/build.gradle" | head -1 | grep -oE '[0-9]+')
+          VERSION_NAME=$(grep -E "versionName[[:space:]]+'" "${{ matrix.project }}/app/build.gradle" | head -1 | sed -E "s/.*versionName[[:space:]]+'([^']+)'.*/\\1/")
+          mkdir -p dist
+          cp "${{ matrix.project }}/app/build/outputs/apk/debug/app-debug.apk" "dist/${{ matrix.apk_name }}"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: ${{ matrix.project }}/app/build/outputs/apk/debug/app-debug.apk
+          path: dist/${{ matrix.apk_name }}
           retention-days: 30
           if-no-files-found: error
+      - name: Publish latest app release
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ matrix.release_tag }}
+          target_commitish: main
+          name: ${{ matrix.app }} latest
+          body: |
+            Automated SUHAS app update.
+            versionCode: ${{ steps.app_version.outputs.version_code }}
+            versionName: ${{ steps.app_version.outputs.version_name }}
+          files: dist/${{ matrix.apk_name }}
+          overwrite_files: true
+          fail_on_unmatched_files: true

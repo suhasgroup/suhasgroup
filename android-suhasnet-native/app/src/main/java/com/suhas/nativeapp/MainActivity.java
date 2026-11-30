@@ -28,6 +28,10 @@ public class MainActivity extends Activity {
 
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
+    UpdateNotifier.start(this, "suhasnet-latest", "Suhas Net");
+    if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+      ActivityCompat.requestPermissions(this, new String[]{"android.permission.POST_NOTIFICATIONS"}, 4104);
+    }
     getWindow().setStatusBarColor(0xff082b66);
     getWindow().setNavigationBarColor(0xff082b66);
     getWindow().getDecorView().setSystemUiVisibility(0);
