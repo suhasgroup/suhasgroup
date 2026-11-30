@@ -89,8 +89,9 @@ var maxLoginMode=typeof suhasMaxAuthContext==='function'&&suhasMaxAuthContext();
 function maxDestination(){var next=window.safeNext(new URLSearchParams(location.search).get('next'));return next==='main-menu.html'?'/home.html':next;}
 var forgotLink=document.querySelector('a[href="reset.html"]');
 function emailFingerprint(value){var h=2166136261;for(var i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
-function attemptState(email){try{var saved=JSON.parse(sessionStorage.getItem('suhasLoginAttempts')||'null');return saved&&saved.emailHash===emailFingerprint(email)?Number(saved.count)||0:0;}catch(e){return 0;}}
-function saveAttempt(email,count){try{sessionStorage.setItem('suhasLoginAttempts',JSON.stringify({emailHash:emailFingerprint(email),count:count}));}catch(e){}}
+function attemptKey(email){return 'suhasLoginFailures:v1:'+emailFingerprint(email);}
+function attemptState(email){try{return Number(localStorage.getItem(attemptKey(email)))||0;}catch(e){return 0;}}
+function saveAttempt(email,count){try{localStorage.setItem(attemptKey(email),String(count));}catch(e){}}
 function updateForgot(){if(!forgotLink)return;var email=document.getElementById('email').value.trim().toLowerCase();var count=email?attemptState(email):0;forgotLink.style.display=count>=3?'inline':'none';if(maxLoginMode){var p=new URLSearchParams(location.search);forgotLink.href='reset.html?max=1&next='+encodeURIComponent(p.get('next')||'/home.html');}}
 document.getElementById('email').addEventListener('input',updateForgot);
 if(forgotLink)forgotLink.style.display='none';
@@ -143,7 +144,7 @@ document.getElementById('login-form').addEventListener('submit',async function(e
    showMsg('msg',attempts>=3?'Email or password is incorrect. You can now use “Forgot password?” to reset your password.':'Email or password is incorrect. Please try again.',false);
    btn.disabled=false;btn.textContent='Login';return;
   }
-  try{sessionStorage.removeItem('suhasLoginAttempts');}catch(e){}
+  try{localStorage.removeItem(attemptKey(email));}catch(e){}
   if(maxLoginMode){const p=await sb.from('suhas_public_profiles').select('profile_complete').eq('user_id',r.data.user.id).maybeSingle();if(p.error)throw p.error;if(!p.data||p.data.profile_complete!==true){window.location.replace('max-profile.html?setup=1');return;}window.location.replace(maxDestination());}
   else window.location.replace('main-menu.html');
  }catch(err){showMsg('msg','Unable to complete login. Please check your connection and try again.',false);btn.disabled=false;btn.textContent='Login';}
