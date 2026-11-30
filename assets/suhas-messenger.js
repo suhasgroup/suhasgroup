@@ -350,6 +350,13 @@ function updateCallStatus(callId,status){
 }
 async function resumePendingCall(){
  if(call)return;
+ const declineRequested=new URLSearchParams(location.search).get('declineCall');
+ if(declineRequested&&/^[0-9a-f-]{36}$/i.test(declineRequested)){
+  const {error}=await sb.from('suhas_call_invites').update({status:'declined',updated_at:new Date().toISOString()})
+   .eq('call_id',declineRequested).eq('recipient_id',me).eq('status','ringing');
+  if(!error){const u=new URL(location.href);u.searchParams.delete('declineCall');history.replaceState(null,'',u.pathname+u.search+u.hash)}
+  return;
+ }
  let query=sb.from('suhas_call_invites').select('call_id,caller_id,conversation_id,is_video,status,expires_at')
   .eq('recipient_id',me).eq('status','ringing').gt('expires_at',new Date().toISOString())
   .order('created_at',{ascending:false}).limit(1);
