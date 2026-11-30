@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -39,6 +40,8 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingWebPermission;
     private boolean pageLoaded;
     private static final int FILE_CHOOSER_REQUEST = 4102;
+    private static final int RINGTONE_PICKER_REQUEST = 4103;
+    private String pendingRingtoneCallerId;
     private ValueCallback<Uri[]> filePathCallback;
 
     @Override
@@ -157,6 +160,17 @@ public class MainActivity extends Activity {
                             .setPositiveButton("Save", (dialog, which) -> {
                                 RingtoneCatalog.saveForCaller(MainActivity.this, callerId, selected[0]);
                                 Toast.makeText(MainActivity.this, "Caller ringtone saved", Toast.LENGTH_SHORT).show();
+                            })
+                            .setNeutralButton("Use device ringtone", (dialog, which) -> {
+                                pendingRingtoneCallerId = callerId;
+                                Intent picker = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+                                picker.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE);
+                                picker.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Select device ringtone");
+                                picker.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+                                picker.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+                                String current = RingtoneCatalog.getDeviceRingtoneUriForCaller(MainActivity.this, callerId);
+                                if (current != null) picker.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(current));
+                                startActivityForResult(picker, RINGTONE_PICKER_REQUEST);
                             })
                             .setNegativeButton("Cancel", null)
                             .show();
@@ -398,6 +412,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == RINGTONE_PICKER_REQUEST) {
+            if (resultCode == RESULT_OK && pendingRingtoneCallerId != null) {
+                Uri picked = data == null ? null : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+                if (picked == null) picked = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                RingtoneCatalog.saveDeviceRingtoneForCaller(this, pendingRingtoneCallerId, picked == null ? null : picked.toString());
+                Toast.makeText(this, "Device ringtone saved for this caller", Toast.LENGTH_SHORT).show();
+            }
+            pendingRingtoneCallerId = null;
+            return;
+        }
         if (requestCode != FILE_CHOOSER_REQUEST || filePathCallback == null) return;
         filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
         filePathCallback = null;
