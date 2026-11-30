@@ -26,6 +26,90 @@ function pushKeys() {
   return publicKey;
 }
 
+
+function b64url(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function utf8b64url(value: string) {
+  return b64url(new TextEncoder().encode(value));
+}
+function pemBytes(pem: string) {
+  const clean = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const raw = atob(clean);
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+async function firebaseAccessToken(sa: any) {
+  const now = Math.floor(Date.now() / 1000);
+  const head = utf8b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = utf8b64url(JSON.stringify({
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  }));
+  const unsigned = head + "." + claims;
+  const key = await crypto.subtle.importKey(
+    "pkcs8", pemBytes(sa.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned),
+  ));
+  const assertion = unsigned + "." + b64url(signature);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion,
+    }),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.access_token) throw new Error("Firebase OAuth token exchange failed.");
+  return result.access_token as string;
+}
+async function sendFcmToUser(db: any, userId: string, payload: Record<string, string>) {
+  const raw = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") || "";
+  if (!raw) return { configured: false, sent: 0 };
+  const sa = JSON.parse(raw);
+  if (!sa.project_id || !sa.client_email || !sa.private_key) {
+    throw new Error("Firebase service-account secret is incomplete.");
+  }
+  const { data: devices, error } = await db.from("suhas_android_push_tokens")
+    .select("id,fcm_token").eq("user_id", userId);
+  if (error) throw error;
+  if (!devices?.length) return { configured: true, sent: 0 };
+  const accessToken = await firebaseAccessToken(sa);
+  const results = await Promise.all(devices.map(async (device: any) => {
+    try {
+      const response = await fetch(
+        "https://fcm.googleapis.com/v1/projects/" + sa.project_id + "/messages:send",
+        {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: {
+              token: device.fcm_token,
+              data: payload,
+              android: { priority: "HIGH", ttl: "60s" },
+            },
+          }),
+        },
+      );
+      if (response.ok) return true;
+      const errorBody = await response.text();
+      if (response.status === 404 || errorBody.includes("UNREGISTERED")) {
+        await db.from("suhas_android_push_tokens").delete().eq("id", device.id);
+      }
+      return false;
+    } catch (_) { return false; }
+  }));
+  return { configured: true, sent: results.filter(Boolean).length };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -82,6 +166,13 @@ Deno.serve(async (req: Request) => {
       if (subscriptionError) throw subscriptionError;
 
       const callerName = profile?.full_name || "SUHAS member";
+      const nativeCall = await sendFcmToUser(db, invite.recipient_id, {
+        type: "incoming_call",
+        caller_name: callerName,
+        call_type: invite.is_video ? "video" : "audio",
+        conversation_id: invite.conversation_id || "",
+        call_url: "https://suhasgroup.pages.dev/messenger.html?incomingCall=" + encodeURIComponent(invite.call_id),
+      });
       const payload = JSON.stringify({
         title: invite.is_video ? "Incoming video call" : "Incoming audio call",
         body: callerName + " is calling you. Tap to answer.",
@@ -115,6 +206,7 @@ Deno.serve(async (req: Request) => {
         call_id: invite.call_id,
         subscriptions: results.length,
         sent: results.filter((result) => result.sent).length,
+        native_fcm: nativeCall,
       });
     }
 
@@ -133,6 +225,25 @@ Deno.serve(async (req: Request) => {
     if (notificationError || !notification) return json({ error: "Notification not found" }, 404);
 
     pushKeys();
+    let nativeFcm = { configured: false, sent: 0 };
+    if (notification.kind === "message" && notification.entity_id) {
+      const { data: messageRow } = await db.from("suhas_messages")
+        .select("conversation_id,body,sender_id")
+        .eq("id", notification.entity_id).maybeSingle();
+      if (messageRow?.conversation_id) {
+        const [{ data: sender }, { data: conversation }] = await Promise.all([
+          db.from("suhas_public_profiles").select("full_name").eq("user_id", notification.actor_id).maybeSingle(),
+          db.from("suhas_conversations").select("id").eq("id", messageRow.conversation_id).maybeSingle(),
+        ]);
+        nativeFcm = await sendFcmToUser(db, notification.recipient_id, {
+          type: "message",
+          conversation_id: messageRow.conversation_id,
+          sender_name: sender?.full_name || "SUHAS member",
+          body: String(messageRow.body || notification.message || "New message").slice(0, 500),
+          chat_url: "https://suhasgroup.pages.dev/messenger.html#/c/" + messageRow.conversation_id,
+        });
+      }
+    }
     const { data: subscriptions, error: subscriptionError } = await db
       .from("suhas_push_subscriptions")
       .select("id,endpoint,p256dh,auth")
@@ -165,6 +276,7 @@ Deno.serve(async (req: Request) => {
       notification_id: notification.id,
       subscriptions: results.length,
       results,
+      native_fcm: nativeFcm,
     });
   } catch (error: any) {
     return json({ error: String(error?.message || error || "Unknown push error") }, 500);
