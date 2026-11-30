@@ -1,4 +1,4 @@
-package com.suhasgroup.app;
+package com.suhas.net.app;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -25,7 +25,7 @@ import java.util.Map;
 public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
     private static final String CHANNEL_MESSAGES = "suhas_messages";
     private static final String CHANNEL_CALLS = "suhas_calls";
-    private static final String HOME = "https://suhasgroup.pages.dev/";
+    private static final String HOME = "https://suhasgroup.pages.dev/social.html";
     private static final int ID_CALL = 82001;
 
     @Override
@@ -138,7 +138,7 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
         if (!notificationsAllowed()) return;
         ensureChannels();
         String caller = data.get("caller_name");
-        if (caller == null || caller.trim().isEmpty()) caller = "SUHAS GROUP call";
+        if (caller == null || caller.trim().isEmpty()) caller = "SUHAS NET call";
         String callUrl = trustedUrl(data.get("call_url"));
         PendingIntent answer = openApp(callUrl, ID_CALL + 1, true);
         Intent declineIntent = new Intent(this, CallActionReceiver.class)
