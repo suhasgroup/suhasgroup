@@ -14,6 +14,7 @@ public class CallActionReceiver extends BroadcastReceiver {
         if (intent != null && ACTION_DECLINE.equals(intent.getAction())) {
             // Dismiss the local incoming-call alert. Server-side call rejection
             // must be wired to the authenticated call-signalling endpoint.
+            SuhasFirebaseMessagingService.stopCallRingtone();
             NotificationManagerCompat.from(context).cancel(82001);
         }
     }
