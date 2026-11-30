@@ -1,0 +1,49 @@
+name: Verify SUHAS Android apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [android/call-features-net-messenger-only]
+    paths:
+      - 'apps/suhas-group/android-app/**'
+      - 'apps/suhas-net/android-app/**'
+      - 'apps/suhas-messenger/android-app/**'
+      - 'assets/suhas-messenger.js'
+      - '.github/workflows/android-apps-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [suhas-group, suhas-net, suhas-messenger]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: apps/${{ matrix.app }}/android-app
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-debug-apk
+          path: apps/${{ matrix.app }}/android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

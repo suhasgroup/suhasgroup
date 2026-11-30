@@ -35,7 +35,6 @@ public class MainActivity extends Activity {
     private WebView webView;
     private SwipeRefreshLayout refreshLayout;
     private volatile boolean pageAtTop = true;
-    private PermissionRequest pendingWebPermission;
     private boolean pageLoaded;
     private static final int FILE_CHOOSER_REQUEST = 4102;
     private ValueCallback<Uri[]> filePathCallback;
@@ -43,10 +42,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (getIntent() != null && getIntent().getBooleanExtra("suhas_is_call", false)) {
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        }
         getWindow().setStatusBarColor(0xFF071A33);
         getWindow().setNavigationBarColor(0xFF071A33);
 
@@ -128,7 +123,8 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
-                runOnUiThread(() -> handleWebPermission(request));
+                // Calling is restricted to the dedicated SUHAS NET and SUHAS Messenger apps.
+                request.deny();
             }
 
             @Override
@@ -144,21 +140,11 @@ public class MainActivity extends Activity {
                 return true;
             }
 
-            @Override
-            public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (pendingWebPermission == request) pendingWebPermission = null;
-            }
         });
     }
 
     private void requestAppPermissions() {
         List<String> wanted = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
-                wanted.add(Manifest.permission.CAMERA);
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-                wanted.add(Manifest.permission.RECORD_AUDIO);
-        }
         if (Build.VERSION.SDK_INT >= 33) {
             String[] extra = {Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_MEDIA_IMAGES,
                     Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO};
@@ -197,74 +183,16 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.getBooleanExtra("suhas_is_call", false)) {
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        } else {
-            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        }
         String target = intent == null ? null : intent.getStringExtra("suhas_target_url");
         if (webView != null && target != null && isTrustedAppUrl(target)) {
             webView.loadUrl(target);
         }
     }
 
-    private void handleWebPermission(PermissionRequest request) {
-        Uri origin = request.getOrigin();
-        if (origin == null || !"https".equalsIgnoreCase(origin.getScheme()) ||
-                !TRUSTED_HOST.equalsIgnoreCase(origin.getHost())) {
-            request.deny();
-            return;
-        }
-
-        boolean needsCamera = false;
-        boolean needsMic = false;
-        for (String resource : request.getResources()) {
-            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) needsCamera = true;
-            else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) needsMic = true;
-        }
-
-        if (!needsCamera && !needsMic) {
-            request.deny();
-            return;
-        }
-
-        boolean cameraOk = !needsCamera || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-        boolean micOk = !needsMic || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        if (cameraOk && micOk) {
-            request.grant(captureResources(request));
-            return;
-        }
-
-        if (pendingWebPermission != null) pendingWebPermission.deny();
-        pendingWebPermission = request;
-        List<String> missing = new ArrayList<>();
-        if (needsCamera && !cameraOk) missing.add(Manifest.permission.CAMERA);
-        if (needsMic && !micOk) missing.add(Manifest.permission.RECORD_AUDIO);
-        requestPermissions(missing.toArray(new String[0]), APP_PERMISSIONS_REQUEST);
-    }
-
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode != APP_PERMISSIONS_REQUEST) return;
-
-        if (pendingWebPermission != null) {
-            PermissionRequest request = pendingWebPermission;
-            pendingWebPermission = null;
-            Uri origin = request.getOrigin();
-            boolean trusted = origin != null && "https".equalsIgnoreCase(origin.getScheme()) &&
-                    TRUSTED_HOST.equalsIgnoreCase(origin.getHost());
-            boolean allowed = trusted;
-            for (String resource : request.getResources()) {
-                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource))
-                    allowed &= checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-                else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource))
-                    allowed &= checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-            }
-            if (allowed) request.grant(captureResources(request)); else request.deny();
-        }
 
         loadHome();
         if (grantResults.length > 0) {
@@ -275,13 +203,6 @@ public class MainActivity extends Activity {
                 }
             }
         }
-    }
-
-    private String[] captureResources(PermissionRequest request) {
-        List<String> out = new ArrayList<>();
-        for (String r : request.getResources())
-            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) || PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) out.add(r);
-        return out.toArray(new String[0]);
     }
 
     @Override
@@ -300,7 +221,6 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (pendingWebPermission != null) pendingWebPermission.deny();
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();

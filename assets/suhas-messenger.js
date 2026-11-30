@@ -264,8 +264,29 @@ async function showCallPermissions(){
  if(gb)gb.onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='image/*,video/*,audio/*';input.multiple=true;input.onchange=()=>{d.querySelector('#sm-gallery-state').textContent=input.files&&input.files.length?input.files.length+' file(s) selected':'No files selected'};input.click()};
  if(sb)sb.onclick=async()=>{sb.disabled=true;sb.textContent='Requesting…';try{if(!navigator.storage||!navigator.storage.persist)throw new Error('Persistent storage is not supported in this browser.');const ok=await navigator.storage.persist();const p=await navigator.storage.persisted();d.querySelector('#sm-storage-state').textContent=p?'Persistent storage granted':'Browser-managed storage';toast(ok?'Persistent storage enabled.': 'Browser kept storage under automatic management.')}catch(e){toast(e.message||'Could not request persistent storage.',true)}finally{sb.disabled=false;sb.textContent='Enable persistent storage'}};
 }
+// Register the native app's FCM token to the signed-in user's own device list.
+// Only the two dedicated call-enabled Android packages are allowed here.
+async function registerNativeFcmToken(){
+ try{
+  if(!sb||!me||!window.SuhasApp||typeof SuhasApp.getFcmToken!=='function'||typeof SuhasApp.getAppId!=='function')return;
+  const appId=String(SuhasApp.getAppId()||'');
+  if(!['com.suhas.net.app','com.suhas.messenger.app'].includes(appId))return;
+  const token=String(SuhasApp.getFcmToken()||'').trim();
+  if(!token)return;
+  const {error}=await sb.from('suhas_android_push_tokens').upsert(
+   {user_id:me,fcm_token:token,platform:'android',app_id:appId},
+   {onConflict:'fcm_token'}
+  );
+  if(error)console.warn('Native call notification registration failed:',error.message);
+ }catch(e){console.warn('Native call notification registration unavailable:',e&&e.message||e)}
+}
 // ---------------- init (presence, incoming message alerts, calls) ----------------
 M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
+ registerNativeFcmToken();
+ if(!window.__suhasNativeFcmHooked){window.__suhasNativeFcmHooked=true;
+  window.addEventListener('suhas-fcm-token-ready',registerNativeFcmToken);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)registerNativeFcmToken()});
+ }
  presenceCh=sb.channel('sm-presence',{config:{presence:{key:me}}}).on('presence',{event:'sync'},()=>{online=new Set(Object.keys(presenceCh.presenceState()));if(root&&document.body.contains(root)){renderList();const c=convs.find(x=>x.id===active);const st=$('#sm-st',root);if(c&&st&&online.has(c.o))st.textContent='Active now'}}).subscribe(s=>{if(s==='SUBSCRIBED')presenceCh.track({at:Date.now()})});
  sb.channel('sm-inbox-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages'},async p=>{const m=p.new;if(!m||m.sender_id===me)return;await profs([m.sender_id]);
    if(root&&document.body.contains(root))refreshList();
