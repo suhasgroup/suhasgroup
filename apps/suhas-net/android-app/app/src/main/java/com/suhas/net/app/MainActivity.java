@@ -114,6 +114,38 @@ public class MainActivity extends Activity {
             public String getAppId() {
                 return BuildConfig.APPLICATION_ID;
             }
+
+            @JavascriptInterface
+            public boolean openSuhasMess(String recipientId, String conversationId, String mode) {
+                final String recipient = recipientId == null ? "" : recipientId.trim();
+                final String conversation = conversationId == null ? "" : conversationId.trim();
+                final String action = mode == null ? "" : mode.trim().toLowerCase(java.util.Locale.ROOT);
+                boolean messageOnly = "message".equals(action);
+                if (!validUuid(conversation) || (!messageOnly && !validUuid(recipient)) ||
+                        !(messageOnly || "audio".equals(action) || "video".equals(action))) return false;
+                try {
+                    getPackageManager().getPackageInfo("com.suhasmess.app", 0);
+                } catch (PackageManager.NameNotFoundException notInstalled) {
+                    if (messageOnly) return false;
+                    runOnUiThread(() -> showSuhasMessInstallPrompt());
+                    return true;
+                }
+                runOnUiThread(() -> {
+                    Intent handoff = new Intent("com.suhasmess.app.OPEN_FROM_SUHASNET");
+                    handoff.setClassName("com.suhasmess.app", "com.suhas.messenger.app.SuhasNetHandoffActivity");
+                    handoff.putExtra("recipient_id", recipient);
+                    handoff.putExtra("conversation_id", conversation);
+                    handoff.putExtra("call_mode", action);
+                    try {
+                        startActivity(handoff);
+                    } catch (SecurityException denied) {
+                        Toast.makeText(MainActivity.this, "Install the official SuhasMess build signed for the SUHAS app family.", Toast.LENGTH_LONG).show();
+                    } catch (Exception error) {
+                        Toast.makeText(MainActivity.this, "Could not open SuhasMess. Please update the app.", Toast.LENGTH_LONG).show();
+                    }
+                });
+                return true;
+            }
             @JavascriptInterface
             public void showCallerRingtonePicker(String callerId) {
                 if (callerId == null || callerId.trim().isEmpty()) return;
@@ -263,6 +295,30 @@ public class MainActivity extends Activity {
         if (webView != null && target != null && isTrustedAppUrl(target)) {
             webView.loadUrl(target);
         }
+    }
+
+    private static boolean validUuid(String value) {
+        return value != null && value.matches("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
+    }
+
+    private void showSuhasMessInstallPrompt() {
+        boolean skipped = getSharedPreferences("suhas_net", MODE_PRIVATE).getBoolean("skip_suhasmess_prompt", false);
+        if (skipped) {
+            Toast.makeText(this, "SuhasMess is required for audio/video calling.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("SuhasMess required")
+                .setMessage("SuhasMess is required for the full calling experience. Install SuhasMess to continue.\n\nThe official SuhasMess APK will be listed on the SUHAS GROUP release page when published. Download only the dedicated SuhasMess release.")
+                .setPositiveButton("Install SuhasMess", (dialog, which) -> {
+                    Intent page = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/suhasgroupin-web/suhasgroup/releases"));
+                    try { startActivity(page); } catch (Exception ignored) { Toast.makeText(this, "Could not open the official release page.", Toast.LENGTH_LONG).show(); }
+                })
+                .setNegativeButton("Continue Without Installing", (dialog, which) -> {
+                    getSharedPreferences("suhas_net", MODE_PRIVATE).edit().putBoolean("skip_suhasmess_prompt", true).apply();
+                    Toast.makeText(this, "Audio/video calling requires SuhasMess. You can continue using SuhasNet.", Toast.LENGTH_LONG).show();
+                })
+                .show();
     }
 
     private void handleWebPermission(PermissionRequest request) {
