@@ -157,6 +157,13 @@ document.addEventListener('DOMContentLoaded', function () {
       var a = document.getElementById('sg-acct');
       var session = r.data && r.data.session;
       if (a && session) { a.href = 'profile.html'; a.querySelector('span').textContent = 'Account'; }
+      // O5'Intl navigation is visible only to signed-in @o5-intl.com accounts.
+      var o5Tab = nav.querySelector('a.o5-international');
+      var isO5Member = !!(session && session.user && typeof session.user.email === 'string' && session.user.email.toLowerCase().endsWith('@o5-intl.com'));
+      if (!isO5Member && o5Tab) {
+        o5Tab.remove();
+        nav.style.setProperty('grid-template-columns', 'repeat(5,minmax(0,1fr))', 'important');
+      }
       if (!session || typeof window.checkIsAdmin !== 'function') return;
       var isOwner = await window.checkIsAdmin();
       if (!isOwner || document.getElementById('sg-edit-suhas')) return;
