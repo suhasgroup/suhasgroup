@@ -56,27 +56,27 @@ jobs:
       - name: Decode and verify shared release keystore
         shell: bash
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SUHAS_NET_KEYSTORE_BASE64: ${{ secrets.SUHAS_NET_KEYSTORE_BASE64 }}
+          SUHAS_NET_KEYSTORE_PASSWORD: ${{ secrets.SUHAS_NET_KEYSTORE_PASSWORD }}
+          SUHAS_NET_KEY_ALIAS: ${{ secrets.SUHAS_NET_KEY_ALIAS }}
+          SUHAS_NET_KEY_PASSWORD: ${{ secrets.SUHAS_NET_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+          for name in SUHAS_NET_KEYSTORE_BASE64 SUHAS_NET_KEYSTORE_PASSWORD SUHAS_NET_KEY_ALIAS SUHAS_NET_KEY_PASSWORD; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Missing GitHub Actions secret: $name"
               exit 1
             fi
           done
           KEYSTORE_PATH="$RUNNER_TEMP/suhas-unified-release.jks"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          printf '%s' "$SUHAS_NET_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
-          keytool -list -keystore "$KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
+          keytool -list -keystore "$KEYSTORE_PATH" -alias "$SUHAS_NET_KEY_ALIAS" -storepass "$SUHAS_NET_KEYSTORE_PASSWORD" >/dev/null
           {
             echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
-            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
-            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            echo "ANDROID_KEYSTORE_PASSWORD=$SUHAS_NET_KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$SUHAS_NET_KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$SUHAS_NET_KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
       - name: Build signed Release APK
