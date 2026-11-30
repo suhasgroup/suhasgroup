@@ -174,7 +174,7 @@ public class MainActivity extends Activity {
     else if("incoming".equals(relation)){action.setText("Accept");action.setOnClickListener(v->respondToRequest(requestId,true,action));}
     else{action.setText("Add");action.setOnClickListener(v->sendFriendRequest(p.optString("user_id"),action));}
   }
-  private String initials(String name){String[] parts=name.trim().split("\\s+");String s=parts.length==0?"S":parts[0].substring(0,1);if(parts.length>1)s+=parts[parts.length-1].substring(0,1);return s.toUpperCase();}
+  private String initials(String name){if(name==null||name.trim().isEmpty())return "S";String[] parts=name.trim().split("\\s+");String s=parts[0].substring(0,1);if(parts.length>1)s+=parts[parts.length-1].substring(0,1);return s.toUpperCase();}
   private void sendFriendRequest(String recipient,TextView action){
     action.setEnabled(false);IO.execute(()->{try{JSONObject data=new JSONObject();data.put("sender_id",userId());data.put("recipient_id",recipient);data.put("status","pending");rest("POST","suhas_friend_requests",data);
       runOnUiThread(()->{action.setText("Request sent");action.setEnabled(false);});
@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
   }
   private void respondToRequest(String requestId,boolean accept,TextView action){
     action.setEnabled(false);IO.execute(()->{try{String path="suhas_friend_requests?id=eq."+URLEncoder.encode(requestId,"UTF-8")+"&recipient_id=eq."+userId();
-      if(accept){JSONObject data=new JSONObject();data.put("status","accepted");data.put("updated_at",java.time.Instant.now().toString());rest("PATCH",path,data);}
+      if(accept){JSONObject data=new JSONObject();data.put("status","accepted");rest("PATCH",path,data);}
       else rest("DELETE",path,null);
       runOnUiThread(()->{action.setText(accept?"Connected":"Ignored");});
     }catch(Exception e){runOnUiThread(()->{action.setText("Try again");action.setEnabled(true);});}});
@@ -214,9 +214,9 @@ public class MainActivity extends Activity {
       IO.execute(()->{try{
         JSONObject data=new JSONObject();data.put("email",e);data.put("password",pass);
         JSONObject result=post("/auth/v1/token?grant_type=password",data,null);
-        String a=result.optString("access_token"),rr=result.optString("refresh_token");
-        if(a.isEmpty()||rr.isEmpty())throw new Exception("No session returned");
-        runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).apply();busy=false;showPage();});
+        String a=result.optString("access_token"),rr=result.optString("refresh_token");JSONObject authUser=result.optJSONObject("user");String uid=authUser==null?"":authUser.optString("id");
+        if(a.isEmpty()||rr.isEmpty()||uid.isEmpty())throw new Exception("No complete session returned");
+        runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).putString("user_id",uid).apply();busy=false;showPage();});
       }catch(Exception ex){runOnUiThread(()->{busy=false;go.setText("Sign In");msg.setText("Sign in failed. Check your email, password and connection.");});}});
     });
   }
@@ -237,8 +237,8 @@ public class MainActivity extends Activity {
     IO.execute(()->{try{
       JSONObject b=new JSONObject();b.put("refresh_token",refresh);
       JSONObject r=post("/auth/v1/token?grant_type=refresh_token",b,null);
-      String a=r.optString("access_token"),rr=r.optString("refresh_token");if(a.isEmpty()||rr.isEmpty())throw new Exception("No renewed session");
-      runOnUiThread(()->{token=a;refresh=rr;session.edit().putString("access_token",a).putString("refresh_token",rr).apply();showPage();});
+      String a=r.optString("access_token"),rr=r.optString("refresh_token");JSONObject authUser=r.optJSONObject("user");String uid=authUser==null?"":authUser.optString("id");if(uid.isEmpty())uid=userId();if(a.isEmpty()||rr.isEmpty()||uid.isEmpty())throw new Exception("No complete renewed session");final String savedUid=uid;
+      runOnUiThread(()->{token=a;refresh=rr;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("user_id",savedUid).apply();showPage();});
     }catch(Exception e){runOnUiThread(()->{session.edit().clear().apply();token="";refresh="";login();});}});
   }
   private void signOut(){
