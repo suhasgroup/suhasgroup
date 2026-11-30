@@ -39,13 +39,27 @@ public final class RingtoneCatalog {
     }
 
     static int getForCaller(Context context, String callerId) {
+        if (getDeviceRingtoneUriForCaller(context, callerId) != null) return -1;
         int id = prefs(context).getInt(callerKey(callerId), 0);
         return Math.max(0, Math.min(AUDIO_BASE64.length - 1, id));
     }
 
     static void saveForCaller(Context context, String callerId, int ringtoneId) {
         int safeId = Math.max(0, Math.min(AUDIO_BASE64.length - 1, ringtoneId));
-        prefs(context).edit().putInt(callerKey(callerId), safeId).apply();
+        prefs(context).edit().putInt(callerKey(callerId), safeId)
+                .remove(callerKey(callerId) + "_device_uri").apply();
+    }
+
+    static String getDeviceRingtoneUriForCaller(Context context, String callerId) {
+        return prefs(context).getString(callerKey(callerId) + "_device_uri", null);
+    }
+
+    static void saveDeviceRingtoneForCaller(Context context, String callerId, String uri) {
+        SharedPreferences.Editor editor = prefs(context).edit().remove(callerKey(callerId));
+        String key = callerKey(callerId) + "_device_uri";
+        if (uri == null || uri.trim().isEmpty()) editor.remove(key);
+        else editor.putString(key, uri);
+        editor.apply();
     }
 
     static boolean isRingtoneEnabled(Context context) {
