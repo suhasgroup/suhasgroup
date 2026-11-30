@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded',function(){if(!suhasMaxAuthContext(
 <script>
 var maxLoginMode=typeof suhasMaxAuthContext==='function'&&suhasMaxAuthContext();
 function maxDestination(){var next=window.safeNext(new URLSearchParams(location.search).get('next'));return next==='main-menu.html'?'/home.html':next;}
-async function openMainExperience(userId){var p=await sb.from('suhas_member_profiles').select('profile_complete').eq('user_id',userId).maybeSingle();if(p.error)throw p.error;location.replace(p.data&&p.data.profile_complete===true?'home.html':'main-menu.html');}
+async function openMainExperience(userId){var requested=window.safeNext(new URLSearchParams(location.search).get('next'));if(requested!=='main-menu.html'){location.replace(requested);return;}var p=await sb.from('suhas_member_profiles').select('profile_complete').eq('user_id',userId).maybeSingle();if(p.error)throw p.error;location.replace(p.data&&p.data.profile_complete===true?'home.html':'main-menu.html');}
 var forgotLink=document.querySelector('a[href="reset.html"]');
 function emailFingerprint(value){var h=2166136261;for(var i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 function attemptKey(email){return 'suhasLoginFailures:v1:'+emailFingerprint(email);}
