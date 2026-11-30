@@ -9,6 +9,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
+import androidx.core.view.WindowCompat;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 import org.json.*;
@@ -26,7 +27,7 @@ public class MainActivity extends Activity {
   private String page="home";
   private android.content.SharedPreferences vault;
 
-  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xff082b66);getWindow().setNavigationBarColor(0xff082b66);
+  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xff082b66);getWindow().setNavigationBarColor(0xff082b66);WindowCompat.setDecorFitsSystemWindows(getWindow(),true);
     try { MasterKey mk=new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
       vault=EncryptedSharedPreferences.create(this,"suhas_native_session",mk,EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
       accessToken=vault.getString("access",""); userId=vault.getString("uid","");
