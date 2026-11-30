@@ -467,8 +467,35 @@ async function showCallPermissions(){
  if(gb)gb.onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='image/*,video/*,audio/*';input.multiple=true;input.onchange=()=>{d.querySelector('#sm-gallery-state').textContent=input.files&&input.files.length?input.files.length+' file(s) selected':'No files selected'};input.click()};
  if(sb)sb.onclick=async()=>{sb.disabled=true;sb.textContent='Requesting…';try{if(!navigator.storage||!navigator.storage.persist)throw new Error('Persistent storage is not supported in this browser.');const ok=await navigator.storage.persist();const p=await navigator.storage.persisted();d.querySelector('#sm-storage-state').textContent=p?'Persistent storage granted':'Browser-managed storage';toast(ok?'Persistent storage enabled.': 'Browser kept storage under automatic management.')}catch(e){toast(e.message||'Could not request persistent storage.',true)}finally{sb.disabled=false;sb.textContent='Enable persistent storage'}};
 }
+// Native Android FCM token registration. The Edge Function verifies the Supabase session
+// before associating this device token with the signed-in account.
+async function registerNativeFcmToken(){
+ try{
+  const native=window.SuhasApp,cfg=window.SUHAS_CONFIG||{};
+  if(!sb||!me||!native||typeof native.getFcmToken!=='function'||typeof native.getAppId!=='function')return;
+  const appId=String(native.getAppId()||'');
+  if(!['com.suhasNet.app','com.suhasmess.app'].includes(appId))return;
+  const token=String(native.getFcmToken()||'').trim();
+  if(!token||!cfg.SUPABASE_URL||!cfg.SUPABASE_PUBLISHABLE_KEY)return;
+  const sessionResult=await sb.auth.getSession(),session=sessionResult.data&&sessionResult.data.session;
+  if(!session)return;
+  const response=await fetch(cfg.SUPABASE_URL+'/functions/v1/suhas-push-dispatch',{
+   method:'POST',
+   headers:{apikey:cfg.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+   body:JSON.stringify({action:'register-device',fcm_token:token,app_id:appId})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)console.warn('Native push registration failed:',result.error||response.status);
+ }catch(e){console.warn('Native push registration unavailable:',e&&e.message||e)}
+}
 // ---------------- init (presence, incoming message alerts, calls) ----------------
 M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
+ registerNativeFcmToken();
+ if(!window.__suhasNativeFcmHooked){
+  window.__suhasNativeFcmHooked=true;
+  window.addEventListener('suhas-fcm-token-ready',registerNativeFcmToken);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)registerNativeFcmToken()});
+ }
  presenceCh=sb.channel('sm-presence',{config:{presence:{key:me}}}).on('presence',{event:'sync'},()=>{online=new Set(Object.keys(presenceCh.presenceState()));if(root&&document.body.contains(root)){renderList();if(tab==='people'||tab==='calls')renderTab();const c=convs.find(x=>x.id===active);const st=$('#sm-st',root);if(c&&st){const on=online.has(c.o);st.classList.toggle('on',on);if(on)st.textContent='Active now'}}}).subscribe(s=>{if(s==='SUBSCRIBED')presenceCh.track({at:Date.now()})});
  sb.channel('sm-inbox-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_messages'},async p=>{const m=p.new;if(!m||m.sender_id===me)return;await profs([m.sender_id]);
    if(root&&document.body.contains(root))refreshList();
@@ -559,6 +586,15 @@ function updateCallStatus(callId,status){
  sb.from('suhas_call_invites').update({status,updated_at:new Date().toISOString()}).eq('call_id',callId)
   .then(({error})=>{if(error)console.warn('Call status update failed:',error.message)}).catch(()=>{});
 }
+M.declineCallInvite=async function(callId){
+ if(!sb||!me||!/^[0-9a-f-]{36}$/i.test(String(callId||'')))return false;
+ const {data,error}=await sb.from('suhas_call_invites')
+  .update({status:'rejected',updated_at:new Date().toISOString()})
+  .eq('call_id',callId).eq('recipient_id',me).eq('status','ringing')
+  .select('call_id').maybeSingle();
+ if(error)throw error;
+ return !!data;
+};
 async function resumePendingCall(){
  if(call)return;
  let query=sb.from('suhas_call_invites').select('call_id,caller_id,conversation_id,is_video,status,expires_at')
@@ -589,6 +625,27 @@ M.startCall=async function(other,video,conv){
   await c.pcReady;
   c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-out')endCall('end',true)},45000);
  }catch(e){toast(e.message||'Could not start the call',true);if(c&&call===c)signal(c.peer,'end',{callId:c.id});cleanup()}};
+ // On SuhasNet, hand off chat and call actions to the dedicated SuhasMess APK when installed.
+ (function installSuhasNetNativeRouting(){
+  const native=window.SuhasApp;
+  if(!native||typeof native.getAppId!=='function'||native.getAppId()!=='com.suhasNet.app'||
+     typeof native.openSuhasMess!=='function'||M.__suhasNativeRouting)return;
+  M.__suhasNativeRouting=true;
+  const start=M.startCall;
+  M.startCall=function(other,video,conversation){
+   try{if(native.openSuhasMess(String(other||''),String(conversation||''),video?'video':'audio'))return Promise.resolve()}
+   catch(e){console.warn('SuhasMess call handoff failed:',e)}
+   return start.apply(this,arguments);
+  };
+  let lastConversation='';
+  window.addEventListener('hashchange',()=>{
+   const match=location.hash.match(/^#\/messaging\/([0-9a-f-]{36})$/i);
+   if(!match||match[1]===lastConversation)return;
+   try{if(native.openSuhasMess('',match[1],'message'))lastConversation=match[1]}
+   catch(e){console.warn('SuhasMess message handoff failed:',e)}
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)lastConversation=''});
+ })();
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accepting)return;c.accepting=true;tone(false);
  try{c.local=await media(c.video);if(call!==c)return;await mkPc(c);if(call!==c)return;updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id})}
  catch(e){if(call===c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}try{c.pc&&c.pc.close()}catch(_){}c.local=null;c.pc=null;c.state='ringing-in';c.accepting=false;drawCall();tone(true)}toast((e&&e.message)||'Could not answer. Check microphone/camera permission and try again.',true);return}
