@@ -24,9 +24,7 @@ import java.util.Map;
 
 public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
     private static final String CHANNEL_MESSAGES = "suhas_messages";
-    private static final String CHANNEL_CALLS = "suhas_calls";
     private static final String HOME = "https://suhasgroup.pages.dev/";
-    private static final int ID_CALL = 82001;
 
     @Override
     public void onNewToken(String token) {
@@ -40,12 +38,9 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
     public void onMessageReceived(RemoteMessage message) {
         Map<String, String> data = message.getData();
         String type = data.get("type");
-        if ("incoming_call".equals(type)) {
-            showIncomingCall(data);
-        } else {
-            showMessage(data, message.getNotification() == null ? null : message.getNotification().getTitle(),
-                    message.getNotification() == null ? null : message.getNotification().getBody());
-        }
+        if ("incoming_call".equals(type)) return;
+        showMessage(data, message.getNotification() == null ? null : message.getNotification().getTitle(),
+                message.getNotification() == null ? null : message.getNotification().getBody());
     }
 
     private void ensureChannels() {
@@ -55,13 +50,7 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
                 "Messages", NotificationManager.IMPORTANCE_HIGH);
         messages.setDescription("New SUHAS Messenger messages");
         if (Build.VERSION.SDK_INT >= 29) messages.setAllowBubbles(true);
-        NotificationChannel calls = new NotificationChannel(CHANNEL_CALLS,
-                "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
-        calls.setDescription("Incoming SUHAS audio and video calls");
-        calls.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
-        calls.enableVibration(true);
         manager.createNotificationChannel(messages);
-        manager.createNotificationChannel(calls);
     }
 
     private boolean notificationsAllowed() {
@@ -134,30 +123,4 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
         NotificationManagerCompat.from(this).notify(conversationId.hashCode(), builder.build());
     }
 
-    private void showIncomingCall(Map<String, String> data) {
-        if (!notificationsAllowed()) return;
-        ensureChannels();
-        String caller = data.get("caller_name");
-        if (caller == null || caller.trim().isEmpty()) caller = "SUHAS GROUP call";
-        String callUrl = trustedUrl(data.get("call_url"));
-        PendingIntent answer = openApp(callUrl, ID_CALL + 1, true);
-        Intent declineIntent = new Intent(this, CallActionReceiver.class)
-                .setAction(CallActionReceiver.ACTION_DECLINE);
-        PendingIntent decline = PendingIntent.getBroadcast(this, ID_CALL + 2, declineIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent fullScreen = openApp(callUrl, ID_CALL + 3, true);
-        Person person = new Person.Builder().setName(caller).setImportant(true).build();
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_CALLS)
-                .setSmallIcon(R.drawable.ic_launcher_logo)
-                .setContentTitle(caller)
-                .setContentText("Incoming " + ("video".equals(data.get("call_type")) ? "video" : "audio") + " call")
-                .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setPriority(NotificationCompat.PRIORITY_MAX)
-                .setOngoing(true)
-                .setAutoCancel(false)
-                .setFullScreenIntent(fullScreen, true)
-                .setContentIntent(answer)
-                .setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer));
-        NotificationManagerCompat.from(this).notify(ID_CALL, builder.build());
-    }
 }
