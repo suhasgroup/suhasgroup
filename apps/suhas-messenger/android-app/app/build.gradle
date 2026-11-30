@@ -1,6 +1,10 @@
 plugins {
     id 'com.android.application'
-    id 'com.google.gms.google-services'
+}
+
+// Uses the existing Firebase project once this Android package is registered.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
 }
 
 def releaseStoreFile = System.getenv('ANDROID_KEYSTORE_PATH')
@@ -10,7 +14,7 @@ def releaseKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
 def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
 
 android {
-    namespace 'com.suhasgroup.app'
+    namespace 'com.suhas.messenger.app'
     compileSdk 35
 
     buildFeatures {
@@ -18,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId 'com.suhasgroup.app'
+        applicationId 'com.suhas.messenger.app'
         minSdk 23
         targetSdk 35
         versionCode = (System.getenv('APP_VERSION_CODE') ?: '1').toInteger()
