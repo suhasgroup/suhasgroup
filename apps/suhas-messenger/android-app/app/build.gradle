@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId 'com.suhas.messenger.app'
+        applicationId 'com.suhasmess.app'
         minSdk 23
         targetSdk 35
         versionCode = (System.getenv('APP_VERSION_CODE') ?: '1').toInteger()
