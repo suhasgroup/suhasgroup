@@ -2,6 +2,7 @@ package com.suhas.messenger.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -115,6 +116,48 @@ public class MainActivity extends Activity {
             public String getAppId() {
                 return BuildConfig.APPLICATION_ID;
             }
+            @JavascriptInterface
+            public void showCallerRingtonePicker(String callerId) {
+                if (callerId == null || callerId.trim().isEmpty()) return;
+                runOnUiThread(() -> {
+                    int[] selected = {RingtoneCatalog.getForCaller(MainActivity.this, callerId)};
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Choose ringtone for this caller")
+                            .setSingleChoiceItems(RingtoneCatalog.NAMES, selected[0], (dialog, which) -> selected[0] = which)
+                            .setPositiveButton("Save", (dialog, which) -> {
+                                RingtoneCatalog.saveForCaller(MainActivity.this, callerId, selected[0]);
+                                Toast.makeText(MainActivity.this, "Caller ringtone saved", Toast.LENGTH_SHORT).show();
+                            })
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                });
+            }
+
+            @JavascriptInterface
+            public boolean isRingtoneEnabled() {
+                return RingtoneCatalog.isRingtoneEnabled(MainActivity.this);
+            }
+
+            @JavascriptInterface
+            public void setRingtoneEnabled(boolean enabled) {
+                RingtoneCatalog.setRingtoneEnabled(MainActivity.this, enabled);
+            }
+
+            @JavascriptInterface
+            public boolean areBubblesEnabled() {
+                return RingtoneCatalog.areBubblesEnabled(MainActivity.this);
+            }
+
+            @JavascriptInterface
+            public void setBubblesEnabled(boolean enabled) {
+                RingtoneCatalog.setBubblesEnabled(MainActivity.this, enabled);
+            }
+
+            @JavascriptInterface
+            public void stopCallRingtone() {
+                SuhasFirebaseMessagingService.stopCallRingtone();
+            }
+
         }, "SuhasApp");
 
         webView.setWebViewClient(new WebViewClient() {
