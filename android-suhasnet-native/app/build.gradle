@@ -6,17 +6,33 @@ android {
   applicationId 'com.suhasNet.app'
   minSdk 24
   targetSdk 35
-  versionCode 2
-  versionName '2.0.0-native-preview'
-  buildConfigField "String", "APP_NAME", "\"SuhasNet\""
+  versionCode 4
+  versionName '2.2.0-native'
+  buildConfigField "String", "APP_NAME", "\"Suhas Net\""
   buildConfigField "String", "APP_KIND", "\"net\""
   buildConfigField "String", "PEER_APP_ID", "\"com.suhasMessenger.app\""
   buildConfigField "String", "SUPABASE_URL", "\"https://ehvgxbifqtyajeersnvq.supabase.co\""
   buildConfigField "String", "SUPABASE_PUBLISHABLE_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVodmd4YmlmcXR5YWplZXJzbnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5ODYzMTQsImV4cCI6MjEwOTU2MjMxNH0.W_d6eHPWk0V7SNnJF5Vd9AxbG8SVqMjmHhIzmVOoaGY\""
  }
+ signingConfigs {
+  release {
+   storeFile file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "missing-release-key.jks")
+   storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
+   keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: ""
+   keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: ""
+  }
+ }
+ buildTypes {
+  release {
+   signingConfig signingConfigs.release
+   minifyEnabled false
+  }
+ }
  buildFeatures { buildConfig true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
+ implementation 'androidx.core:core:1.15.0'
+ implementation 'androidx.work:work-runtime:2.10.0'
  implementation 'androidx.security:security-crypto:1.1.0-alpha06'
 }
