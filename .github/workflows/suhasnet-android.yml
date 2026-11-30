@@ -1,6 +1,8 @@
 name: SuhasNet Android APK
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [suhasnet-native-android]
     paths:
