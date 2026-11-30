@@ -196,11 +196,8 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
         String callChannel = ensureCallChannel(callerId, caller, ringtoneId);
         String callUrl = trustedUrl(data.get("call_url"));
         PendingIntent answer = openApp(callUrl, ID_CALL + 1, true);
-        Intent declineIntent = new Intent(this, CallActionReceiver.class)
-                .setAction(CallActionReceiver.ACTION_DECLINE)
-                .putExtra("call_id", data.get("call_id"));
-        PendingIntent decline = PendingIntent.getBroadcast(this, ID_CALL + 2, declineIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String declineUrl = HOME + "?declineCall=" + Uri.encode(data.get("call_id") == null ? "" : data.get("call_id"));
+        PendingIntent decline = openApp(declineUrl, ID_CALL + 2, false);
         PendingIntent fullScreen = openApp(callUrl, ID_CALL + 3, true);
         Person person = new Person.Builder().setName(caller).setImportant(true).build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, callChannel)
