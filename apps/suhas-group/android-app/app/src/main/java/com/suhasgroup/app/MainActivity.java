@@ -163,10 +163,31 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean isTrustedAppUrl(String value) {
+        try {
+            Uri uri = Uri.parse(value);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && TRUSTED_HOST.equalsIgnoreCase(uri.getHost());
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private void loadHome() {
         if (!pageLoaded && webView != null) {
             pageLoaded = true;
-            webView.loadUrl(HOME_URL);
+            String target = getIntent() == null ? null : getIntent().getStringExtra("suhas_target_url");
+            webView.loadUrl(target != null && isTrustedAppUrl(target) ? target : HOME_URL);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String target = intent == null ? null : intent.getStringExtra("suhas_target_url");
+        if (webView != null && target != null && isTrustedAppUrl(target)) {
+            webView.loadUrl(target);
         }
     }
 
