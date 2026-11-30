@@ -23,11 +23,11 @@ export async function onRequestGet({ params, request }) {
     return new Response(html, { status: 404, headers: { "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "X-Robots-Tag":"noindex" } });
   }
   const media = safe(p.media_url), mediaType = String(p.media_type || "").toLowerCase();
-  const video = mediaType.startsWith("video") || /\\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(media);
-  const audio = mediaType.startsWith("audio") || /\\.(mp3|m4a|aac|ogg|wav|flac)(?:$|[?#])/i.test(media);
+  const video = mediaType.startsWith("video") || /\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(media);
+  const audio = mediaType.startsWith("audio") || /\.(mp3|m4a|aac|ogg|wav|flac)(?:$|[?#])/i.test(media);
   // Accept both MIME types (image/jpeg) and app-level labels (image/photo).
   const imageMedia = mediaType.startsWith("image") || mediaType.includes("photo") ||
-    (!video && !audio && !!media && /\\.(png|jpe?g|gif|webp|avif|heic)(?:$|[?#])/i.test(media));
+    (!video && !audio && !!media && /\.(png|jpe?g|gif|webp|avif|heic)(?:$|[?#])/i.test(media));
   let profileImage = "";
   if (p.user_id) {
     try {
@@ -68,12 +68,12 @@ export async function onRequestGet({ params, request }) {
   const description = String(p.content || (audio ? "Listen to this audio on Suhas Net" : video ? "Watch this video on Suhas Net" : "View this post on Suhas Net")).replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 240);
   const typeLabel = video ? "Video" : audio ? "Audio" : imageMedia ? "Photo" : "Post";
   const title = (p.author_name ? p.author_name + " shared a " : "A ") + typeLabel + " on Suhas Net";
-  const videoTags = video && media ? `<meta property="og:video" content="${esc(media)}"><meta property="og:video:secure_url" content="${esc(media)}"><meta property="og:video:type" content="${esc(p.media_type || "video/mp4")}">` : "";
+  const videoTags = video && media ? `<meta property="og:video" content="${esc(media)}"><meta property="og:video:secure_url" content="${esc(media)}"><meta property="og:video:type" content="${esc(p.media_type || "video/mp4")}"><meta property="og:video:width" content="720"><meta property="og:video:height" content="1280">` : "";
   const audioTags = audio && media ? `<meta property="og:audio" content="${esc(media)}"><meta property="og:audio:secure_url" content="${esc(media)}"><meta property="og:audio:type" content="${esc(p.media_type || "audio/mpeg")}">` : "";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(target)}">
-<meta property="og:type" content="${video ? "video.other" : "article"}"><meta property="og:site_name" content="Suhas Net"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(title)}"><meta property="og:url" content="${esc(origin + "/net/p/" + id)}">
+<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(origin + "/net/p/" + id)}">
+<meta property="og:type" content="${video ? "video.other" : "article"}"><meta property="og:site_name" content="Suhas Net"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="720"><meta property="og:image:alt" content="${esc(title)}"><meta property="og:url" content="${esc(origin + "/net/p/" + id)}">
 ${videoTags}${audioTags}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
-<meta http-equiv="refresh" content="0;url=${esc(target)}"></head><body><p>Opening <a href="${esc(target)}">this post on Suhas Net</a>…</p><script>location.replace(${JSON.stringify(target)})</script></body></html>`;
+</head><body><p>Opening <a href="${esc(target)}">this post on Suhas Net</a>…</p><script>location.replace(${JSON.stringify(target)})</script></body></html>`;
   return new Response(html, { headers: { "Content-Type":"text/html; charset=utf-8", "Cache-Control":"public, max-age=180", "X-Content-Type-Options":"nosniff" } });
 }
