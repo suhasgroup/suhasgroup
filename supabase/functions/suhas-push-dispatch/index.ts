@@ -71,7 +71,7 @@ async function firebaseAccessToken(sa: any) {
   if (!response.ok || !result.access_token) throw new Error("Firebase OAuth token exchange failed.");
   return result.access_token as string;
 }
-async function sendFcmToUser(db: any, userId: string, payload: Record<string, string>) {
+async function sendFcmToUser(db: any, userId: string, payload: Record<string, string>, allowedAppIds?: string[]) {
   const raw = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") || "";
   if (!raw) return { configured: false, sent: 0 };
   const sa = JSON.parse(raw);
@@ -79,11 +79,14 @@ async function sendFcmToUser(db: any, userId: string, payload: Record<string, st
     throw new Error("Firebase service-account secret is incomplete.");
   }
   const { data: devices, error } = await db.from("suhas_android_push_tokens")
-    .select("id,fcm_token").eq("user_id", userId);
+    .select("id,fcm_token,app_id").eq("user_id", userId);
   if (error) throw error;
-  if (!devices?.length) return { configured: true, sent: 0 };
+  const targetDevices = allowedAppIds?.length
+    ? (devices || []).filter((device: any) => allowedAppIds.includes(device.app_id))
+    : (devices || []);
+  if (!targetDevices.length) return { configured: true, sent: 0 };
   const accessToken = await firebaseAccessToken(sa);
-  const results = await Promise.all(devices.map(async (device: any) => {
+  const results = await Promise.all(targetDevices.map(async (device: any) => {
     try {
       const response = await fetch(
         "https://fcm.googleapis.com/v1/projects/" + sa.project_id + "/messages:send",
@@ -172,7 +175,8 @@ Deno.serve(async (req: Request) => {
         call_type: invite.is_video ? "video" : "audio",
         conversation_id: invite.conversation_id || "",
         call_url: "https://suhasgroup.pages.dev/messenger.html?incomingCall=" + encodeURIComponent(invite.call_id),
-      });
+        caller_id: invite.caller_id,
+      }, ["com.suhas.net.app", "com.suhas.messenger.app"]);
       const payload = JSON.stringify({
         title: invite.is_video ? "Incoming video call" : "Incoming audio call",
         body: callerName + " is calling you. Tap to answer.",
