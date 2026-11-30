@@ -1,6 +1,6 @@
-# SUHAS MAX — Store module
+# SUHAS GROUP — E-Commerce service
 
-This is the E-Commerce module inside the single SUHAS MAX app. Customers open it from the SUHAS MAX website; it is not a separate installable app or PWA.
+This is the E-Commerce module inside the single SUHAS GROUP app. Customers open it from the SUHAS GROUP app; it is not a separate installable app or PWA.
 
 ## Customer shopping
 - Public product catalogue with category filters, search, cart and guest checkout.
@@ -11,7 +11,7 @@ This is the E-Commerce module inside the single SUHAS MAX app. Customers open it
 
 ## Owner management
 - Open the store URL with `?admin=1` to access the admin sign-in.
-- Admin access is restricted by database RLS to the configured SUHAS MAX admin account.
+- Admin access is restricted by database RLS to the configured SUHAS GROUP admin account.
 - Admin can add, edit, hide products and update order status.
 - Product categories can be selected from suggestions or entered as a custom category.
 - Product images are entered as public HTTPS image URLs.
@@ -25,5 +25,5 @@ This is the E-Commerce module inside the single SUHAS MAX app. Customers open it
 - Frontend uses the public publishable key only. Never expose a service-role key.
 
 ## Deployment
-- Served as a path inside the existing SUHAS MAX Cloudflare Pages deployment: `/apps/suhas-max-ecommerce/`.
+- Served as a path inside the existing SUHAS GROUP Cloudflare Pages deployment: `/apps/suhas-max-ecommerce/`.
 - The root Pages workflow deploys the repository; no second app or separate install is created.
