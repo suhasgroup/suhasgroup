@@ -93,6 +93,11 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void atTop(boolean top) { pageAtTop = top; }
+
+            @JavascriptInterface
+            public String getFcmToken() {
+                return getSharedPreferences("suhas_push", MODE_PRIVATE).getString("fcm_token", "");
+            }
         }, "SuhasApp");
 
         webView.setWebViewClient(new WebViewClient() {
