@@ -75,6 +75,9 @@ public class MainActivity extends Activity {
         setContentView(root);
         ViewCompat.requestApplyInsets(root);
         configureWebView();
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+                .addOnSuccessListener(token -> getSharedPreferences("suhas_push", MODE_PRIVATE)
+                        .edit().putString("fcm_token", token).apply());
         UpdateCheckWorker.schedule(this);
         requestAppPermissions();
     }
