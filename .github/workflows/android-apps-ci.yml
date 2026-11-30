@@ -10,14 +10,6 @@ on:
       - 'apps/suhas-messenger/android-app/**'
       - 'assets/suhas-messenger.js'
       - '.github/workflows/android-apps-ci.yml'
-  push:
-    branches: [android/call-features-net-messenger-only]
-    paths:
-      - 'apps/suhas-group/android-app/**'
-      - 'apps/suhas-net/android-app/**'
-      - 'apps/suhas-messenger/android-app/**'
-      - 'assets/suhas-messenger.js'
-      - '.github/workflows/android-apps-ci.yml'
 
 permissions:
   contents: read
