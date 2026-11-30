@@ -23,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId 'com.suhas.net.app'
+        applicationId 'com.suhasNet.app'
         minSdk 23
         targetSdk 35
         versionCode = (System.getenv('APP_VERSION_CODE') ?: '1').toInteger()
