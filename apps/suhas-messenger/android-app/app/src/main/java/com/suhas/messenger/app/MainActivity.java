@@ -1,4 +1,4 @@
-package com.suhasgroup.app;
+package com.suhas.messenger.app;
 
 import android.Manifest;
 import android.app.Activity;
@@ -29,7 +29,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final int APP_PERMISSIONS_REQUEST = 4101;
-    private static final String HOME_URL = "https://suhasgroup.pages.dev/";
+    private static final String HOME_URL = "https://suhasgroup.pages.dev/messenger.html";
     private static final String TRUSTED_HOST = "suhasgroup.pages.dev";
 
     private WebView webView;
@@ -75,9 +75,13 @@ public class MainActivity extends Activity {
         setContentView(root);
         ViewCompat.requestApplyInsets(root);
         configureWebView();
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
-                .addOnSuccessListener(token -> getSharedPreferences("suhas_push", MODE_PRIVATE)
-                        .edit().putString("fcm_token", token).apply());
+        // Firebase Messaging is enabled after this package is registered
+        // in the existing SUHAS Firebase project.
+        if (!com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+                    .addOnSuccessListener(token -> getSharedPreferences("suhas_push", MODE_PRIVATE)
+                            .edit().putString("fcm_token", token).apply());
+        }
         UpdateCheckWorker.schedule(this);
         requestAppPermissions();
     }
@@ -86,7 +90,7 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " SuhasGroupApp/1.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " SuhasMessengerApp/1.0");
         settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
