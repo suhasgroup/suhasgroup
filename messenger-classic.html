@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="SUHAS Messenger is the private messaging service connected to your SUHAS-MAX profile.">
+<meta name="description" content="SUHAS Messenger is the private messaging service connected to your SUHAS NET profile.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://suhasgroup.pages.dev/messenger.html">
-<meta property="og:site_name" content="SUHAS-MAX">
-<meta property="og:title" content="SUHAS Messenger | SUHAS-MAX">
-<meta property="og:description" content="Private messaging connected to your SUHAS-MAX profile.">
+<meta property="og:site_name" content="SUHAS NET">
+<meta property="og:title" content="SUHAS NET Messenger | SUHAS GROUP">
+<meta property="og:description" content="Private messaging connected to your SUHAS NET profile.">
 <meta property="og:url" content="https://suhasgroup.pages.dev/messenger.html">
-<title>SUHAS Messenger | SUHAS-MAX</title>
+<title>SUHAS NET Messenger | SUHAS GROUP</title>
 
 
 
@@ -28,7 +28,7 @@
 <button type="button" id="messenger-compose" aria-label="New message" title="New message">✎</button>
 <button type="button" id="messenger-more" aria-label="More options" title="More options">⋮</button>
 
-<button type="button" id="messenger-back" aria-label="Open SUHAS-MAX home" title="Open SUHAS-MAX home"><img src="assets/logo.png" alt="SUHAS-MAX logo"></button>
+<button type="button" id="messenger-back" aria-label="Open SUHAS NET" title="Open SUHAS NET"><img src="assets/logo.png" alt="SUHAS GROUP logo"></button>
 </div>
 </header>
 <div class="messenger-notice" id="messenger-notice" role="button" tabindex="0">Notifications are currently off. Tap to turn on.</div>
@@ -114,7 +114,7 @@
 <script>
 (function(){
  const frame=document.getElementById('messenger-frame');
- // The embedded SUHAS-MAX page owns the single Supabase auth client.
+ // The embedded SUHAS NET page owns the single Supabase auth client.
  // Creating a second client in this shell can contend for the same session storage/refresh lock.
  frame.src=new URL('social.html?tab=messages&messenger=1&shell=1',document.baseURI).href;
  frame.style.visibility='visible';
@@ -199,7 +199,7 @@
    const feed=w?.document?.querySelector('[data-tab="feed"]');
    if(feed){feed.click();setTimeout(()=>{if(typeof w.openSuhasStoryCreator==='function')w.openSuhasStoryCreator();},350);return;}
    alert('Story creator is loading. Please try again in a moment.');
-  }catch(e){console.warn('Could not open SUHAS-MAX story creator',e);}
+  }catch(e){console.warn('Could not open SUHAS NET story creator',e);}
  });
 
  const pop=document.getElementById('messenger-popover');
@@ -251,7 +251,7 @@
    else {img.removeAttribute('src');img.hidden=true;}
    const label=name?.textContent?.trim();
    if(label)document.getElementById('messenger-menu-name').textContent=label;
-   document.getElementById('messenger-menu-handle').textContent='View your SUHAS-MAX profile';
+   document.getElementById('messenger-menu-handle').textContent='View your SUHAS NET profile';
   }catch(e){}
   menuScreen.hidden=false;document.body.classList.add('messenger-menu-open');
  }
@@ -271,7 +271,7 @@
  function refreshUnreadBadge(){try{const d=frame.contentDocument;if(!d||!unreadBadge)return;const rows=[...d.querySelectorAll('#threads .message-thread')];let count=0;rows.forEach(row=>{const badge=row.querySelector('.message-thread-unread');if(!badge)return;const n=parseInt((badge.textContent||'1').replace(/[^0-9]/g,''),10);count+=Number.isFinite(n)&&n>0?n:1;});unreadBadge.textContent=count>99?'99+':String(count);unreadBadge.dataset.count=String(count);unreadBadge.hidden=count===0;}catch(e){}}
  frame.addEventListener('load',()=>{refreshUnreadBadge();setTimeout(refreshUnreadBadge,500);setTimeout(refreshUnreadBadge,1600);});
  setInterval(refreshUnreadBadge,5000);
- // Header SUHAS logo is the only home shortcut: open SUHAS-MAX social home, never SUHAS GROUP landing page.
+ // Header SUHAS logo is the only home shortcut: open SUHAS NET social home, never SUHAS GROUP landing page.
  document.getElementById('messenger-back')?.addEventListener('click',()=>{location.href='social.html?tab=feed';});
  const bottomButtons=[...document.querySelectorAll('.messenger-bottom button')];
  function setActiveBottom(button){bottomButtons.forEach(x=>{const on=x===button;x.classList.toggle('selected',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});}
@@ -279,7 +279,7 @@
  document.querySelectorAll('.messenger-bottom [data-dest]').forEach(b=>b.addEventListener('click',()=>{if(activateChildTab(b.dataset.dest))setActiveBottom(b);}));
  document.getElementById('messenger-menu')?.addEventListener('click',()=>{setActiveBottom(document.getElementById('messenger-menu'));pop.hidden=true;openMessengerMenu();});
 
- settingsPanel.querySelectorAll('[data-mnav]').forEach(b=>b.addEventListener('click',()=>{const d=frame.contentDocument;const key=b.dataset.mnav;settingsPanel.hidden=true;if(key==='requests'){const n=d?.querySelector('[data-tab="requests"]');if(n)n.click();else location.href='social.html?tab=requests';}else if(key==='account'){location.href='social.html?profile=me';}else if(key==='privacy'||key==='active'){const n=d?.querySelector('[data-tab="settings"]');if(n)n.click();else alert('Open SUHAS-MAX Settings to manage account privacy and presence.');}else if(key==='contacts'){if('contacts'in navigator&&navigator.contacts?.select){navigator.contacts.select(['name','tel'],{multiple:true}).catch(()=>{});}else alert('Contact picker is not supported by this browser.');}else if(key==='media'){alert('Photos and media permissions are managed by your device and browser.');}else if(key==='story'){document.getElementById('messenger-create-story').click();}else if(key==='report'||key==='help'||key==='legal'){const n=d?.querySelector('[data-tab="settings"]');if(n)n.click();else alert('Support options are not available in this session.');}}));
+ settingsPanel.querySelectorAll('[data-mnav]').forEach(b=>b.addEventListener('click',()=>{const d=frame.contentDocument;const key=b.dataset.mnav;settingsPanel.hidden=true;if(key==='requests'){const n=d?.querySelector('[data-tab="requests"]');if(n)n.click();else location.href='social.html?tab=requests';}else if(key==='account'){location.href='social.html?profile=me';}else if(key==='privacy'||key==='active'){const n=d?.querySelector('[data-tab="settings"]');if(n)n.click();else alert('Open SUHAS NET Settings to manage account privacy and presence.');}else if(key==='contacts'){if('contacts'in navigator&&navigator.contacts?.select){navigator.contacts.select(['name','tel'],{multiple:true}).catch(()=>{});}else alert('Contact picker is not supported by this browser.');}else if(key==='media'){alert('Photos and media permissions are managed by your device and browser.');}else if(key==='story'){document.getElementById('messenger-create-story').click();}else if(key==='report'||key==='help'||key==='legal'){const n=d?.querySelector('[data-tab="settings"]');if(n)n.click();else alert('Support options are not available in this session.');}}));
  document.getElementById('messenger-notice').addEventListener('click',async()=>{if(!('Notification'in window)){alert('This browser does not support notifications.');return;}const permission=await Notification.requestPermission();document.getElementById('messenger-notice').textContent=permission==='granted'?'Notifications are on.':'Notifications are still off.';});
  document.getElementById('messenger-notice').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click();}});
  pop.querySelectorAll('[data-setting]').forEach(b=>b.addEventListener('click',()=>{const action=b.dataset.setting;pop.hidden=true;if(action==='home'){location.href='social.html?tab=feed';return;}if(action==='notifications'){document.getElementById('messenger-notice').click();return;}if(action==='sound'){alert('Sound and alert preferences will be available here.');return;}if(action==='privacy'){const d=frame.contentDocument;d?.querySelector('[data-tab="settings"]')?.click();return;}if(action==='account'){location.href='social.html?profile=me';}}));

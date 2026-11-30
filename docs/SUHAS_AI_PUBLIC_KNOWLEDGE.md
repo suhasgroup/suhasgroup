@@ -33,7 +33,8 @@ The Facebook links above were supplied by the owner for publication. SUHAS AI ma
 The website already references the published owner portrait and logo above. The owner has also explicitly authorized SUHAS AI to use the owner photos supplied for this project as visual references. The currently saved ChatGPT reference-image library contains the SUHAS GROUP logo only; the additional owner photos are not yet registered as persistent reference-image assets or committed as separate repository image files. Do not claim those additional binary photos are stored. Until the owner photos are added to the app's approved image storage, the original published portrait above is the verified image to share.
 
 ## SUHAS product navigation
-- SUHAS MAX: https://suhasgroup.pages.dev/app.html
+- SUHAS GROUP (main app): https://suhasgroup.pages.dev/app.html
+- SUHAS NET (social app): https://suhasgroup.pages.dev/social.html
 - Professional CV Studio: https://suhasgroup.pages.dev/resume-builder.html
 - Main Menu: https://suhasgroup.pages.dev/main-menu.html
 - SUHAS AI: https://suhasgroup.pages.dev/ai.html

@@ -13,12 +13,12 @@
 <path d="M42 123 Q65 45 155 42 H380 Q445 42 472 93 Q386 68 300 75 Q154 80 65 162Z" fill="#fff" opacity=".28"/>
 <g filter="url(#shadow)" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-style="italic" text-anchor="middle">
  <text x="177" y="326" font-size="238" fill="#00134e" stroke="#8a4b00" stroke-width="11" paint-order="stroke">S</text>
- <text x="358" y="326" font-size="226" fill="#00134e" stroke="#8a4b00" stroke-width="11" paint-order="stroke">M</text>
+ <text x="358" y="326" font-size="226" fill="#00134e" stroke="#8a4b00" stroke-width="11" paint-order="stroke">G</text>
  <text x="177" y="314" font-size="238" fill="url(#blue)" stroke="#d8f6ff" stroke-width="3" paint-order="stroke">S</text>
- <text x="358" y="314" font-size="226" fill="url(#blue2)" stroke="#d8f6ff" stroke-width="3" paint-order="stroke">M</text>
+ <text x="358" y="314" font-size="226" fill="url(#blue2)" stroke="#d8f6ff" stroke-width="3" paint-order="stroke">G</text>
 </g>
 <path d="M255 130 V344" stroke="#00134f" stroke-width="10" opacity=".85" filter="url(#shadow)"/>
 <path d="M255 126 V340" stroke="#fff" stroke-width="3" opacity=".8"/>
-<text x="256" y="393" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="43" font-weight="900" letter-spacing="1.2" fill="#00134f" stroke="#ffdf37" stroke-width="1.5" paint-order="stroke" filter="url(#shadow)">SUHAS MAX</text>
+<text x="256" y="393" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="43" font-weight="900" letter-spacing="1.2" fill="#00134f" stroke="#ffdf37" stroke-width="1.5" paint-order="stroke" filter="url(#shadow)">SUHAS GROUP</text>
 <path d="M43 412 Q90 472 170 472 H354 Q424 472 469 432" fill="none" stroke="#fff17a" stroke-width="5" opacity=".8"/>
 </svg>
