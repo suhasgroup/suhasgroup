@@ -17,7 +17,7 @@
   var detail=document.createElement('small');detail.textContent='A new version is ready. Install now to update SUHAS GROUP.';
   copy.append(title,detail);
   var actions=document.createElement('span');actions.className='suhas-update-actions';
-  var install=document.createElement('button');install.type='button';install.className='suhas-update-install';install.textContent='Install Now';
+  var install=document.createElement('button');install.type='button';install.className='suhas-update-install';install.textContent='Install now-';
   var close=document.createElement('button');close.type='button';close.className='suhas-update-close';close.setAttribute('aria-label','Dismiss update notification');close.textContent='×';
   close.addEventListener('click',function(){toast.remove();});
   install.addEventListener('click',function(){
