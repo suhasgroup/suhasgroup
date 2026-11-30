@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
     return response;
   }
   private void showPeopleSearch(){
-    frame(appName(),false);
+    frame(appName(),!isMessenger());
     body.addView(label("Find people",24,BLUE,true));
     body.addView(label("Search Suhas Net members by name, role, company or skills.",13,"#667085",false));
     EditText query=new EditText(this);query.setSingleLine(true);query.setHint("Search people");query.setPadding(14,4,14,4);query.setBackground(bg("#FFFFFF",12));
