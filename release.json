@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.30.1",
-  "published_at": "2026-11-30T06:30:00.000Z",
+  "version": "2026.11.30.2",
+  "published_at": "2026-11-30T12:30:00.000Z",
   "notify_after_days": 0,
-  "update_message": "Welcome screen simplified; software update notice now shows Install now-.",
+  "update_message": "Messenger redesigned: new chat list, bottom navigation, 3-dot menu and faster audio/video calling.",
   "mandatory": false
 }
