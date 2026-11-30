@@ -2,6 +2,14 @@ name: Verify SUHAS Android apps
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [android/suhas-group-webview]
+    paths:
+      - 'apps/suhas-group/android-app/**'
+      - 'apps/suhas-net/android-app/**'
+      - 'apps/suhas-messenger/android-app/**'
+      - 'assets/suhas-messenger.js'
+      - '.github/workflows/android-apps-ci.yml'
   push:
     branches: [android/call-features-net-messenger-only]
     paths:
