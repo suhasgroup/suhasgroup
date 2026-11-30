@@ -82,47 +82,34 @@ body .tabbar,body .social-mobile-nav,body .mobile-bottom-nav,body .bottom-nav,bo
 <script src="assets/auth.js?v=20261111-independent-max"></script>
 <script src="assets/script.js"></script>
 <script>
-(async function(){ var s=(await sb.auth.getSession()).data.session; if(s){ var p=await sb.from('suhas_member_profiles').select('profile_complete').eq('user_id',s.user.id).maybeSingle(); location.replace('main-menu.html'); } })();
-var installPromptEvent = null;
-window.addEventListener('beforeinstallprompt', function(ev){ ev.preventDefault(); installPromptEvent = ev; document.getElementById('install-note').style.display='block'; });
-function checkO5Email(){
-  var isO5 = document.getElementById('email').value.trim().toLowerCase().endsWith('@o5-intl.com');
-  document.getElementById('role-wrap').style.display = isO5 ? 'none' : '';
-  document.getElementById('o5-note').style.display = isO5 ? 'block' : 'none';
-  return isO5;
-}
-document.getElementById('email').addEventListener('input', checkO5Email);
-document.getElementById('install-app').addEventListener('click', async function(){
-  if(!installPromptEvent){ showMsg('msg','If the install prompt is not available, open your browser menu and choose “Install app” or “Add to Home screen”.',true); return; }
-  installPromptEvent.prompt();
-  await installPromptEvent.userChoice;
-  installPromptEvent=null;
-  document.getElementById('install-note').style.display='none';
-});
-document.getElementById('tg').addEventListener('click', function(){ var p=document.getElementById('password'); var h=p.type==='password'; p.type=h?'text':'password'; this.textContent=h?'Hide':'Show'; });
-document.getElementById('signup-form').addEventListener('submit', async function(e){
-  e.preventDefault();
-  var btn=document.getElementById('sub'); btn.disabled=true; btn.textContent='Creating account...';
-  var fullName=document.getElementById('name').value.trim();
-  var emailVal=document.getElementById('email').value.trim().toLowerCase();
-  var passVal=document.getElementById('password').value;
-  var isO5 = checkO5Email();
-  var roleVal = isO5 ? 'o5_employee' : document.getElementById('role').value;
-  if(passVal.length < 8){showMsg('msg','Please use at least 8 characters for a secure password.',false);reset();return;}
-  function reset(){ btn.disabled=false; btn.textContent='Sign Up'; }
-  try{
-    var r = await sb.auth.signUp({ email: emailVal, password: passVal, options:{ data:{ full_name: fullName, account_type: roleVal, workspace: isO5 ? 'o5' : 'suhas', requested_role: 'USER' } } });
-    if(r.error){ showMsg('msg', r.error.message, false); reset(); return; }
-    if(r.data.user && r.data.user.identities && r.data.user.identities.length === 0){ showMsg('msg','This email is already registered. Please login.', false); reset(); return; }
-    if(r.data.session){
-      showMsg('msg','Your account is ready! Opening SUHAS GROUP…', true);
-      btn.textContent='Account created';
-      setTimeout(function(){ location.replace('main-menu.html'); }, 500);
-    } else {
-      showMsg('msg','Your account request was received, but email confirmation is still required by the current authentication settings. Please contact support or try again after confirmation is disabled.', false);
-      reset();
-    }
-  }catch(err){ showMsg('msg','Error: '+err.message,false); reset(); }
+(async function(){var s=(await sb.auth.getSession()).data.session;if(s){location.replace('main-menu.html');}})();
+var installPromptEvent=null;
+window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();installPromptEvent=ev;document.getElementById('install-note').style.display='block';});
+function checkO5Email(){var isO5=document.getElementById('email').value.trim().toLowerCase().endsWith('@o5-intl.com');document.getElementById('role-wrap').style.display=isO5?'none':'';document.getElementById('o5-note').style.display=isO5?'block':'none';return isO5;}
+document.getElementById('email').addEventListener('input',checkO5Email);
+document.getElementById('install-app').addEventListener('click',async function(){if(!installPromptEvent){showMsg('msg','If the install prompt is not available, open your browser menu and choose “Install app” or “Add to Home screen”.',true);return;}installPromptEvent.prompt();await installPromptEvent.userChoice;installPromptEvent=null;document.getElementById('install-note').style.display='none';});
+document.getElementById('tg').addEventListener('click',function(){var p=document.getElementById('password');var h=p.type==='password';p.type=h?'text':'password';this.textContent=h?'Hide':'Show';});
+document.getElementById('signup-form').addEventListener('submit',async function(e){
+ e.preventDefault();
+ var btn=document.getElementById('sub');btn.disabled=true;btn.textContent='Creating account...';
+ var fullName=document.getElementById('name').value.trim();
+ var emailVal=document.getElementById('email').value.trim().toLowerCase();
+ var passVal=document.getElementById('password').value;
+ var isO5=checkO5Email();var roleVal=isO5?'o5_employee':document.getElementById('role').value;
+ function reset(){btn.disabled=false;btn.textContent='Sign Up';}
+ if(passVal.length<8){showMsg('msg','Please use at least 8 characters for a secure password.',false);reset();return;}
+ try{
+  var r=await sb.auth.signUp({email:emailVal,password:passVal,options:{data:{full_name:fullName,account_type:roleVal,workspace:isO5?'o5':'suhas',requested_role:'USER'}}});
+  if(r.error){showMsg('msg',r.error.message,false);reset();return;}
+  if(r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){showMsg('msg','This email is already registered. Please log in.',false);reset();return;}
+  if(r.data.session){
+   var out=await sb.auth.signOut();
+   if(out.error){showMsg('msg','Account created, but automatic sign-out did not complete. Please sign out before continuing.',false);reset();return;}
+  }
+  showMsg('msg','Account created successfully. Please log in with your new email and password. Check your email first if confirmation is requested.',true);
+  btn.textContent='Account created';
+  setTimeout(function(){location.replace('login.html?registered=1&email='+encodeURIComponent(emailVal));},900);
+ }catch(err){showMsg('msg','Unable to complete sign up. Please check your connection and try again.',false);reset();}
 });
 </script>
 </body></html>
