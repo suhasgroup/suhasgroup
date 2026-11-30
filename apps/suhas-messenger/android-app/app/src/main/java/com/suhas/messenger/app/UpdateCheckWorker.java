@@ -1,4 +1,4 @@
-package com.suhasgroup.app;
+package com.suhas.messenger.app;
 
 import android.Manifest;
 import android.app.NotificationChannel;
@@ -31,7 +31,7 @@ import java.net.URL;
 import java.util.concurrent.TimeUnit;
 
 public class UpdateCheckWorker extends Worker {
-    private static final String CHANNEL_ID = "suhas_group_updates";
+    private static final String CHANNEL_ID = "suhas_messenger_updates";
     private static final int NOTIFICATION_ID = 7101;
     private static final String RELEASES_API =
             "https://api.github.com/repos/suhasgroupin-web/suhasgroup/releases/latest";
@@ -49,7 +49,7 @@ public class UpdateCheckWorker extends Worker {
                 .setConstraints(constraints)
                 .build();
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                "suhas-group-update-check",
+                "suhas-messenger-update-check",
                 androidx.work.ExistingPeriodicWorkPolicy.KEEP,
                 request);
     }
@@ -87,7 +87,7 @@ public class UpdateCheckWorker extends Worker {
                 JSONObject asset = assets.optJSONObject(i);
                 if (asset == null) continue;
                 String name = asset.optString("name", "");
-                if (name.toLowerCase().endsWith(".apk")) {
+                if (name.equalsIgnoreCase("SUHAS-Messenger.apk")) {
                     apkUrl = asset.optString("browser_download_url", null);
                     break;
                 }
@@ -133,9 +133,9 @@ public class UpdateCheckWorker extends Worker {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "SUHAS GROUP Software Updates",
+                    CHANNEL_ID, "SUHAS Messenger Software Updates",
                     NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("Notifications when a new SUHAS GROUP version is available.");
+            channel.setDescription("Notifications when a new SUHAS Messenger version is available.");
             manager.createNotificationChannel(channel);
         }
 
@@ -151,9 +151,9 @@ public class UpdateCheckWorker extends Worker {
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
                 .setContentTitle("Software Updated")
-                .setContentText("Install now — new SUHAS GROUP update (" + releaseTag + ").")
+                .setContentText("Install now — new SUHAS Messenger update (" + releaseTag + ").")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("A new SUHAS GROUP update is available. Tap Install now to download and update."))
+                        .bigText("A new SUHAS Messenger update is available. Tap Install now to download and update."))
                 .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_launcher_logo))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
