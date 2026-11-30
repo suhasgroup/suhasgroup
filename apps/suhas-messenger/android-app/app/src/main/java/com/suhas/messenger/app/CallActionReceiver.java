@@ -1,4 +1,4 @@
-package com.suhasgroup.app;
+package com.suhas.messenger.app;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -7,7 +7,7 @@ import android.content.Intent;
 import androidx.core.app.NotificationManagerCompat;
 
 public class CallActionReceiver extends BroadcastReceiver {
-    public static final String ACTION_DECLINE = "com.suhasgroup.app.DECLINE_CALL";
+    public static final String ACTION_DECLINE = "com.suhas.messenger.app.DECLINE_CALL";
 
     @Override
     public void onReceive(Context context, Intent intent) {
