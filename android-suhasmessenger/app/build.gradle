@@ -3,16 +3,16 @@ android {
  namespace 'com.suhas.nativeapp'
  compileSdk 35
  defaultConfig {
-  applicationId 'com.suhasMessenger.app'
+  applicationId 'com.suhasmess.app'
   minSdk 24
   targetSdk 35
-  versionCode 3
-  versionName '1.2.0-native'
+  versionCode 4
+  versionName '1.3.0-native'
   buildConfigField "String", "APP_NAME", "\"Suhas Messenger\""
   buildConfigField "String", "APP_KIND", "\"messenger\""
-  buildConfigField "String", "PEER_APP_ID", "\"com.suhasNet.app\""
+  buildConfigField "String", "PEER_APP_ID", "\"com.suhasnet.app\""
   buildConfigField "String", "SUPABASE_URL", "\"https://ehvgxbifqtyajeersnvq.supabase.co\""
-  buildConfigField "String", "SUPABASE_PUBLISHABLE_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVodmd4YmlmcXR5YWplZXJzbnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5ODYzMTQsImV4cCI6MjEwOTU2MjMxNH0.W_d6eHPWk0V7SNnJF5Vd9AxbG8SVqMjmHhIzmVOoaGY\""
+  buildConfigField "String", "SUPABASE_PUBLISHABLE_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6ImVodmd4YmlmcXR5YWplZXJzbnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5ODYzMTQsImV4cCI6MjEwOTU2MjMxNH0.W_d6eHPWk0V7SNnJF5Vd9AxbG8SVqMjmHhIzmVOoaGY\""
  }
  signingConfigs {
   release {
