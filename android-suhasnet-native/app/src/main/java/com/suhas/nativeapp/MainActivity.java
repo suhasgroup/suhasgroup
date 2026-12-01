@@ -32,6 +32,9 @@ public class MainActivity extends Activity {
     getWindow().setNavigationBarColor(Color.WHITE);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     UpdateNotifier.start(this,isMessenger()?"suhasmessenger-latest":"suhasnet-latest",appName());
+    if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+      requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},9101);
+    }
     try{
       MasterKey key=new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
       session=EncryptedSharedPreferences.create(this,"suhas_native_session",key,
@@ -271,6 +274,12 @@ public class MainActivity extends Activity {
   private void signOut(){
     IO.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+"/auth/v1/logout").openConnection();c.setRequestMethod("POST");c.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);c.setRequestProperty("Authorization","Bearer "+token);c.getResponseCode();c.disconnect();}catch(Exception ignored){}
       runOnUiThread(()->{session.edit().clear().apply();token="";refresh="";email="";login();});});
+  }
+  @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+    super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+    if(requestCode==9101 && grantResults.length>0 && grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){
+      UpdateNotifier.start(this,isMessenger()?"suhasmessenger-latest":"suhasnet-latest",appName());
+    }
   }
   @Override public void onBackPressed(){if(!isMessenger()&&!page.equals("Home")){page="Home";showPage();}else super.onBackPressed();}
 }
