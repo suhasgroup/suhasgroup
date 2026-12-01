@@ -1,0 +1,102 @@
+name: Publish native Android APK downloads to SUHAS GROUP Pages
+
+on:
+  workflow_run:
+    workflows: ["Native SuhasNet and SuhasMessenger Signed Android APKs"]
+    types: [completed]
+    branches: [native-package-ids-install-links-20261201]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: suhas-native-apk-pages-publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SUHAS GROUP main site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download SUHAS Net APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SuhasNet-Native-Release-APK
+          path: /tmp/native-apks/suhasnet
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Download SUHAS Messenger APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SuhasMessenger-Native-Release-APK
+          path: /tmp/native-apks/suhasmess
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Checkout native release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: native-source
+
+      - name: Build SUHAS GROUP website and add native APKs
+        run: |
+          set -euo pipefail
+          bash scripts/build-sites.sh /tmp/suhas-group-site
+          mkdir -p /tmp/suhas-group-site/suhasnet/download /tmp/suhas-group-site/suhasmess/download
+          install -m 0644 /tmp/native-apks/suhasnet/SuhasNet.apk /tmp/suhas-group-site/suhasnet/download/SuhasNet.apk
+          install -m 0644 /tmp/native-apks/suhasmess/SuhasMessenger.apk /tmp/suhas-group-site/suhasmess/download/SuhasMessenger.apk
+          test -s /tmp/suhas-group-site/suhasnet/download/SuhasNet.apk
+          test -s /tmp/suhas-group-site/suhasmess/download/SuhasMessenger.apk
+
+          NET_GRADLE="native-source/android-suhasnet-native/app/build.gradle"
+          MESS_GRADLE="native-source/android-suhasmessenger/app/build.gradle"
+          NET_CODE=$(sed -nE 's/.*versionCode[[:space:]]+([0-9]+).*/\1/p' "$NET_GRADLE" | head -1)
+          NET_NAME=$(sed -nE "s/.*versionName[[:space:]]+'([^']+)'.*/\1/p" "$NET_GRADLE" | head -1)
+          MESS_CODE=$(sed -nE 's/.*versionCode[[:space:]]+([0-9]+).*/\1/p' "$MESS_GRADLE" | head -1)
+          MESS_NAME=$(sed -nE "s/.*versionName[[:space:]]+'([^']+)'.*/\1/p" "$MESS_GRADLE" | head -1)
+          test -n "$NET_CODE" && test -n "$NET_NAME" && test -n "$MESS_CODE" && test -n "$MESS_NAME"
+          jq -n --argjson versionCode "$NET_CODE" --arg versionName "$NET_NAME" --arg apkUrl "https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk" '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl}' > /tmp/suhas-group-site/suhasnet/download/update.json
+          jq -n --argjson versionCode "$MESS_CODE" --arg versionName "$MESS_NAME" --arg apkUrl "https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk" '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl}' > /tmp/suhas-group-site/suhasmess/download/update.json
+
+      - name: Read SUHAS GROUP Cloudflare Pages production branch
+        id: pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/suhasgroup")
+          branch=$(printf '%s' "$response" | jq -er '.result.production_branch')
+          echo "production_branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy SUHAS GROUP site and public APK files
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: /tmp/suhas-group-site
+          command: pages deploy . --project-name=suhasgroup --branch=${{ steps.pages.outputs.production_branch }}
+
+      - name: Verify public download pages and APK files
+        run: |
+          set -euo pipefail
+          for url in \
+            https://suhasgroup.pages.dev/suhasnet/download/ \
+            https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk \
+            https://suhasgroup.pages.dev/suhasmess/download/ \
+            https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk; do
+            curl --fail --silent --show-error --location --output /dev/null "$url"
+          done
+          echo "Both public download pages and APK files are reachable."
