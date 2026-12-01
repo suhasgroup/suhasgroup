@@ -1,167 +1,277 @@
 package com.suhas.nativeapp;
 
-import android.app.*;
-import android.os.*;
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.view.*;
-import android.widget.*;
-import androidx.security.crypto.EncryptedSharedPreferences;
-import androidx.security.crypto.MasterKey;
-import org.json.JSONObject;
-import java.io.*;
-import java.net.*;
-import java.nio.charset.StandardCharsets;
-import java.util.concurrent.*;
+import android.view.MotionEvent;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends Activity {
-  private static final String BLUE="#0B2E68", YELLOW="#FFD629", BG="#F3F5F8";
-  private static final ExecutorService IO=Executors.newSingleThreadExecutor();
-  private android.content.SharedPreferences session;
-  private LinearLayout root, body, nav;
-  private String token="", refresh="", email="", page="Home";
-  private boolean busy=false;
-  private boolean isMessenger(){return "messenger".equals(BuildConfig.APP_KIND);}
-  private String appName(){return BuildConfig.APP_NAME;}
+    private static final String HOME = "messenger".equals(BuildConfig.APP_KIND)
+            ? "https://suhasgroup.pages.dev/messenger.html"
+            : "https://suhasgroup.pages.dev/social.html#/home";
+    private static final int REQ_MEDIA = 7001, REQ_FILE = 7002, REQ_NOTIF = 7003;
+    private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
+    private PermissionRequest pendingWebPermission;
+    private String[] pendingResources = new String[0];
+    private boolean showingOffline = false;
+    private String lastUrl = HOME;
+    private float touchDownX, touchDownY;
+    private ConnectivityManager connectivity;
+    private ConnectivityManager.NetworkCallback networkCallback;
 
-  @Override public void onCreate(Bundle b){
-    super.onCreate(b);
-    getWindow().setStatusBarColor(Color.parseColor(BLUE));
-    getWindow().setNavigationBarColor(Color.WHITE);
-    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-    UpdateNotifier.start(this,isMessenger()?"suhasmessenger-latest":"suhasnet-latest",appName());
-    try{
-      MasterKey key=new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
-      session=EncryptedSharedPreferences.create(this,"suhas_native_session",key,
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
-    }catch(Exception e){
-      new AlertDialog.Builder(this).setTitle("Secure storage unavailable")
-        .setMessage("SUHAS cannot safely open the saved account on this device. No unencrypted token storage was created.")
-        .setPositiveButton("Close",(d,w)->finish()).show();
-      return;
-    }
-    token=session.getString("access_token",""); refresh=session.getString("refresh_token",""); email=session.getString("email","");
-    if(token.isEmpty()||refresh.isEmpty()) login(); else renewSession();
-  }
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        final boolean mess = "messenger".equals(BuildConfig.APP_KIND);
+        final int brand = Color.parseColor(mess ? "#0084FF" : "#0A66C2");
+        getWindow().setStatusBarColor(brand);
+        getWindow().setNavigationBarColor(Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        try { UpdateNotifier.start(this, mess ? "suhasmessenger-latest" : "suhasnet-latest", BuildConfig.APP_NAME); } catch (Exception ignored) { }
+        web = new WebView(this);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        web.setBackgroundColor(Color.WHITE);
+        FrameLayout shell = new FrameLayout(this);
+        shell.setBackgroundColor(brand);
+        shell.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        // Android 15 draws edge-to-edge: keep the page clear of the status bar, nav bar and keyboard.
+        shell.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top, bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                top = i.top; bottom = i.bottom;
+            } else {
+                top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(0, top, 0, bottom);
+            return insets;
+        });
+        setContentView(shell, new ViewGroup.LayoutParams(-1, -1));
 
-  private GradientDrawable bg(String c,int r){GradientDrawable d=new GradientDrawable();d.setColor(Color.parseColor(c));d.setCornerRadius(r);return d;}
-  private TextView label(String s,int size,String color,boolean bold){
-    TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.parseColor(color));
-    if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
-  }
-  private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
-  private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
-  private LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
-  private void frame(String title,boolean withNav){
-    root=col();root.setBackgroundColor(Color.parseColor(BG));
-    LinearLayout bar=row();bar.setPadding(18,12,14,12);bar.setBackgroundColor(Color.parseColor(BLUE));
-    TextView mark=label(isMessenger()?"S | M":"S | N",22,YELLOW,true);bar.addView(mark,lp(-2,-2));
-    TextView name=label("  "+title,18,"#FFFFFF",true);bar.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-    TextView menu=label("⋮",28,"#FFFFFF",true);menu.setGravity(Gravity.CENTER);bar.addView(menu,lp(34,42));menu.setOnClickListener(v->menu());
-    root.addView(bar);
-    ScrollView scroll=new ScrollView(this);body=col();body.setPadding(14,14,14,18);scroll.addView(body);
-    root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-    if(withNav&&!isMessenger()) bottomNav();
-    setContentView(root);
-  }
-  private void bottomNav(){
-    nav=row();nav.setBackgroundColor(Color.WHITE);nav.setPadding(3,5,3,5);
-    String[] tabs={"Home","Friends","Video","Reels","Alerts","Profile"};
-    for(String tab:tabs){
-      TextView b=label(tab,10,page.equals(tab)?BLUE:"#667085",page.equals(tab));b.setGravity(Gravity.CENTER);
-      nav.addView(b,new LinearLayout.LayoutParams(0,52,1));b.setOnClickListener(v->{page=tab;showPage();});
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setLoadsImagesAutomatically(true);
+        s.setUserAgentString(s.getUserAgentString() + " " + (mess ? "SuhasMessengerAndroid/2.0" : "SuhasNetAndroid/2.0"));
+
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(true);
+        cookies.setAcceptThirdPartyCookies(web, true);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !openInsideApp(request.getUrl());
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                if (url != null && url.startsWith("https://") && !url.contains(".supabase.co")) {
+                    lastUrl = url;
+                    showingOffline = false;
+                }
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) showOffline();
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> handleWebPermission(request));
+            }
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), REQ_FILE);
+                } catch (Exception e) {
+                    fileCallback.onReceiveValue(null);
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        // Pull down at the top of the page to refresh the Suhas Net content.
+        web.setOnTouchListener((view, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                touchDownX = event.getX();
+                touchDownY = event.getY();
+            } else if (event.getAction() == MotionEvent.ACTION_UP) {
+                float dy = event.getY() - touchDownY;
+                float dx = Math.abs(event.getX() - touchDownX);
+                if (dy > 145 && dx < 90 && web.getScrollY() <= 0 && !showingOffline) {
+                    web.clearCache(false);
+                    web.reload();
+                }
+            }
+            return false;
+        });
+
+        watchNetwork();
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+        }
+        Uri link = getIntent() == null ? null : getIntent().getData();
+        web.loadUrl(link != null && isInternal(link) ? link.toString() : HOME);
     }
-    root.addView(nav);
-  }
-  private void card(String title,String detail,String action,Runnable click){
-    LinearLayout c=col();c.setBackground(bg("#FFFFFF",16));c.setPadding(16,14,16,14);
-    LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=10;body.addView(c,p);
-    c.addView(label(title,17,"#172B4D",true));
-    TextView d=label(detail,13,"#667085",false);LinearLayout.LayoutParams dp=lp(-1,-2);dp.topMargin=5;c.addView(d,dp);
-    if(action!=null){TextView a=label(action+"   ›",14,BLUE,true);a.setPadding(0,12,0,0);c.addView(a);c.setOnClickListener(v->click.run());}
-  }
-  private void showPage(){
-    frame(appName(),true);
-    if(isMessenger()){showMessenger();return;}
-    switch(page){
-      case "Home":
-        card("Welcome to Suhas Net","Your professional network by SUHAS GROUP.",null,null);
-        card("Create a post","Share an update with your connections.","Create post",()->info("Post composer","The native post composer and existing feed API are in the next migration stage."));
-        card("My network","Connect with colleagues and professionals.","Open friends",()->{page="Friends";showPage();});
-        card("Jobs & Careers","Explore professional opportunities.","Explore",()->info("Careers","Native careers integration is planned next."));
-        break;
-      case "Friends":card("My Network","Native friends and connection-request data adapter is not connected yet.","Refresh",()->info("Network","No existing user records were changed."));break;
-      case "Video":card("Video","Native video feed and upload experience.","Next stage",()->{});break;
-      case "Reels":card("Reels","Native short-video experience.","Next stage",()->{});break;
-      case "Alerts":card("Notifications","Native notification centre.","Refresh",()->info("Notifications","Notification data integration is in progress."));break;
-      case "Profile":card("My Profile",email,"Sign out",()->signOut());break;
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        Uri link = intent == null ? null : intent.getData();
+        if (link != null && isInternal(link)) web.loadUrl(link.toString());
     }
-  }
-  private void showMessenger(){
-    frame(appName(),false);
-    card("Chats","Your existing conversations will be connected to the native chat list.","Open chats",()->info("Chats","Native conversation and Supabase Realtime adapter is in progress."));
-    card("People","Find your Suhas Net contacts.","Find people",()->info("People","Native people search is in the next migration stage."));
-    card("Calls","Audio and video calling.","Calls",()->info("Calls","Native WebRTC calling is not connected yet."));
-    card("Account",email,"Sign out",()->signOut());
-  }
-  private void menu(){
-    String[] items=isMessenger()?new String[]{"Chats","People","Calls","Profile","Sign out"}:new String[]{"Home","Friends","Video","Reels","Alerts","Profile","Sign out"};
-    new AlertDialog.Builder(this).setTitle(appName()).setItems(items,(d,w)->{
-      if(items[w].equals("Sign out"))signOut();
-      else if(isMessenger())info(items[w],"This native feature is being migrated.");
-      else{page=items[w];showPage();}
-    }).show();
-  }
-  private void info(String title,String msg){new AlertDialog.Builder(this).setTitle(title).setMessage(msg).setPositiveButton("OK",null).show();}
-  private void login(){
-    frame(appName(),false);body.addView(label("Welcome back",26,BLUE,true));
-    body.addView(label("Sign in to continue to "+appName()+".",14,"#667085",false));
-    EditText em=new EditText(this);em.setHint("Email address");em.setSingleLine(true);em.setInputType(33);em.setPadding(14,4,14,4);em.setBackground(bg("#FFFFFF",12));
-    LinearLayout.LayoutParams p=lp(-1,54);p.topMargin=22;body.addView(em,p);
-    EditText pw=new EditText(this);pw.setHint("Password");pw.setSingleLine(true);pw.setInputType(129);pw.setPadding(14,4,14,4);pw.setBackground(bg("#FFFFFF",12));
-    LinearLayout.LayoutParams q=lp(-1,54);q.topMargin=12;body.addView(pw,q);
-    TextView go=label("Sign In",16,"#FFFFFF",true);go.setGravity(Gravity.CENTER);go.setBackground(bg(BLUE,12));
-    LinearLayout.LayoutParams r=lp(-1,52);r.topMargin=18;body.addView(go,r);
-    TextView msg=label("",13,"#B42318",false);msg.setPadding(2,12,2,2);body.addView(msg);
-    go.setOnClickListener(v->{
-      String e=em.getText().toString().trim(),pass=pw.getText().toString();
-      if(e.isEmpty()||pass.isEmpty()){msg.setText("Enter your email and password.");return;}
-      if(busy)return;busy=true;go.setText("Signing in…");msg.setText("");
-      IO.execute(()->{try{
-        JSONObject data=new JSONObject();data.put("email",e);data.put("password",pass);
-        JSONObject result=post("/auth/v1/token?grant_type=password",data,null);
-        String a=result.optString("access_token"),rr=result.optString("refresh_token");
-        if(a.isEmpty()||rr.isEmpty())throw new Exception("No session returned");
-        runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).apply();busy=false;showPage();});
-      }catch(Exception ex){runOnUiThread(()->{busy=false;go.setText("Sign In");msg.setText("Sign in failed. Check your email, password and connection.");});}});
-    });
-  }
-  private JSONObject post(String path,JSONObject data,String bearer)throws Exception{
-    HttpURLConnection c=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+path).openConnection();
-    c.setRequestMethod("POST");c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setDoOutput(true);
-    c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);
-    c.setRequestProperty("Authorization","Bearer "+(bearer==null?BuildConfig.SUPABASE_PUBLISHABLE_KEY:bearer));
-    try(OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}
-    int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();
-    ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
-    String response=new String(bytes.toByteArray(),StandardCharsets.UTF_8);c.disconnect();
-    if(code<200||code>=300)throw new IOException("Auth request returned "+code);
-    return new JSONObject(response);
-  }
-  private void renewSession(){
-    if(refresh.isEmpty()){session.edit().clear().apply();login();return;}
-    IO.execute(()->{try{
-      JSONObject b=new JSONObject();b.put("refresh_token",refresh);
-      JSONObject r=post("/auth/v1/token?grant_type=refresh_token",b,null);
-      String a=r.optString("access_token"),rr=r.optString("refresh_token");if(a.isEmpty()||rr.isEmpty())throw new Exception("No renewed session");
-      runOnUiThread(()->{token=a;refresh=rr;session.edit().putString("access_token",a).putString("refresh_token",rr).apply();showPage();});
-    }catch(Exception e){runOnUiThread(()->{session.edit().clear().apply();token="";refresh="";login();});}});
-  }
-  private void signOut(){
-    IO.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+"/auth/v1/logout").openConnection();c.setRequestMethod("POST");c.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);c.setRequestProperty("Authorization","Bearer "+token);c.getResponseCode();c.disconnect();}catch(Exception ignored){}
-      runOnUiThread(()->{session.edit().clear().apply();token="";refresh="";email="";login();});});
-  }
-  @Override public void onBackPressed(){if(!isMessenger()&&!page.equals("Home")){page="Home";showPage();}else super.onBackPressed();}
+
+    private boolean isInternal(Uri uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+        String host = uri.getHost() == null ? "" : uri.getHost();
+        return scheme.equals("https") &&
+                (host.equals("suhasgroup.pages.dev") || host.equals("suhasmax.pages.dev") || host.endsWith(".supabase.co"));
+    }
+
+    private boolean openInsideApp(Uri uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+        if (scheme.equals("file") || scheme.equals("about") || scheme.equals("blob") || scheme.equals("data")) return true;
+        if (isInternal(uri)) return true;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+        catch (ActivityNotFoundException ignored) { }
+        return false;
+    }
+
+    private void showOffline() {
+        if (showingOffline) return;
+        showingOffline = true;
+        web.loadUrl("file:///android_asset/offline.html");
+    }
+
+    private void watchNetwork() {
+        connectivity = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) {
+                runOnUiThread(() -> {
+                    if (showingOffline) {
+                        showingOffline = false;
+                        web.loadUrl(lastUrl);
+                    }
+                });
+            }
+        };
+        try { connectivity.registerDefaultNetworkCallback(networkCallback); }
+        catch (Exception e) { networkCallback = null; }
+    }
+
+    private void handleWebPermission(PermissionRequest request) {
+        Uri origin = request.getOrigin();
+        if (origin == null || !isInternal(origin)) {
+            request.deny();
+            return;
+        }
+        List<String> allowed = new ArrayList<>();
+        List<String> need = new ArrayList<>();
+        for (String resource : request.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                allowed.add(resource);
+                if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+                    need.add(Manifest.permission.CAMERA);
+            } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                allowed.add(resource);
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                    need.add(Manifest.permission.RECORD_AUDIO);
+            }
+        }
+        if (allowed.isEmpty()) {
+            request.deny();
+            return;
+        }
+        if (need.isEmpty()) {
+            request.grant(allowed.toArray(new String[0]));
+            return;
+        }
+        pendingWebPermission = request;
+        pendingResources = allowed.toArray(new String[0]);
+        requestPermissions(need.toArray(new String[0]), REQ_MEDIA);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code == REQ_MEDIA && pendingWebPermission != null) {
+            boolean allowed = results.length > 0;
+            for (int result : results) if (result != PackageManager.PERMISSION_GRANTED) allowed = false;
+            PermissionRequest request = pendingWebPermission;
+            pendingWebPermission = null;
+            if (allowed) request.grant(pendingResources);
+            else request.deny();
+            pendingResources = new String[0];
+        }
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == REQ_FILE && fileCallback != null) {
+            Uri[] selected = null;
+            if (result == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    selected = new Uri[n];
+                    for (int i = 0; i < n; i++) selected[i] = data.getClipData().getItemAt(i).getUri();
+                } else if (data.getData() != null) selected = new Uri[]{data.getData()};
+            }
+            fileCallback.onReceiveValue(selected);
+            fileCallback = null;
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (!showingOffline && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+
+    @Override protected void onDestroy() {
+        if (connectivity != null && networkCallback != null)
+            try { connectivity.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) { }
+        if (pendingWebPermission != null) {
+            try { pendingWebPermission.deny(); } catch (Exception ignored) { }
+            pendingWebPermission = null;
+        }
+        if (fileCallback != null) {
+            fileCallback.onReceiveValue(null);
+            fileCallback = null;
+        }
+        if (web != null) {
+            web.stopLoading();
+            web.destroy();
+        }
+        super.onDestroy();
+    }
 }
