@@ -14,7 +14,7 @@ const must=r=>{if(r&&r.error)throw r.error;return r};
 async function profs(ids){ids=[...new Set(ids.filter(Boolean))].filter(i=>!PC[i]);if(!ids.length)return;const r=await sb.from('suhas_public_profiles').select('user_id,full_name,position,company,headline,profile_photo_url').in('user_id',ids);(r.data||[]).forEach(p=>PC[p.user_id]=p);ids.forEach(i=>{if(!PC[i])PC[i]={user_id:i,full_name:'Suhas Net Member'}})}
 const nm=id=>(PC[id]&&PC[id].full_name)||'Suhas Net Member';
 const photo=id=>safeUrl(PC[id]&&PC[id].profile_photo_url)||DEF;
-const av=(id,c='')=>`<span class="sm-avw ${c}"><img class="sm-av" src="${esc(photo(id))}" alt="" onerror="this.src='${DEF}'">${online.has(id)?'<i class="sm-on"></i>':''}</span>`;
+const av=(id,c='')=>`<span class="sm-avw ${c}"><img class="sm-av" data-uid="${esc(id&&id.id||id)}" title="View profile" src="${esc(photo(id))}" alt="" onerror="this.src='${DEF}'">${online.has(id)?'<i class="sm-on"></i>':''}</span>`;
 const hm=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return hm(d);if(s<604800)return new Date(d).toLocaleDateString([],{weekday:'short'});return new Date(d).toLocaleDateString()}
 // ---------------- icons ----------------
@@ -174,6 +174,35 @@ const css=`
 .sm-call .ctl.incoming{gap:70px}.sm-call .ctl.incoming .ci{width:70px;height:70px}
 @media(max-width:760px){.sm-app{grid-template-columns:1fr}.sm-app.chat .sm-l{display:none}.sm-app:not(.chat) .sm-r{display:none}.sm-back{display:inline-flex}.sm-b{max-width:80%}.sm-call video.lv{width:90px;height:125px}}
 @media(min-width:761px){.sm-app.sm-full{inset:0}.sm-r{background:#fff}.sm-call .ctl{gap:26px}}
+/* Suhas Net (embed) = LinkedIn style; call buttons and call screen stay Messenger style */
+.sm-app.li{--b:#0a66c2;--b2:#004182;--ink:#191919;--mut:#56616c;--line:#d8dde3;--soft:#f3f6f8;--hov:#f3f8fc;--tint:#edf5fc;font-family:Arial,Inter,-apple-system,"Segoe UI",sans-serif;background:#f3f6f8}
+.sm-app.li .sm-l,.sm-app.li .sm-r,.sm-app.li .sm-body,.sm-app.li .sm-list{background:#fff}
+.sm-app.li .sm-h{border-bottom:1px solid var(--line);padding-bottom:10px}
+.sm-app.li .sm-h h2{font-size:20px;font-weight:700;letter-spacing:-.2px;color:#191919}
+.sm-app.li .sm-ib{background:#fff;border:1px solid #d5dbe2;color:#0a66c2;box-shadow:0 1px 2px #0000000c}.sm-app.li .sm-ib:hover{background:#eef6fc}
+.sm-app.li .sm-ib.plain{background:transparent;border:0;box-shadow:none}.sm-app.li .sm-ib.plain:hover{background:#eef6fc}
+.sm-app.li .sm-s input{border:1px solid #d5dbe2;border-radius:6px;background:#f3f6f8;height:40px}.sm-app.li .sm-s input:focus{box-shadow:none;outline:2px solid #70b5f9;background:#fff}
+.sm-app.li .sm-f{gap:18px;padding:0 16px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.sm-app.li .sm-f button{position:relative;background:transparent;border-radius:0;padding:9px 2px;color:#56616c;font-size:13px;font-weight:650}
+.sm-app.li .sm-f button.on{background:transparent;color:#0a66c2}.sm-app.li .sm-f button.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:#0a66c2}
+.sm-app.li .sm-c{margin:0;border-radius:0;padding:12px 14px;border-bottom:1px solid #e8eaed}.sm-app.li .sm-c.on{background:#edf5fc;box-shadow:inset 3px 0 #0a66c2}
+.sm-app.li .sm-c b{font-weight:650}.sm-app.li .sm-c.un b,.sm-app.li .sm-c.un .p{font-weight:750;color:#191919}
+.sm-app.li .sm-dot{background:#0a66c2}.sm-app.li .sm-av{border:1px solid #d8dde3}
+.sm-app.li .sm-pr{margin:0;border-radius:0;border-bottom:1px solid #e8eaed}
+.sm-app.li .sm-th{background:#fff;border-bottom:1px solid var(--line)}.sm-app.li .sm-th b{font-size:15px}
+.sm-app.li .sm-msgs{background:#f3f6f8;padding:16px 12px}
+.sm-app.li .sm-b{background:#fff;color:#191919;border:1px solid #e0e5ea;border-radius:12px 12px 12px 4px;box-shadow:0 1px 1px #00000008;font-size:14.5px}
+.sm-app.li .sm-b.me{background:#0a66c2;border-color:#0a66c2;color:#fff;border-radius:12px 12px 4px 12px}
+.sm-app.li .sm-b.media,.sm-app.li .sm-b.like{background:none;border:0;box-shadow:none}
+.sm-app.li .sm-callmsg{background:#fff;border:1px solid #e0e5ea}
+.sm-app.li .sm-form{background:#fff;border-top:1px solid var(--line)}
+.sm-app.li .sm-form input[type=text]{border:1px solid #d5dbe2;border-radius:22px;background:#f3f6f8}.sm-app.li .sm-form input[type=text]:focus{box-shadow:none;outline:2px solid #70b5f9}
+.sm-app.li .sm-form #sm-send{color:#0a66c2}
+.sm-app.li .sm-bottom{border-top:1px solid var(--line)}.sm-app.li .sm-bottom button{border-radius:0;color:#56616c}.sm-app.li .sm-bottom button.active{color:#0a66c2}.sm-app.li .sm-bottom button.active .ic{fill:#0a66c21f}
+.sm-app.li .sm-grp{border-radius:10px}.sm-app.li .sm-st .ico,.sm-app.li .sm-empty .big{background:#edf5fc;color:#0a66c2}
+.sm-app.li .sm-th [data-call]{background:#e7f3ff;color:#0084ff;width:40px;height:40px;border:0;box-shadow:none}.sm-app.li .sm-th [data-call]:hover{background:#d6eaff}.sm-app.li .sm-th [data-call] .ic{width:22px;height:22px}
+.sm-app.li .sm-cb{background:#e7f3ff;color:#0084ff}
+.sm-app.li .sm-av{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.sm-app *,.sm-call *{animation:none!important;transition:none!important}}
 `;
 function injectCss(){const o=document.getElementById('sm-css');if(o){o.textContent=css;return}const s=document.createElement('style');s.id='sm-css';s.textContent=css;document.head.appendChild(s)}
@@ -375,11 +404,12 @@ function renderSettings(b){const silent=localStorage.getItem('sm-silent')==='1',
 function showCalls(){setTab('calls')}
 function showSettings(){setTab('settings')}
 // ---------------- mount ----------------
-function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.style.transform='none';root.dataset.smBaseTop=String(Math.max(0,Math.round(root.getBoundingClientRect().top)));bindChatViewport();root.classList.add('sm-app');root.classList.toggle('branded',!!opts.brand);root.classList.toggle('sm-full',!!opts.embed);root.classList.remove('chat');tab='chats';
+function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.style.transform='none';root.dataset.smBaseTop=String(Math.max(0,Math.round(root.getBoundingClientRect().top)));bindChatViewport();root.classList.add('sm-app');root.classList.toggle('branded',!!opts.brand);root.classList.toggle('sm-full',!!opts.embed);root.classList.toggle('li',!!opts.embed);root.classList.remove('chat');tab='chats';
  syncChatViewport();
  root.innerHTML=`<div class="sm-l"><div class="sm-h" id="sm-hd"></div><div class="sm-body" id="sm-bd"></div><nav class="sm-bottom" aria-label="Messenger navigation">${TABS.map(t=>`<button data-tab="${t[0]}" class="${t[0]==='chats'?'active':''}">${t[0]==='chats'?'<span class="sm-bd"></span>':''}${ic(t[2])}<small>${t[1]}</small></button>`).join('')}</nav></div><div class="sm-r">${emptyRight()}</div>`;
  renderTab();paintBadge();
- root.onclick=async e=>{const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e],[data-tab],[data-exit],[data-callp],[data-chatwith]');if(!t)return;const d=t.dataset;
+ root.onclick=async e=>{const pa=e.target.closest('img.sm-av[data-uid]');if(pa&&pa.dataset.uid&&!pa.closest('.sm-call')){e.stopPropagation();const u=pa.dataset.uid;if(opts.embed){if(typeof opts.exit==='function'){}location.hash='#/in/'+u}else location.href='social.html#/in/'+u;return}
+ const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e],[data-tab],[data-exit],[data-callp],[data-chatwith]');if(!t)return;const d=t.dataset;
   if(d.callp){e.stopPropagation();try{const conv=d.conv||await findConv(d.callp);M.startCall(d.callp,d.video==='1',conv)}catch(err){toast(err.message,true)}return}
   if(d.chatwith){try{const id=await findConv(d.chatwith);await refreshList();setTab('chats');await open(id)}catch(err){toast(err.message,true)}return}
   if(d.conv)open(d.conv);

@@ -1,8 +1,8 @@
 {
   "app": "SUHAS GROUP",
-  "version": "2026.11.30.2",
+  "version": "2026.12.01.1",
   "published_at": "2026-11-30T12:30:00.000Z",
   "notify_after_days": 0,
-  "update_message": "Messenger redesigned: new chat list, bottom navigation, 3-dot menu and faster audio/video calling.",
+  "update_message": "Suhas Net messaging is back to the professional LinkedIn style. Tap any profile picture to view that profile.",
   "mandatory": false
 }

@@ -45,7 +45,7 @@ h1,h2,h3{margin:0}h2{font-size:17px}h3{font-size:15px}
 .wrap{max-width:1128px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:225px minmax(0,540px) 300px;gap:22px;justify-content:center;align-items:start}
 .wrap.wide{grid-template-columns:minmax(0,820px);justify-content:center}
 .wrap.two{grid-template-columns:minmax(0,700px) 300px}
-.av{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#dde5f5;flex:none}
+.av[data-uid],#me-av,#me-av2,#mm-av{cursor:pointer}.av{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#dde5f5;flex:none}
 .av.l{width:64px;height:64px}.av.s{width:32px;height:32px}.av.xl{width:132px;height:132px;border:4px solid #fff}
 .btn{border:1px solid var(--blue);color:var(--blue);background:#fff;border-radius:22px;padding:6px 16px;font-weight:600;font-size:14px}
 .btn:hover{background:#eaf1ff;text-decoration:none}
@@ -183,7 +183,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 <script src="assets/config.js"></script>
 <script src="assets/auth.js?v=20261111-independent-max"></script>
 <script src="assets/update-manager.js?v=2026.11.28.4"></script>
-<script src="assets/suhas-messenger.js?v=20261130-messenger-ui-4"></script>
+<script src="assets/suhas-messenger.js?v=20261130-messenger-ui-5"></script>
 <script>
 (async()=>{
 'use strict';
@@ -205,7 +205,7 @@ const PC={};
 const PF='user_id,full_name,company,position,location,skills,profile_photo_url,cover_photo_url,bio,school,college,university,major,education_level,graduation_year,linkedin_url,email_verified,headline,open_to_work,open_to_roles,website,industry';
 async function profs(ids){ids=[...new Set(ids.filter(Boolean))].filter(i=>!PC[i]);if(ids.length){const r=await sb.from('suhas_public_profiles').select(PF).in('user_id',ids);(r.data||[]).forEach(p=>PC[p.user_id]=p);ids.forEach(i=>{if(!PC[i])PC[i]={user_id:i,full_name:'Suhas Net Member'}})}}
 const nm=id=>(PC[id]&&PC[id].full_name)||'Suhas Net Member';
-const av=(id,c='')=>`<img class="av ${c}" src="${esc(safeUrl(PC[id]&&PC[id].profile_photo_url)||DEF)}" alt="" loading="lazy" onerror="this.src='${DEF}'">`;
+const av=(id,c='')=>`<img class="av ${c}" data-uid="${esc(id)}" title="View profile" src="${esc(safeUrl(PC[id]&&PC[id].profile_photo_url)||DEF)}" alt="" loading="lazy" onerror="this.src='${DEF}'">`;
 const head=id=>{const p=PC[id]||{};return p.headline||[p.position,p.company].filter(Boolean).join(' at ')||p.location||'Suhas Net member'};
 const link=id=>`#/in/${id}`;
 const initial=s=>esc((s||'?').trim().charAt(0).toUpperCase());
@@ -540,7 +540,7 @@ async function profMenu(btn,id){const M=window.SuhasMessenger,own=id===me,p=PC[i
  const items=[{l:'🔗 Copy profile link',fn:()=>copyText(baseUrl()+'#/in/'+id,'Profile link copied')},{l:'📤 Share profile',fn:()=>{const url=baseUrl()+'#/in/'+id;navigator.share?navigator.share({title:nm(id)+' on Suhas Net',url}).catch(()=>{}):copyText(url,'Profile link copied')}},
   {l:'ℹ️ Contact info',fn:()=>M.modal('Contact info',`<p><b>Profile</b><br><a href="${esc(baseUrl()+'#/in/'+id)}">${esc(baseUrl()+'#/in/'+id)}</a></p>${safeUrl(p.website)?`<p><b>Website</b><br><a href="${esc(safeUrl(p.website))}" target="_blank" rel="noopener noreferrer">${esc(p.website)}</a></p>`:''}${safeUrl(p.linkedin_url)?`<p><b>LinkedIn</b><br><a href="${esc(safeUrl(p.linkedin_url))}" target="_blank" rel="noopener noreferrer">${esc(p.linkedin_url)}</a></p>`:''}${p.location?`<p><b>Location</b><br>${esc(p.location)}</p>`:''}<p class="sm mut">Email and phone are private. Send a message to connect.</p>`)}];
  if(own){items.push({l:'✎ Edit profile',fn:editProfile},{l:'⚙ Settings & privacy',href:'#/settings'})}
- else{items.push({l:'💬 Send message',fn:()=>startMsg(id)},{l:'📞 Audio call',fn:()=>startCallTo(id,false)},{l:'🎥 Video call',fn:()=>startCallTo(id,true)});if(relOf(id)==='conn')items.push({l:'❌ Remove connection',fn:()=>disconnect(id)})}
+ else{items.push({l:'💬 Send message',fn:()=>startMsg(id)});if(relOf(id)==='conn')items.push({l:'❌ Remove connection',fn:()=>disconnect(id)})}
  M.popMenu(btn,items)}
 // ---------- settings ----------
 async function vSettings(_,v){
@@ -592,7 +592,7 @@ async function vProfile(id,v){
  app.innerHTML=`<div class="wrap two"><section><div class="card"><div class="cover" style="${p.cover_photo_url?`background-image:url('${esc(safeUrl(p.cover_photo_url))}')`:''}"></div><div class="ph"><div class="row" style="align-items:flex-end"><img class="av xl" src="${esc(safeUrl(p.profile_photo_url)||DEF)}" alt="" onerror="this.src='${DEF}'"><span class="sp"></span>${own?'<button class="btn" id="edit-prof">✎ Edit profile</button>':''}</div>
  <h1 style="font-size:22px;margin-top:8px">${esc(p.full_name||'Member')} ${p.email_verified?'<span title="Verified email" style="color:var(--blue)">✔</span>':''}</h1><div>${esc(head(id))}</div><div class="sm mut">${esc([p.location,p.industry].filter(Boolean).join(' · '))} · <a href="#/network">${fc.count||0} connection${fc.count===1?'':'s'}</a> · ${(fo.data||[]).length} follower${(fo.data||[]).length===1?'':'s'}</div>
  ${p.open_to_work?`<div class="otw"><b>Open to work</b>${p.open_to_roles?': '+esc(p.open_to_roles):''}</div>`:''}
- <div class="row" style="margin-top:12px;flex-wrap:wrap">${connBtn(id)}${!own?`<button class="btn ${iFollow?'g':''}" data-follow="${id}" data-on="${iFollow?1:0}">${iFollow?'Following ✓':'+ Follow'}</button>`:''}${!own&&relOf(id)!=='conn'?`<button class="btn" data-msg="${id}">Message</button>`:''}${!own?`<button class="btn" data-pcall="${id}" data-v="0" title="Audio call">📞</button><button class="btn" data-pcall="${id}" data-v="1" title="Video call">🎥</button>`:''}<button class="btn g" data-profmenu="${id}" title="More" style="font-weight:800">⋯</button>${!own?`<button class="btn" data-recwrite="${id}">Recommend</button>`:''}${safeUrl(p.website)?`<a class="btn g" href="${esc(safeUrl(p.website))}" target="_blank" rel="noopener noreferrer">Website ↗</a>`:''}${safeUrl(p.linkedin_url)?`<a class="btn g" href="${esc(safeUrl(p.linkedin_url))}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`:''}${relOf(id)==='conn'?`<button class="btn g" data-disc="${id}">Remove</button>`:''}</div></div></div>
+ <div class="row" style="margin-top:12px;flex-wrap:wrap">${connBtn(id)}${!own?`<button class="btn ${iFollow?'g':''}" data-follow="${id}" data-on="${iFollow?1:0}">${iFollow?'Following ✓':'+ Follow'}</button>`:''}${!own&&relOf(id)!=='conn'?`<button class="btn" data-msg="${id}">Message</button>`:''}<button class="btn g" data-profmenu="${id}" title="More" style="font-weight:800">⋯</button>${!own?`<button class="btn" data-recwrite="${id}">Recommend</button>`:''}${safeUrl(p.website)?`<a class="btn g" href="${esc(safeUrl(p.website))}" target="_blank" rel="noopener noreferrer">Website ↗</a>`:''}${safeUrl(p.linkedin_url)?`<a class="btn g" href="${esc(safeUrl(p.linkedin_url))}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`:''}${relOf(id)==='conn'?`<button class="btn g" data-disc="${id}">Remove</button>`:''}</div></div></div>
  ${own?`<div class="card sec"><div class="pad"><b>Profile strength: ${pct}%</b><div class="meter"><i style="width:${pct}%"></i></div><div class="sm mut" style="margin-top:6px">${pct<100?'Add a photo, headline, about, location, skills, cover and experience to reach 100%.':'All-star profile!'}</div></div></div>
  <div class="card sec"><div class="pad row"><div style="flex:1"><b>Who viewed your profile</b><div class="sm mut">${(vw.data||[]).length} view${(vw.data||[]).length===1?'':'s'} in the last 90 days</div></div></div>${(vw.data||[]).slice(0,8).map(x=>`<div class="li">${av(x.viewer_id,'s')}<div class="t"><a href="${link(x.viewer_id)}" style="color:var(--ink)"><b>${esc(nm(x.viewer_id))}</b></a><div class="sm mut">${esc(head(x.viewer_id))} · ${ago(x.created_at)} ago</div></div></div>`).join('')}</div>`:''}
  ${p.bio||own?`<div class="card sec"><h3>About</h3><div class="c ${p.bio?'':'mut'}">${esc(p.bio||'Add a summary so people know who you are.')}</div></div>`:''}
@@ -646,6 +646,10 @@ $('signout').onclick=async()=>{await sb.auth.signOut();location.replace('login.h
 let lp;document.addEventListener('touchstart',e=>{const b=e.target.closest('[data-react]');if(!b)return;lp=setTimeout(()=>{b.closest('.rxw').classList.add('show');b.dataset.lp=1},450)},{passive:true});
 document.addEventListener('touchend',()=>clearTimeout(lp));
 // ---------- delegated actions ----------
+// Any profile picture opens that member's profile
+document.addEventListener('click',e=>{const im=e.target.closest('img.av[data-uid],#me-av,#me-av2,#mm-av');if(!im||e.target.closest('#ph-f,.noprof'))return;
+ const uid=im.dataset.uid||'me';const cur=(location.hash.match(/^#\/in\/([^/?]+)/)||[])[1];if(cur&&(cur===uid||(uid===me&&cur==='me')))return;
+ e.preventDefault();e.stopPropagation();try{closeMod();closeMenu()}catch(_){}location.hash='#/in/'+uid},true);
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button,a,[data-conv],[data-n],[data-gohash]');if(!t)return;const d=t.dataset;
  try{
