@@ -101,3 +101,5 @@ jobs:
           path: dist/${{ matrix.apk_name }}
           retention-days: 30
           if-no-files-found: error
+
+# Public APK distribution workflow listens for successful builds on this branch.
