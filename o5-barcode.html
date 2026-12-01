@@ -433,7 +433,8 @@ footer{margin:26px 16px 0;text-align:center;color:#5c6574;font-size:13px}
   }
 
   function isAndroidWebView() {
-    return /Android/i.test(navigator.userAgent || '') && /;\\s*wv\\)/i.test(navigator.userAgent || '');
+    var ua = navigator.userAgent || '';
+    return /Android/i.test(ua) && ua.indexOf('wv)') !== -1;
   }
 
   function openPdfViewer(res, popup, message) {
