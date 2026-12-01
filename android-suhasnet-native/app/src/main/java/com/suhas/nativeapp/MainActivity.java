@@ -218,19 +218,45 @@ public class MainActivity extends Activity {
         String a=result.optString("access_token"),rr=result.optString("refresh_token");JSONObject authUser=result.optJSONObject("user");String uid=authUser==null?"":authUser.optString("id");
         if(a.isEmpty()||rr.isEmpty()||uid.isEmpty())throw new Exception("No complete session returned");
         runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).putString("user_id",uid).apply();busy=false;showPage();});
-      }catch(Exception ex){runOnUiThread(()->{busy=false;go.setText("Sign In");msg.setText("Sign in failed. Check your email, password and connection.");});}});
+      }catch(Exception ex){
+        String reason=ex.getMessage();
+        if(reason==null||reason.trim().isEmpty())reason="Please check your internet connection and try again.";
+        reason=reason.replaceAll("\\s+"," ").trim();
+        if(reason.length()>170)reason=reason.substring(0,170);
+        final String visibleReason=reason;
+        runOnUiThread(()->{busy=false;go.setText("Sign In");msg.setText("Sign in failed: "+visibleReason);});
+      }});
     });
   }
   private JSONObject post(String path,JSONObject data,String bearer)throws Exception{
     HttpURLConnection c=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+path).openConnection();
     c.setRequestMethod("POST");c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setDoOutput(true);
-    c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);
-    c.setRequestProperty("Authorization","Bearer "+(bearer==null?BuildConfig.SUPABASE_PUBLISHABLE_KEY:bearer));
+    c.setRequestProperty("Content-Type","application/json");
+    c.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);
+    // Supabase publishable keys belong in the apikey header, not as a Bearer JWT.
+    if(bearer!=null&&!bearer.isEmpty())c.setRequestProperty("Authorization","Bearer "+bearer);
     try(OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}
-    int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();
-    ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
-    String response=new String(bytes.toByteArray(),StandardCharsets.UTF_8);c.disconnect();
-    if(code<200||code>=300)throw new IOException("Auth request returned "+code);
+    int code=c.getResponseCode();
+    InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();
+    ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
+    if(in!=null)while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
+    String response=new String(bytes.toByteArray(),StandardCharsets.UTF_8);
+    c.disconnect();
+    if(code<200||code>=300){
+      String detail="";
+      try{
+        JSONObject error=new JSONObject(response);
+        detail=error.optString("msg");
+        if(detail.isEmpty())detail=error.optString("error_description");
+        if(detail.isEmpty())detail=error.optString("message");
+        if(detail.isEmpty())detail=error.optString("error");
+      }catch(Exception ignored){}
+      if(detail.isEmpty())detail="The authentication service rejected the request.";
+      detail=detail.replaceAll("\\s+"," ").trim();
+      if(detail.length()>150)detail=detail.substring(0,150);
+      throw new IOException("HTTP "+code+": "+detail);
+    }
+    if(response.trim().isEmpty())throw new IOException("Empty response from authentication service.");
     return new JSONObject(response);
   }
   private void renewSession(){
