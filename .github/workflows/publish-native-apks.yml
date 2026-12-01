@@ -60,10 +60,10 @@ jobs:
 
           NET_GRADLE="native-source/android-suhasnet-native/app/build.gradle"
           MESS_GRADLE="native-source/android-suhasmessenger/app/build.gradle"
-          NET_CODE=$(sed -nE 's/.*versionCode[[:space:]]+([0-9]+).*/\\1/p' "$NET_GRADLE" | head -1)
-          NET_NAME=$(sed -nE "s/.*versionName[[:space:]]+'([^']+)'.*/\\1/p" "$NET_GRADLE" | head -1)
-          MESS_CODE=$(sed -nE 's/.*versionCode[[:space:]]+([0-9]+).*/\\1/p' "$MESS_GRADLE" | head -1)
-          MESS_NAME=$(sed -nE "s/.*versionName[[:space:]]+'([^']+)'.*/\\1/p" "$MESS_GRADLE" | head -1)
+          NET_CODE=$(sed -nE 's/.*versionCode[[:space:]]+([0-9]+).*/\1/p' "$NET_GRADLE" | head -1)
+          NET_NAME=$(sed -nE "s/.*versionName[[:space:]]+'([^']+)'.*/\1/p" "$NET_GRADLE" | head -1)
+          MESS_CODE=$(sed -nE 's/.*versionCode[[:space:]]+([0-9]+).*/\1/p' "$MESS_GRADLE" | head -1)
+          MESS_NAME=$(sed -nE "s/.*versionName[[:space:]]+'([^']+)'.*/\1/p" "$MESS_GRADLE" | head -1)
           test -n "$NET_CODE" && test -n "$NET_NAME" && test -n "$MESS_CODE" && test -n "$MESS_NAME"
           jq -n --argjson versionCode "$NET_CODE" --arg versionName "$NET_NAME" --arg apkUrl "https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk" '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl}' > /tmp/suhas-group-site/suhasnet/download/update.json
           jq -n --argjson versionCode "$MESS_CODE" --arg versionName "$MESS_NAME" --arg apkUrl "https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk" '{versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl}' > /tmp/suhas-group-site/suhasmess/download/update.json
