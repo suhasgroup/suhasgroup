@@ -432,15 +432,45 @@ footer{margin:26px 16px 0;text-align:center;color:#5c6574;font-size:13px}
     return { blob: new Blob([bytes], { type: 'application/pdf' }), name: fileName(st.p.list) };
   }
 
+  function isAndroidWebView() {
+    var ua = navigator.userAgent || '';
+    return /Android/i.test(ua) && ua.indexOf('wv)') !== -1;
+  }
+
+  function openPdfViewer(res, popup, message) {
+    var url = URL.createObjectURL(res.blob);
+    if (popup) {
+      popup.document.title = res.name;
+      popup.location.href = url;
+      say(message + ' — use the PDF viewer menu to save or print.', 'ok');
+      setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
+      return true;
+    }
+    URL.revokeObjectURL(url);
+    return false;
+  }
+
   function download(res) {
     var url = URL.createObjectURL(res.blob), a = document.createElement('a');
-    a.href = url; a.download = res.name; document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 3000);
+    a.href = url; a.download = res.name; a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 60000);
   }
 
   els.dl.addEventListener('click', async function () {
-    try { var r = await makeBlob(); if (r) { download(r); say('PDF downloaded: ' + r.name, 'ok'); } }
-    catch (e) { say('Could not create PDF: ' + e.message, 'err'); }
+    var popup = isAndroidWebView() ? window.open('about:blank', '_blank') : null;
+    try {
+      var r = await makeBlob();
+      if (!r) { if (popup) popup.close(); return; }
+      if (popup && openPdfViewer(r, popup, 'PDF opened')) return;
+      if (popup) popup.close();
+      download(r);
+      say('PDF download started: ' + r.name, 'ok');
+    } catch (e) {
+      if (popup) popup.close();
+      say('Could not create PDF: ' + e.message, 'err');
+    }
   });
 
   els.share.addEventListener('click', async function () {
@@ -457,16 +487,31 @@ footer{margin:26px 16px 0;text-align:center;color:#5c6574;font-size:13px}
     }
   });
 
-  els.print.addEventListener('click', function () {
+  els.print.addEventListener('click', async function () {
     var st = state();
     if (!st.p.list.length) return;
+    if (isAndroidWebView()) {
+      var popup = window.open('about:blank', '_blank');
+      if (!popup) { say('Allow pop-ups to open the printable PDF.', 'warn'); return; }
+      try {
+        var pdf = await makeBlob();
+        if (pdf) openPdfViewer(pdf, popup, 'Printable PDF opened');
+        else popup.close();
+      } catch (e) {
+        popup.close();
+        say('Could not prepare print PDF: ' + e.message, 'err');
+      }
+      return;
+    }
     els.printArea.textContent = '';
     st.p.list.forEach(function (n) {
       var pg = el('div', 'page');
       pg.appendChild(buildSheet(n, st.o));
       els.printArea.appendChild(pg);
     });
-    setTimeout(function () { window.print(); }, 50);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { window.print(); });
+    });
   });
 
   els.clear.addEventListener('click', function () {
