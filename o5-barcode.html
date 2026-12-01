@@ -439,8 +439,8 @@ footer{margin:26px 16px 0;text-align:center;color:#5c6574;font-size:13px}
   function openPdfViewer(res, popup, message) {
     var url = URL.createObjectURL(res.blob);
     if (popup) {
-      popup.location.href = url;
       popup.document.title = res.name;
+      popup.location.href = url;
       say(message + ' — use the PDF viewer menu to save or print.', 'ok');
       setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
       return true;
