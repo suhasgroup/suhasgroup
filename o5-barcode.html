@@ -111,6 +111,7 @@ footer{margin:26px 16px 0;text-align:center;color:#5c6574;font-size:13px}
           <div><label for="fStyle">Style</label><input type="text" id="fStyle" maxlength="60"></div>
           <div><label for="fDate">Inspection Date</label><input type="date" id="fDate"></div>
           <div><label for="fInsp">Inspector</label><input type="text" id="fInsp" maxlength="60"></div>
+          <div><label for="fRemarks">Remarks</label><input type="text" id="fRemarks" maxlength="100"></div>
         </div>
         <p class="note">Only filled fields are printed. Same details on every page.</p>
       </details>
@@ -310,7 +311,7 @@ footer{margin:26px 16px 0;text-align:center;color:#5c6574;font-size:13px}
     preview: $('preview'), pvHost: $('pvHost'), pvTitle: $('pvTitle'), msg: $('msg'), printArea: $('printArea'),
     fields: [
       ['Factory', $('fFactory')], ['Buyer', $('fBuyer')], ['PO Number', $('fPo')],
-      ['Style', $('fStyle')], ['Inspection Date', $('fDate')], ['Inspector', $('fInsp')]
+      ['Style', $('fStyle')], ['Inspection Date', $('fDate')], ['Inspector', $('fInsp')], ['Remarks', $('fRemarks')]
     ]
   };
 
