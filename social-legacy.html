@@ -181,12 +181,21 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/config.js"></script>
-<script src="assets/auth.js?v=20261111-independent-max"></script>
+<script>if(!window.SuhasNative){var suhasAuth=document.createElement('script');suhasAuth.src='assets/auth.js?v=20261111-independent-max';document.head.appendChild(suhasAuth);}</script>
 <script src="assets/update-manager.js?v=2026.11.28.4"></script>
 <script src="assets/suhas-messenger.js?v=20261130-messenger-ui-5"></script>
 <script>
 (async()=>{
 'use strict';
+if(window.SuhasNative&&window.SUHAS_CONFIG&&window.supabase&&window.supabase.createClient){
+ const native=JSON.parse(window.SuhasNative.getSessionJson()||'{}');
+ if(!native.access_token||!native.refresh_token){document.body.innerHTML='<p style="padding:28px">Secure Suhas Net session unavailable. Please sign in again.</p>';return;}
+ const client=window.supabase.createClient(window.SUHAS_CONFIG.SUPABASE_URL,window.SUHAS_CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'suhas-net-native-auth'}});
+ const restored=await client.auth.setSession({access_token:native.access_token,refresh_token:native.refresh_token});
+ if(restored.error)throw restored.error;
+ client.auth.onAuthStateChange((event,session)=>{try{if(event==='SIGNED_OUT')window.SuhasNative.logout();else if(session&&session.access_token&&session.refresh_token)window.SuhasNative.updateSession(session.access_token,session.refresh_token,session.user&&session.user.email||native.email||'');}catch(e){console.warn('Native Net session sync failed',e)}});
+ window.sb=client;
+}
 const $=id=>document.getElementById(id),sb=window.sb;
 const DEF='assets/suhas-net-logo-96.png';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
