@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
   private int previousMessengerAudioMode=AudioManager.MODE_NORMAL;
   private boolean messengerCallAudioModeActive=false;
   private static final String MESSENGER_NATIVE_URL="https://suhasgroup.pages.dev/messenger-native.html";
+  private String pendingPeer="",pendingCallType="";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
   private boolean isMessenger(){return "messenger".equals(BuildConfig.APP_KIND);}
   private String appName(){return BuildConfig.APP_NAME;}
@@ -63,6 +64,7 @@ public class MainActivity extends Activity {
         .setPositiveButton("Close",(d,w)->finish()).show();
       return;
     }
+    readCallIntent(getIntent());
     token=session.getString("access_token",""); refresh=session.getString("refresh_token",""); email=session.getString("email","");
     if(token.isEmpty()||refresh.isEmpty()) login(); else renewSession();
   }
@@ -166,7 +168,25 @@ public class MainActivity extends Activity {
         try{startActivityForResult(i,FILE_CHOOSER_REQUEST);return true;}catch(ActivityNotFoundException e){fileChooserCallback=null;return false;}
       }
     });
-    root.addView(messengerWebView,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(MESSENGER_NATIVE_URL);
+    root.addView(messengerWebView,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(messengerLaunchUrl());
+  }
+  private void readCallIntent(Intent intent){
+    pendingPeer="";pendingCallType="";
+    Uri data=intent==null?null:intent.getData();
+    if(data==null||!"suhasmessenger".equalsIgnoreCase(data.getScheme())||!"call".equalsIgnoreCase(data.getHost()))return;
+    String uid=data.getLastPathSegment();
+    if(uid!=null&&uid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")){
+      pendingPeer=uid;String type=data.getQueryParameter("type");pendingCallType="video".equalsIgnoreCase(type)?"video":"audio";
+    }
+  }
+  private String messengerLaunchUrl(){
+    Uri.Builder b=Uri.parse(MESSENGER_NATIVE_URL).buildUpon();
+    if(!pendingPeer.isEmpty()){b.appendQueryParameter("u",pendingPeer);b.appendQueryParameter("call",pendingCallType);}
+    return b.build().toString();
+  }
+  @Override protected void onNewIntent(Intent intent){
+    super.onNewIntent(intent);setIntent(intent);readCallIntent(intent);
+    if(messengerWebView!=null)messengerWebView.loadUrl(messengerLaunchUrl());
   }
   private boolean routeMessengerUrl(Uri u){
     String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
@@ -190,6 +210,16 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
     @JavascriptInterface public void beginCallAudioMode(){setMessengerCallAudioMode(true);}
     @JavascriptInterface public void endCallAudioMode(){setMessengerCallAudioMode(false);}
+    @JavascriptInterface public void openNetProfile(String uid){
+      if(uid==null||!uid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))return;
+      runOnUiThread(()->{
+        Uri deep=Uri.parse("suhasnet://profile/"+uid);Intent open=new Intent(Intent.ACTION_VIEW,deep);open.setPackage(BuildConfig.PEER_APP_ID);
+        try{startActivity(open);}catch(ActivityNotFoundException e){
+          Uri web=Uri.parse("https://suhasgroup.pages.dev/social-legacy.html#/in/"+uid);
+          try{startActivity(new Intent(Intent.ACTION_VIEW,web));}catch(Exception ignored){Toast.makeText(MainActivity.this,"Suhas Net profile could not be opened.",Toast.LENGTH_LONG).show();}
+        }
+      });
+    }
   }
   @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
   @Override protected void onActivityResult(int code,int result,Intent data){super.onActivityResult(code,result,data);if(code==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){Uri[] out=null;if(result==RESULT_OK&&data!=null){if(data.getClipData()!=null){ClipData c=data.getClipData();out=new Uri[c.getItemCount()];for(int i=0;i<c.getItemCount();i++)out[i]=c.getItemAt(i).getUri();}else if(data.getData()!=null)out=new Uri[]{data.getData()};}fileChooserCallback.onReceiveValue(out);fileChooserCallback=null;}}
