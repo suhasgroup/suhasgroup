@@ -251,7 +251,11 @@ public class MainActivity extends Activity {
       if(registeredToken==null||registeredToken.isEmpty())return;
       android.content.SharedPreferences prefs=getSharedPreferences("suhas_fcm",MODE_PRIVATE);
       String pending=prefs.getString("pending_token","");
-      if(registeredToken.equals(pending))prefs.edit().remove("pending_token").apply();
+      if(registeredToken.equals(pending))prefs.edit().remove("pending_token").putString("registered_token",registeredToken).apply();
+    }
+    @JavascriptInterface public boolean hasRegisteredFcmToken(){
+      android.content.SharedPreferences prefs=getSharedPreferences("suhas_fcm",MODE_PRIVATE);
+      return prefs.getString("pending_token","").isEmpty() && !prefs.getString("registered_token","").isEmpty();
     }
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
     @JavascriptInterface public void beginCallAudioMode(){setMessengerCallAudioMode(true);}
