@@ -433,6 +433,12 @@ const muteSet=()=>{try{return JSON.parse(localStorage.getItem('sm-muted')||'[]')
 const muted=id=>muteSet().includes(id);const toggleMute=id=>{const s=new Set(muteSet());s.has(id)?s.delete(id):s.add(id);try{localStorage.setItem('sm-muted',JSON.stringify([...s]))}catch(e){}};
 function base64UrlBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function enablePushNotifications(){
+ // Installed Android app uses native Firebase Messaging, not browser Web Push.
+ if(window.SuhasNative){
+  const ready=typeof window.SuhasNativePushReady==='function' && await window.SuhasNativePushReady();
+  if(ready){toast('Native background call alerts are enabled on this device.');return;}
+  throw new Error('Native call alerts are not registered yet. Check your internet connection and reopen SUHAS Messenger.');
+ }
  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('This browser does not support background call notifications.');
  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
  if(permission!=='granted')throw new Error('Allow notifications in your browser settings to receive calls.');
