@@ -1384,3 +1384,8 @@ Date: 2026-11-10
 - Found: client ICE config was STUN-only (earlier TURN fetch no longer present), so calls between different mobile networks stayed on "Connecting". Edge Function suhas-turn-credentials is deployed but has no invocation logs and its Cloudflare TURN secrets (CF_TURN_KEY_ID, CF_TURN_API_TOKEN) are not confirmed.
 - ice(): tries suhas-turn-credentials (4s timeout) → SUHAS_CONFIG TURN_* → public openrelay.metered.ca fallback (best effort, third-party, not guaranteed). Added 30s connection guard that ends a stuck call with a clear message.
 - In the Android app (UA contains wv / SuhasGroupApp) the web permission setup page/modals are skipped; the app asks permissions at launch.
+
+## 2026-12-03 — Suhas Net web page replaced by "Open in app"
+- social.html now shows an Android-app download page (reads latest APK URL from net_app_version in Supabase project pokxiylebwzoxunccuwm).
+- Previous page preserved unchanged at social-legacy.html (rollback: copy it back to social.html).
+- Not verified live yet.
