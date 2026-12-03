@@ -94,7 +94,13 @@ async function sendFcmToUser(db: any, userId: string, payload: Record<string, st
             message: {
               token: device.fcm_token,
               data: payload,
-              android: { priority: "HIGH", ttl: "60s" },
+              android: {
+                priority: "HIGH",
+                // Retain call events while a device is offline; the native app
+                // re-checks the durable invite and shows a missed-call alert
+                // instead of ringing after the 45-second invite expires.
+                ttl: payload.type === "incoming_call" ? "2419200s" : "60s",
+              },
             },
           }),
         },
@@ -167,8 +173,11 @@ Deno.serve(async (req: Request) => {
       const callerName = profile?.full_name || "SUHAS member";
       const nativeCall = await sendFcmToUser(db, invite.recipient_id, {
         type: "incoming_call",
+        call_id: invite.call_id,
+        caller_id: invite.caller_id,
         caller_name: callerName,
         call_type: invite.is_video ? "video" : "audio",
+        expires_at: invite.expires_at,
         conversation_id: invite.conversation_id || "",
         call_url: "https://suhasgroup.pages.dev/messenger.html?incomingCall=" + encodeURIComponent(invite.call_id),
       });
