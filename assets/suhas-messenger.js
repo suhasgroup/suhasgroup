@@ -555,11 +555,33 @@ function drawCall(){const d=document.getElementById('sm-call');if(!d||!call)retu
  if(c.remote){if(rv){rv.srcObject=c.remote;rv.play&&rv.play().catch(()=>{})}if(ra){ra.srcObject=c.remote;ra.play&&ra.play().catch(()=>{})}}if(c.local&&lv){lv.srcObject=c.local;lv.play&&lv.play().catch(()=>{})}
  d.onclick=e=>{const el=d.querySelector('audio.ra,video.rv');if(el&&el.paused)el.play&&el.play().catch(()=>{});const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='accept')acceptCall();else if(a==='decline')endCall('reject');else if(a==='end')endCall('end');else if(a==='mute'){c.muted=!c.muted;c.local&&c.local.getAudioTracks().forEach(t=>t.enabled=!c.muted);drawCall()}else if(a==='cam'){c.camOff=!c.camOff;c.local&&c.local.getVideoTracks().forEach(t=>t.enabled=!c.camOff);drawCall()}else if(a==='flip')flipCam()}}
 async function flipCam(){if(!call||!call.local)return;try{call.facing=call.facing==='user'?'environment':'user';const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.facing}});const nt=s.getVideoTracks()[0];const snd=call.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(snd)await snd.replaceTrack(nt);call.local.getVideoTracks().forEach(t=>{t.stop();call.local.removeTrack(t)});call.local.addTrack(nt);drawCall()}catch(e){toast('Could not switch camera',true)}}
-async function media(video){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Calls need a secure (https) browser with microphone access.');
- const audio={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
- try{return await navigator.mediaDevices.getUserMedia({audio,video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}:false})}
- catch(e){if(e&&e.name==='OverconstrainedError'){try{return await navigator.mediaDevices.getUserMedia({audio:true,video:!!video})}catch(e2){e=e2}}
-  const reason=[e&&e.name,e&&e.message].filter(Boolean).join(': ');throw new Error((video?'Allow camera and microphone to make a video call.':'Allow microphone access to make a call.')+(reason?' ['+reason+']':''))}}
+function nativeCallAudioMode(enabled){
+ try{const bridge=window.SuhasNative;if(!bridge)return;if(enabled&&typeof bridge.beginCallAudioMode==='function')bridge.beginCallAudioMode();if(!enabled&&typeof bridge.endCallAudioMode==='function')bridge.endCallAudioMode()}catch(e){console.warn('Native call audio mode:',e)}
+}
+async function media(video){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Calls need a secure (https) browser with microphone access.');
+ nativeCallAudioMode(true);
+ const videoTrack=video?{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}:false;
+ const attempts=[
+  {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:videoTrack},
+  {audio:true,video:videoTrack}
+ ];
+ let lastError=null;
+ for(const constraints of attempts){
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia(constraints);
+   if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());throw new Error('No microphone audio track was created.')}
+   return stream;
+  }catch(e){
+   lastError=e;
+   if(e&&['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e.name))break;
+  }
+ }
+ nativeCallAudioMode(false);
+ const reason=[lastError&&lastError.name,lastError&&lastError.message].filter(Boolean).join(': ');
+ if(lastError&&lastError.name==='NotReadableError')throw new Error('Your microphone is allowed but unavailable. Close other apps using the microphone, check the Android microphone privacy switch, then try again.'+(reason?' ['+reason+']':''));
+ throw new Error((video?'Allow camera and microphone to make a video call.':'Microphone could not start. Check app permission and microphone availability.')+(reason?' ['+reason+']':''));
+}
 function attachRemote(c){const d=document.getElementById('sm-call');if(!d||!c.remote)return;const rv=d.querySelector('video.rv'),ra=d.querySelector('audio.ra');if(rv){rv.srcObject=c.remote;rv.play&&rv.play().catch(()=>{})}if(ra){ra.srcObject=c.remote;ra.play&&ra.play().catch(()=>{})}}
 async function restartIce(c){if(!c||call!==c||!c.outgoing||!c.pc||(c.restarts||0)>=3)return;c.restarts=(c.restarts||0)+1;try{const o=await c.pc.createOffer({iceRestart:true});await c.pc.setLocalDescription(o);signal(c.peer,'offer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}catch(e){}}
 async function mkPc(c){const config=await ice();if(call!==c)throw new Error('Call ended before connection setup.');const pc=new RTCPeerConnection(Object.assign({bundlePolicy:'max-bundle',iceCandidatePoolSize:2},config));
@@ -643,7 +665,7 @@ function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='r
  updateCallStatus(c.id,timeout?'expired':kind==='reject'?'rejected':c.state==='live'?'completed':'cancelled');
  if(c.outgoing){const secs=c.secs||0;logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):timeout?(c.video?'📹 Missed video call':'📞 Missed audio call'):(c.video?'📹 Cancelled video call':'📞 Cancelled audio call'))}
  cleanup()}
-function cleanup(){const c=call;tone(false);if(c){seen.add(c.id);clearTimeout(c.to);clearTimeout(c.ct);clearTimeout(c.dt);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
+function cleanup(){const c=call;tone(false);nativeCallAudioMode(false);if(c){seen.add(c.id);clearTimeout(c.to);clearTimeout(c.ct);clearTimeout(c.dt);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
  const p=e.data;if(sb&&me&&p&&p.type==='SUHAS_CALL_INVITE'&&p.callId&&p.from)onSignal('invite',p).catch(err=>console.warn('Push invite handling failed:',err));
 });
