@@ -4,11 +4,11 @@ on:
   workflow_run:
     workflows: ["Native SuhasNet and SuhasMessenger Signed Android APKs"]
     types: [completed]
-    branches: [native-package-ids-install-links-20261201]
+    branches: [main]
 
 permissions:
   actions: read
-  contents: read
+  contents: write
 
 concurrency:
   group: suhas-native-apk-pages-publish
@@ -41,6 +41,21 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Publish versioned native APKs to the stable GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NET_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasnet-native/app/build.gradle | head -1 | grep -oE '[0-9]+')
+          MESSENGER_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
+          printf 'SuhasNet versionCode: %s\\nSuhasMessenger versionCode: %s\\n' "$NET_VERSION_CODE" "$MESSENGER_VERSION_CODE" > /tmp/native-release-notes.md
+          if gh release view native-apps-latest >/dev/null 2>&1; then
+            gh release edit native-apps-latest --title "SUHAS Native Apps" --notes-file /tmp/native-release-notes.md
+          else
+            gh release create native-apps-latest --title "SUHAS Native Apps" --notes-file /tmp/native-release-notes.md --target main
+          fi
+          gh release upload native-apps-latest /tmp/native-apks/suhasnet/SuhasNet.apk /tmp/native-apks/suhasmess/SuhasMessenger.apk --clobber
 
       - name: Build SUHAS GROUP website and add native APKs
         run: |
