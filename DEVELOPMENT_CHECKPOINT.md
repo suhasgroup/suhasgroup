@@ -1389,3 +1389,8 @@ Date: 2026-11-10
 - social.html now shows an Android-app download page (reads latest APK URL from net_app_version in Supabase project pokxiylebwzoxunccuwm).
 - Previous page preserved unchanged at social-legacy.html (rollback: copy it back to social.html).
 - Not verified live yet.
+
+## 2026-12-03 — Suhas Net app post share links
+- Added functions/post/[id].js (public post page with Open Graph tags; reads Supabase RPC net_public_post), .well-known/assetlinks.json (Android App Links for com.suhasNet.app), _headers entry.
+- Existing functions/net/p/[id].js (old Suhas Net) left untouched.
+- Not verified live yet.
