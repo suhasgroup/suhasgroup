@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
     getWindow().setNavigationBarColor(Color.WHITE);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     UpdateNotifier.start(this,isMessenger()?"suhasmessenger-latest":"suhasnet-latest",appName());
-    requestUpdateNotifications();
+    requestStartupPermissions();
     try{
       MasterKey key=new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
       session=EncryptedSharedPreferences.create(this,"suhas_native_session",key,
@@ -85,15 +85,21 @@ public class MainActivity extends Activity {
     }catch(Exception e){android.util.Log.w("SuhasMessenger","Could not change call audio mode",e);}
   }
 
-  private void requestUpdateNotifications(){
+  // Ask for all native communication permissions on the first app launch,
+  // so audio/video calls do not trigger a permission dialog at call time.
+  private void requestStartupPermissions(){
+    android.content.SharedPreferences prefs=getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE);
+    if(prefs.getBoolean("asked",false))return;
+    ArrayList<String> missing=new ArrayList<>();
+    if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
+      missing.add(Manifest.permission.CAMERA);
+    if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
+      missing.add(Manifest.permission.RECORD_AUDIO);
     if(android.os.Build.VERSION.SDK_INT>=33 &&
-       checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-      android.content.SharedPreferences prefs=getSharedPreferences("suhas_update_permission",MODE_PRIVATE);
-      if(!prefs.getBoolean("asked",false)){
-        prefs.edit().putBoolean("asked",true).apply();
-        requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},703);
-      }
-    }
+       checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+      missing.add(Manifest.permission.POST_NOTIFICATIONS);
+    prefs.edit().putBoolean("asked",true).apply();
+    if(!missing.isEmpty())requestPermissions(missing.toArray(new String[0]),704);
   }
 
   private GradientDrawable bg(String c,int r){GradientDrawable d=new GradientDrawable();d.setColor(Color.parseColor(c));d.setCornerRadius(r);return d;}
@@ -196,8 +202,14 @@ public class MainActivity extends Activity {
   private void requestMessengerPermission(PermissionRequest r){
     if(r==null)return;Uri o=r.getOrigin();if(o==null||!TRUSTED_HOST.equalsIgnoreCase(o.getHost())){r.deny();return;}
     boolean cam=false,mic=false;for(String x:r.getResources()){if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x))cam=true;if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x))mic=true;}if(!cam&&!mic){r.deny();return;}
-    ArrayList<String> missing=new ArrayList<>();if(cam&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.CAMERA);if(mic&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.RECORD_AUDIO);
-    if(missing.isEmpty()){grantMessengerResources(r);return;}if(pendingWebPermission!=null)pendingWebPermission.deny();pendingWebPermission=r;requestPermissions(missing.toArray(new String[0]),MEDIA_PERMISSION_REQUEST);
+    boolean cameraMissing=cam&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED;
+    boolean microphoneMissing=mic&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED;
+    if(cameraMissing||microphoneMissing){
+      r.deny();
+      Toast.makeText(this,"Allow Camera and Microphone in Android Settings to use calls.",Toast.LENGTH_LONG).show();
+      return;
+    }
+    grantMessengerResources(r);
   }
   private void grantMessengerResources(PermissionRequest r){ArrayList<String> a=new ArrayList<>();for(String x:r.getResources()){if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)&&checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)a.add(x);if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)a.add(x);}if(a.isEmpty())r.deny();else r.grant(a.toArray(new String[0]));}
   private final class NativeMessengerBridge{
