@@ -1403,3 +1403,5 @@ Date: 2026-11-10
 - Implementation increment: replace the placeholder native landing cards with a secure Android WebView entry into the existing authenticated Messenger page; keep the app's web login/session storage isolated to the WebView; request camera/microphone at the point of use; add native file-picker support for attachments; preserve the existing app-update notifier.
 - Pending verification: Android Gradle release build, signed APK artifact, real-device UI, login persistence, camera/microphone permission prompts, file attachment picker, and real audio/video calls. No deployment or user-data migration performed.
 - Recovery: revert the Messenger-only branch commit(s); the main branch and all other app modules remain unchanged.
+
+- Follow-up checkpoint commit added after the Messenger-only workflow file was committed, so the dedicated APK build can be triggered independently of the Suhas Net workflow. Build result remains pending until GitHub Actions reports it.
