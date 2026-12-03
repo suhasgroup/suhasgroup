@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
   private int previousMessengerAudioMode=AudioManager.MODE_NORMAL;
   private boolean messengerCallAudioModeActive=false;
   private static final String MESSENGER_NATIVE_URL="https://suhasgroup.pages.dev/messenger-native.html";
-  private String pendingPeer="",pendingCallType="";
+  private String pendingPeer="",pendingCallType="",pendingIncomingCallId="";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
   private boolean isMessenger(){return "messenger".equals(BuildConfig.APP_KIND);}
   private String appName(){return BuildConfig.APP_NAME;}
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
   // so audio/video calls do not trigger a permission dialog at call time.
   private void requestStartupPermissions(){
     android.content.SharedPreferences prefs=getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE);
-    if(prefs.getBoolean("asked",false))return;
+    if(prefs.getBoolean("asked",false)){requestFullScreenCallAccess();return;}
     ArrayList<String> missing=new ArrayList<>();
     if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
       missing.add(Manifest.permission.CAMERA);
@@ -100,6 +100,19 @@ public class MainActivity extends Activity {
       missing.add(Manifest.permission.POST_NOTIFICATIONS);
     prefs.edit().putBoolean("asked",true).apply();
     if(!missing.isEmpty())requestPermissions(missing.toArray(new String[0]),704);
+    else requestFullScreenCallAccess();
+  }
+
+  private void requestFullScreenCallAccess(){
+    if(!isMessenger()||Build.VERSION.SDK_INT<34)return;
+    android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
+    if(manager==null||manager.canUseFullScreenIntent())return;
+    new AlertDialog.Builder(this).setTitle("Enable full-screen call alerts")
+      .setMessage("Allow SUHAS Messenger to show incoming calls over the lock screen. This is required for full-screen ringing on Android 14 and newer.")
+      .setPositiveButton("Open Settings",(d,w)->{
+        try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,Uri.parse("package:"+getPackageName())));}
+        catch(Exception e){Toast.makeText(this,"Enable full-screen alerts from Android Special app access settings.",Toast.LENGTH_LONG).show();}
+      }).setNegativeButton("Later",null).show();
   }
 
   private GradientDrawable bg(String c,int r){GradientDrawable d=new GradientDrawable();d.setColor(Color.parseColor(c));d.setCornerRadius(r);return d;}
@@ -177,17 +190,29 @@ public class MainActivity extends Activity {
     root.addView(messengerWebView,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(messengerLaunchUrl());
   }
   private void readCallIntent(Intent intent){
-    pendingPeer="";pendingCallType="";
+    pendingPeer="";pendingCallType="";pendingIncomingCallId="";
     Uri data=intent==null?null:intent.getData();
     if(data==null||!"suhasmessenger".equalsIgnoreCase(data.getScheme())||!"call".equalsIgnoreCase(data.getHost()))return;
     String uid=data.getLastPathSegment();
     if(uid!=null&&uid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")){
       pendingPeer=uid;String type=data.getQueryParameter("type");pendingCallType="video".equalsIgnoreCase(type)?"video":"audio";
+      String incoming=data.getQueryParameter("incomingCall");
+      if(incoming!=null&&incoming.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))pendingIncomingCallId=incoming;
+    }
+    if(!pendingIncomingCallId.isEmpty()){
+      if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
+      getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+      android.app.NotificationManager notifications=getSystemService(android.app.NotificationManager.class);
+      if(notifications!=null)notifications.cancel(880041);
+    }else{
+      if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(false);setTurnScreenOn(false);}
+      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
     }
   }
   private String messengerLaunchUrl(){
     Uri.Builder b=Uri.parse(MESSENGER_NATIVE_URL).buildUpon();
-    if(!pendingPeer.isEmpty()){b.appendQueryParameter("u",pendingPeer);b.appendQueryParameter("call",pendingCallType);}
+    if(!pendingPeer.isEmpty())b.appendQueryParameter("u",pendingPeer);
+    if(!pendingIncomingCallId.isEmpty())b.appendQueryParameter("incomingCall",pendingIncomingCallId);
     return b.build().toString();
   }
   @Override protected void onNewIntent(Intent intent){
@@ -242,7 +267,7 @@ public class MainActivity extends Activity {
       });
     }
   }
-  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
+  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==704)requestFullScreenCallAccess();if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
   @Override protected void onActivityResult(int code,int result,Intent data){super.onActivityResult(code,result,data);if(code==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){Uri[] out=null;if(result==RESULT_OK&&data!=null){if(data.getClipData()!=null){ClipData c=data.getClipData();out=new Uri[c.getItemCount()];for(int i=0;i<c.getItemCount();i++)out[i]=c.getItemAt(i).getUri();}else if(data.getData()!=null)out=new Uri[]{data.getData()};}fileChooserCallback.onReceiveValue(out);fileChooserCallback=null;}}
 
   private void menu(){
