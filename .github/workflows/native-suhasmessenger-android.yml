@@ -1,0 +1,85 @@
+name: Build Suhas Messenger Native Android APK
+
+on:
+  push:
+    branches: [suhas-messenger-ui-refresh-20261203]
+    paths:
+      - 'android-suhasmessenger/**'
+      - '.github/workflows/native-suhasmessenger-android.yml'
+      - 'DEVELOPMENT_CHECKPOINT.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suhas-messenger-native-android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build signed Suhas Messenger APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Decode and verify release keystore
+        shell: bash
+        env:
+          SUHAS_NET_KEYSTORE_BASE64: ${{ secrets.SUHAS_NET_KEYSTORE_BASE64 }}
+          SUHAS_NET_KEYSTORE_PASSWORD: ${{ secrets.SUHAS_NET_KEYSTORE_PASSWORD }}
+          SUHAS_NET_KEY_ALIAS: ${{ secrets.SUHAS_NET_KEY_ALIAS }}
+          SUHAS_NET_KEY_PASSWORD: ${{ secrets.SUHAS_NET_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in SUHAS_NET_KEYSTORE_BASE64 SUHAS_NET_KEYSTORE_PASSWORD SUHAS_NET_KEY_ALIAS SUHAS_NET_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          KEYSTORE_PATH="$RUNNER_TEMP/suhas-unified-release.jks"
+          printf '%s' "$SUHAS_NET_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -alias "$SUHAS_NET_KEY_ALIAS" -storepass "$SUHAS_NET_KEYSTORE_PASSWORD" >/dev/null
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "ANDROID_KEYSTORE_PASSWORD=$SUHAS_NET_KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$SUHAS_NET_KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$SUHAS_NET_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build signed Release APK
+        working-directory: android-suhasmessenger
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Prepare APK
+        run: |
+          mkdir -p dist
+          cp android-suhasmessenger/app/build/outputs/apk/release/app-release.apk dist/SuhasMessenger.apk
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuhasMessenger-Native-Release-APK
+          path: dist/SuhasMessenger.apk
+          retention-days: 30
+          if-no-files-found: error

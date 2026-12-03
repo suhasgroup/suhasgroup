@@ -1394,3 +1394,12 @@ Date: 2026-11-10
 - Added functions/post/[id].js (public post page with Open Graph tags; reads Supabase RPC net_public_post), .well-known/assetlinks.json (Android App Links for com.suhasNet.app), _headers entry.
 - Existing functions/net/p/[id].js (old Suhas Net) left untouched.
 - Not verified live yet.
+
+
+## 2026-12-03 — SUHAS Messenger Native Android UI refresh (in progress)
+- Audited the current main branch, native Messenger Android project, shared Messenger module, login/auth flow, and native APK workflow.
+- Root cause: `android-suhasmessenger/.../MainActivity.java` displayed placeholder Chats/People/Calls cards; each action opened an informational dialog. The existing `messenger.html` + `assets/suhas-messenger.js` already provide the Messenger-style responsive chat UI, search, unread filtering, conversations, attachments, presence, and WebRTC calling.
+- Created isolated branch `suhas-messenger-ui-refresh-20261203` from current main. Scope is only `android-suhasmessenger/**`, a dedicated Messenger-only APK workflow, and this checkpoint. Existing Suhas Net, SUHAS Group, SUHAS MAX, web Messenger, and Supabase data are not being rewritten.
+- Implementation increment: replace the placeholder native landing cards with a secure Android WebView entry into the existing authenticated Messenger page; keep the app's web login/session storage isolated to the WebView; request camera/microphone at the point of use; add native file-picker support for attachments; preserve the existing app-update notifier.
+- Pending verification: Android Gradle release build, signed APK artifact, real-device UI, login persistence, camera/microphone permission prompts, file attachment picker, and real audio/video calls. No deployment or user-data migration performed.
+- Recovery: revert the Messenger-only branch commit(s); the main branch and all other app modules remain unchanged.
