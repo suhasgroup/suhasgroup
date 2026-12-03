@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           NET_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasnet-native/app/build.gradle | head -1 | grep -oE '[0-9]+')
           MESSENGER_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
-          printf 'SuhasNet versionCode: %s\\nSuhasMessenger versionCode: %s\\n' "$NET_VERSION_CODE" "$MESSENGER_VERSION_CODE" > /tmp/native-release-notes.md
+          printf 'SuhasNet versionCode: %s\nSuhasMessenger versionCode: %s\n' "$NET_VERSION_CODE" "$MESSENGER_VERSION_CODE" > /tmp/native-release-notes.md
           if gh release view native-apps-latest >/dev/null 2>&1; then
             gh release edit native-apps-latest --title "SUHAS Native Apps" --notes-file /tmp/native-release-notes.md
           else
