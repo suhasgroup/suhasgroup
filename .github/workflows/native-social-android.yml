@@ -7,6 +7,12 @@ on:
       - 'android-suhasnet-native/**'
       - 'android-suhasmessenger/**'
       - '.github/workflows/native-social-android.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android-suhasnet-native/**'
+      - 'android-suhasmessenger/**'
+      - '.github/workflows/native-social-android.yml'
   workflow_dispatch:
 
 permissions:
