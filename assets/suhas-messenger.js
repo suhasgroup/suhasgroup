@@ -287,7 +287,7 @@ function bubbleRow(m,pos,showAv){const mine=m.sender_id===me,b=m.body||'',k=medi
 const EMO='😀 😂 😍 🥰 😎 🤔 😢 😡 👍 👏 🙏 🔥 💯 🎉 ❤️ 💡 ✅ 👋 🤝 💪 🌟 😅 😉 🙌'.split(' ');
 function sendIcon(has){return has?ic('send'):'👍'}
 function renderThread(){const c=convs.find(x=>x.id===active);if(!c)return;const o=c.o;
- $('.sm-r',root).innerHTML=`<div class="sm-th"><button class="sm-ib plain sm-back" data-back title="Back">${ic('back')}</button>${av(o,'s')}<div class="t"><b><a href="social.html#/in/${o}" style="color:inherit;text-decoration:none">${esc(nm(o))}</a></b><div class="st ${online.has(o)?'on':''}" id="sm-st">${online.has(o)?'Active now':esc((PC[o]&&(PC[o].headline||PC[o].position))||'')}</div></div><button class="sm-ib plain" data-call="audio" title="Audio call">${ic('phone')}</button><button class="sm-ib plain" data-call="video" title="Video call">${ic('video')}</button><button class="sm-ib plain" data-tmenu title="More">${ic('more')}</button></div>
+ $('.sm-r',root).innerHTML=`<div class="sm-th"><button class="sm-ib plain sm-back" data-back title="Back">${ic('back')}</button>${av(o,'s')}<div class="t"><b><a href="social-legacy.html#/in/${o}" style="color:inherit;text-decoration:none">${esc(nm(o))}</a></b><div class="st ${online.has(o)?'on':''}" id="sm-st">${online.has(o)?'Active now':esc((PC[o]&&(PC[o].headline||PC[o].position))||'')}</div></div><button class="sm-ib plain" data-call="audio" title="Audio call">${ic('phone')}</button><button class="sm-ib plain" data-call="video" title="Video call">${ic('video')}</button><button class="sm-ib plain" data-tmenu title="More">${ic('more')}</button></div>
  <div class="sm-msgs" id="sm-msgs"></div><div class="sm-typing" id="sm-typing"></div>
  <form class="sm-form" id="sm-form"><button type="button" class="sm-ib plain" data-attach title="Photo, video or PDF">${ic('image')}</button><button type="button" class="sm-ib plain" data-emoji title="Emoji">${ic('smile')}</button><input type="text" id="sm-in" maxlength="1500" placeholder="Message" autocomplete="off" enterkeyhint="send"><button type="submit" class="sm-ib plain" id="sm-send" title="Send">${sendIcon(false)}</button><input type="file" id="sm-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" hidden><div class="sm-emo" id="sm-emo">${EMO.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join('')}</div></form>`;
  root.classList.add('chat');
@@ -391,8 +391,8 @@ function renderSettings(b){const silent=localStorage.getItem('sm-silent')==='1',
   ${setRow('eye','Show hidden chats','Restore chats you hid on this device.','id="sm-restore-hidden"')}
  </div>
  <div class="sm-grp"><h3>Account</h3>
-  ${setRow('shield','Privacy &amp; security','Manage account privacy in Suhas Net settings.','href="social.html#/settings"','a')}
-  ${setRow('home','Suhas Net','Open your professional network.','href="social.html#/home"','a')}
+  ${setRow('shield','Privacy &amp; security','Manage account privacy in Suhas Net settings.','href="social-legacy.html#/settings"','a')}
+  ${setRow('home','Suhas Net','Open your professional network.','href="social-legacy.html#/home"','a')}
   ${setRow('info','Privacy Policy','','href="privacy-policy.html"','a')}
  </div>
  <div class="sm-foot">SUHAS MESSENGER · One account, one conversation history across Suhas Net</div>`;
@@ -404,17 +404,18 @@ function renderSettings(b){const silent=localStorage.getItem('sm-silent')==='1',
 function showCalls(){setTab('calls')}
 function showSettings(){setTab('settings')}
 // ---------------- mount ----------------
+function openNetProfile(uid){if(!uid)return;if(window.SuhasNative&&typeof window.SuhasNative.openNetProfile==='function'){window.SuhasNative.openNetProfile(uid);return}location.href='social-legacy.html#/in/'+encodeURIComponent(uid)}
 function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.style.transform='none';root.dataset.smBaseTop=String(Math.max(0,Math.round(root.getBoundingClientRect().top)));bindChatViewport();root.classList.add('sm-app');root.classList.toggle('branded',!!opts.brand);root.classList.toggle('sm-full',!!opts.embed);root.classList.toggle('li',!!opts.embed);root.classList.remove('chat');tab='chats';
  syncChatViewport();
  root.innerHTML=`<div class="sm-l"><div class="sm-h" id="sm-hd"></div><div class="sm-body" id="sm-bd"></div><nav class="sm-bottom" aria-label="Messenger navigation">${TABS.map(t=>`<button data-tab="${t[0]}" class="${t[0]==='chats'?'active':''}">${t[0]==='chats'?'<span class="sm-bd"></span>':''}${ic(t[2])}<small>${t[1]}</small></button>`).join('')}</nav></div><div class="sm-r">${emptyRight()}</div>`;
  renderTab();paintBadge();
- root.onclick=async e=>{const pa=e.target.closest('img.sm-av[data-uid]');if(pa&&pa.dataset.uid&&!pa.closest('.sm-call')){e.stopPropagation();const u=pa.dataset.uid;if(opts.embed){if(typeof opts.exit==='function'){}location.hash='#/in/'+u}else location.href='social.html#/in/'+u;return}
+ root.onclick=async e=>{const pa=e.target.closest('img.sm-av[data-uid]');if(pa&&pa.dataset.uid&&!pa.closest('.sm-call')){e.stopPropagation();const u=pa.dataset.uid;if(opts.embed){location.hash='#/in/'+u}else openNetProfile(u);return}
  const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e],[data-tab],[data-exit],[data-callp],[data-chatwith]');if(!t)return;const d=t.dataset;
   if(d.callp){e.stopPropagation();try{const conv=d.conv||await findConv(d.callp);M.startCall(d.callp,d.video==='1',conv)}catch(err){toast(err.message,true)}return}
   if(d.chatwith){try{const id=await findConv(d.chatwith);await refreshList();setTab('chats');await open(id)}catch(err){toast(err.message,true)}return}
   if(d.conv)open(d.conv);
   else if(d.tab){if(d.tab==='chats'&&active&&innerWidth<=760)closeThread();setTab(d.tab)}
-  else if('exit' in d){opts.exit?opts.exit():(location.href='social.html#/home')}
+  else if('exit' in d){opts.exit?opts.exit():(location.href='social-legacy.html#/home')}
   else if('newChat' in d)newChat();
   else if(d.f){filter=d.f;root.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b===t));renderList()}
   else if('back' in d)closeThread();
@@ -422,8 +423,8 @@ function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.
   else if('emoji' in d)$('#sm-emo',root).classList.toggle('open');
   else if(d.e){const i=$('#sm-in',root);i.value+=d.e;i.dispatchEvent(new Event('input'));i.focus()}
   else if('attach' in d)$('#sm-file',root).click();
-  else if('tmenu' in d){const c=convs.find(x=>x.id===active);popMenu(t,[{l:ic('user')+'View profile',fn:()=>location.href='social.html#/in/'+c.o},{l:ic('phone')+'Audio call',fn:()=>M.startCall(c.o,false,c.id)},{l:ic('video')+'Video call',fn:()=>M.startCall(c.o,true,c.id)},{l:ic('bell')+(muted(c.id)?'Unmute':'Mute')+' notifications',fn:()=>{toggleMute(c.id);toast(muted(c.id)?'Muted':'Unmuted')}},{l:ic('eye')+'Hide this chat on this device',fn:()=>{hide(c.id);closeThread();refreshList()}}])}
-  else if('lmenu' in d)popMenu(t,[{l:ic('edit')+'New message',fn:newChat},{l:ic('mic')+'Call permissions',fn:showCallPermissions},{l:ic('bell')+'Enable notifications &amp; ringtone',fn:askNotify},{l:ic('eye')+'Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:ic('gear')+'Settings &amp; privacy',fn:showSettings},{l:ic('phone')+'Audio / video calls',fn:showCalls},{l:ic('home')+'Suhas Net',href:'social.html#/home'}])};
+  else if('tmenu' in d){const c=convs.find(x=>x.id===active);popMenu(t,[{l:ic('user')+'View profile',fn:()=>openNetProfile(c.o)},{l:ic('phone')+'Audio call',fn:()=>M.startCall(c.o,false,c.id)},{l:ic('video')+'Video call',fn:()=>M.startCall(c.o,true,c.id)},{l:ic('bell')+(muted(c.id)?'Unmute':'Mute')+' notifications',fn:()=>{toggleMute(c.id);toast(muted(c.id)?'Muted':'Unmuted')}},{l:ic('eye')+'Hide this chat on this device',fn:()=>{hide(c.id);closeThread();refreshList()}}])}
+  else if('lmenu' in d)popMenu(t,[{l:ic('edit')+'New message',fn:newChat},{l:ic('mic')+'Call permissions',fn:showCallPermissions},{l:ic('bell')+'Enable notifications &amp; ringtone',fn:askNotify},{l:ic('eye')+'Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:ic('gear')+'Settings &amp; privacy',fn:showSettings},{l:ic('phone')+'Audio / video calls',fn:showCalls},{l:ic('home')+'Suhas Net',href:'social-legacy.html#/home'}])};
  const ld=async()=>{await loadConvs();renderTab();let mic='prompt',pushReady=false;try{if(navigator.permissions&&navigator.permissions.query)mic=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}try{if('serviceWorker' in navigator&&'PushManager' in window){const reg=await navigator.serviceWorker.getRegistration('/');pushReady=!!(reg&&await reg.pushManager.getSubscription())}}catch(e){}if(!IN_APP&&!opts.embed&&(!('Notification' in window)||Notification.permission!=='granted'||mic!=='granted'||!pushReady))await showCallPermissions()};
  return ld()}
 const hidSet=()=>{try{return JSON.parse(localStorage.getItem('sm-hidden')||'[]')}catch(e){return[]}};
