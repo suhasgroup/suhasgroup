@@ -8,6 +8,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.view.View;
 import android.net.Uri;
 import android.webkit.*;
 import android.net.http.SslError;
