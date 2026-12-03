@@ -23,6 +23,7 @@ import android.net.http.SslError;
 import android.content.pm.PackageManager;
 import android.content.ClipData;
 import android.net.Uri;
+import android.media.AudioManager;
 
 public class MainActivity extends Activity {
   private static final String BLUE="#0B2E68", YELLOW="#FFD629", BG="#F3F5F8";
@@ -36,6 +37,9 @@ public class MainActivity extends Activity {
   private ValueCallback<Uri[]> fileChooserCallback;
   private static final int MEDIA_PERMISSION_REQUEST=701;
   private static final int FILE_CHOOSER_REQUEST=702;
+  private AudioManager messengerAudioManager;
+  private int previousMessengerAudioMode=AudioManager.MODE_NORMAL;
+  private boolean messengerCallAudioModeActive=false;
   private static final String MESSENGER_NATIVE_URL="https://suhasgroup.pages.dev/messenger-native.html";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
   private boolean isMessenger(){return "messenger".equals(BuildConfig.APP_KIND);}
@@ -61,6 +65,22 @@ public class MainActivity extends Activity {
     }
     token=session.getString("access_token",""); refresh=session.getString("refresh_token",""); email=session.getString("email","");
     if(token.isEmpty()||refresh.isEmpty()) login(); else renewSession();
+  }
+
+  private synchronized void setMessengerCallAudioMode(boolean active){
+    if(!isMessenger())return;
+    if(messengerAudioManager==null)messengerAudioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
+    if(messengerAudioManager==null)return;
+    try{
+      if(active){
+        if(!messengerCallAudioModeActive)previousMessengerAudioMode=messengerAudioManager.getMode();
+        messengerAudioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+        messengerCallAudioModeActive=true;
+      }else if(messengerCallAudioModeActive){
+        messengerAudioManager.setMode(previousMessengerAudioMode);
+        messengerCallAudioModeActive=false;
+      }
+    }catch(Exception e){android.util.Log.w("SuhasMessenger","Could not change call audio mode",e);}
   }
 
   private void requestUpdateNotifications(){
@@ -168,6 +188,8 @@ public class MainActivity extends Activity {
         if(session!=null)session.edit().putString("access_token",token).putString("refresh_token",refresh).putString("email",email).apply();});
     }
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
+    @JavascriptInterface public void beginCallAudioMode(){setMessengerCallAudioMode(true);}
+    @JavascriptInterface public void endCallAudioMode(){setMessengerCallAudioMode(false);}
   }
   @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
   @Override protected void onActivityResult(int code,int result,Intent data){super.onActivityResult(code,result,data);if(code==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){Uri[] out=null;if(result==RESULT_OK&&data!=null){if(data.getClipData()!=null){ClipData c=data.getClipData();out=new Uri[c.getItemCount()];for(int i=0;i<c.getItemCount();i++)out[i]=c.getItemAt(i).getUri();}else if(data.getData()!=null)out=new Uri[]{data.getData()};}fileChooserCallback.onReceiveValue(out);fileChooserCallback=null;}}
