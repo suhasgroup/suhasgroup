@@ -2,7 +2,13 @@ name: Native SuhasNet and SuhasMessenger Signed Android APKs
 
 on:
   push:
-    branches: [native-suhasnet-messenger-foundation-20261130, native-ui-migration-phase1-20261201]
+    branches: [main, native-suhasnet-messenger-foundation-20261130, native-ui-migration-phase1-20261201]
+    paths:
+      - 'android-suhasnet-native/**'
+      - 'android-suhasmessenger/**'
+      - '.github/workflows/native-social-android.yml'
+  pull_request:
+    branches: [main]
     paths:
       - 'android-suhasnet-native/**'
       - 'android-suhasmessenger/**'
