@@ -7,6 +7,14 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.widget.*;
+import android.Manifest;
+import android.content.Intent;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.webkit.*;
+import android.net.http.SslError;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 import org.json.JSONObject;
@@ -102,21 +110,7 @@ public class MainActivity extends Activity {
     if(action!=null){TextView a=label(action+"   ›",14,BLUE,true);a.setPadding(0,12,0,0);c.addView(a);c.setOnClickListener(v->click.run());}
   }
   private void showPage(){
-    if(isMessenger()){frame(appName(),false);showMessenger();return;}
-    showNet();return;
-    switch(page){
-      case "Home":
-        card("Welcome to Suhas Net","Your professional network by SUHAS GROUP.",null,null);
-        card("Create a post","Share an update with your connections.","Create post",()->info("Post composer","The native post composer and existing feed API are in the next migration stage."));
-        card("My network","Connect with colleagues and professionals.","Open friends",()->{page="Friends";showPage();});
-        card("Jobs & Careers","Explore professional opportunities.","Explore",()->info("Careers","Native careers integration is planned next."));
-        break;
-      case "Friends":card("My Network","Native friends and connection-request data adapter is not connected yet.","Refresh",()->info("Network","No existing user records were changed."));break;
-      case "Video":card("Video","Native video feed and upload experience.","Next stage",()->{});break;
-      case "Reels":card("Reels","Native short-video experience.","Next stage",()->{});break;
-      case "Alerts":card("Notifications","Native notification centre.","Refresh",()->info("Notifications","Notification data integration is in progress."));break;
-      case "Profile":card("My Profile",email,"Sign out",()->signOut());break;
-    }
+    showNet();
   }
   private void showMessenger(){
     frame(appName(),false);
@@ -146,6 +140,49 @@ public class MainActivity extends Activity {
     });
     root.addView(messengerWebView,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(netLaunchUrl(getIntent()));
   }
+  private boolean routeMessengerUrl(Uri u){
+    String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
+    if(scheme.equals("http")||scheme.equals("https")){
+      String h=u.getHost()==null?"":u.getHost().toLowerCase();
+      if(h.equals(TRUSTED_HOST)||h.endsWith(".supabase.co")||h.equals("cdn.jsdelivr.net")||h.equals("unpkg.com")||h.equals("fonts.googleapis.com")||h.equals("fonts.gstatic.com"))return false;
+    }else if(scheme.equals("about")||scheme.equals("blob")||scheme.equals("data"))return false;
+    try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){}
+    return true;
+  }
+  private void requestMessengerPermission(PermissionRequest r){
+    if(r==null)return;Uri o=r.getOrigin();if(o==null||!TRUSTED_HOST.equalsIgnoreCase(o.getHost())){r.deny();return;}
+    boolean cam=false,mic=false;for(String x:r.getResources()){if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x))cam=true;if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x))mic=true;}
+    if(!cam&&!mic){r.deny();return;}
+    java.util.ArrayList<String> missing=new java.util.ArrayList<>();
+    if(cam&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.CAMERA);
+    if(mic&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.RECORD_AUDIO);
+    if(missing.isEmpty()){grantMessengerResources(r);return;}
+    if(pendingWebPermission!=null)pendingWebPermission.deny();pendingWebPermission=r;requestPermissions(missing.toArray(new String[0]),MEDIA_PERMISSION_REQUEST);
+  }
+  private void grantMessengerResources(PermissionRequest r){
+    java.util.ArrayList<String> a=new java.util.ArrayList<>();
+    for(String x:r.getResources()){
+      if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)&&checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)a.add(x);
+      if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)a.add(x);
+    }
+    if(a.isEmpty())r.deny();else r.grant(a.toArray(new String[0]));
+  }
+  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){
+    super.onRequestPermissionsResult(code,p,g);
+    if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}
+  }
+  @Override protected void onActivityResult(int code,int result,Intent data){
+    super.onActivityResult(code,result,data);
+    if(code==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){
+      Uri[] out=null;
+      if(result==RESULT_OK&&data!=null){
+        if(data.getClipData()!=null){ClipData clips=data.getClipData();out=new Uri[clips.getItemCount()];for(int i=0;i<clips.getItemCount();i++)out[i]=clips.getItemAt(i).getUri();}
+        else if(data.getData()!=null)out=new Uri[]{data.getData()};
+      }
+      fileChooserCallback.onReceiveValue(out);fileChooserCallback=null;
+    }
+  }
+
   private String netLaunchUrl(Intent intent){
     Uri data=intent==null?null:intent.getData();
     if(data!=null&&"suhasnet".equalsIgnoreCase(data.getScheme())&&"profile".equalsIgnoreCase(data.getHost())){
@@ -219,5 +256,5 @@ public class MainActivity extends Activity {
     IO.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+"/auth/v1/logout").openConnection();c.setRequestMethod("POST");c.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);c.setRequestProperty("Authorization","Bearer "+token);c.getResponseCode();c.disconnect();}catch(Exception ignored){}
       runOnUiThread(()->{session.edit().clear().apply();token="";refresh="";email="";login();});});
   }
-  @Override public void onBackPressed(){if(!isMessenger()&&!page.equals("Home")){page="Home";showPage();}else super.onBackPressed();}
+  @Override public void onBackPressed(){if(messengerWebView!=null&&messengerWebView.canGoBack())messengerWebView.goBack();else super.onBackPressed();}
 }
