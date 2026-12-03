@@ -30,26 +30,31 @@ import java.util.regex.Pattern;
 
 public final class UpdateNotifier {
   private static final String CHANNEL_ID = "suhas_app_updates";
+  private static final String RELEASE_TAG = "native-apps-latest";
   private UpdateNotifier() {}
 
-  public static void start(Context context, String releaseTag, String appName) {
+  public static void start(Context context, String appKey, String appName) {
     createChannel(context);
-    Constraints network = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
-    PeriodicWorkRequest periodic = new PeriodicWorkRequest.Builder(UpdateWorker.class, 12, TimeUnit.HOURS)
-      .setConstraints(network).build();
+    Constraints network = new Constraints.Builder()
+      .setRequiredNetworkType(NetworkType.CONNECTED).build();
+    PeriodicWorkRequest periodic = new PeriodicWorkRequest.Builder(
+      UpdateWorker.class, 12, TimeUnit.HOURS).setConstraints(network).build();
     WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-      "suhas-update-" + releaseTag, ExistingPeriodicWorkPolicy.KEEP, periodic);
+      "suhas-update-" + context.getPackageName(),
+      ExistingPeriodicWorkPolicy.KEEP, periodic);
     OneTimeWorkRequest immediate = new OneTimeWorkRequest.Builder(UpdateWorker.class)
       .setConstraints(network)
-      .setInputData(new androidx.work.Data.Builder().putString("releaseTag", releaseTag).putString("appName", appName).build())
+      .setInputData(new androidx.work.Data.Builder().putString("appName", appName).build())
       .build();
     WorkManager.getInstance(context).enqueueUniqueWork(
-      "suhas-update-check-" + releaseTag, ExistingWorkPolicy.KEEP, immediate);
+      "suhas-update-check-" + context.getPackageName(),
+      ExistingWorkPolicy.KEEP, immediate);
   }
 
   private static void createChannel(Context context) {
     if (Build.VERSION.SDK_INT >= 26) {
-      NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Software updates", NotificationManager.IMPORTANCE_DEFAULT);
+      NotificationChannel channel = new NotificationChannel(
+        CHANNEL_ID, "Software updates", NotificationManager.IMPORTANCE_DEFAULT);
       channel.setDescription("Notifications when a new Suhas app version is available.");
       NotificationManager manager = context.getSystemService(NotificationManager.class);
       if (manager != null) manager.createNotificationChannel(channel);
@@ -60,13 +65,16 @@ public final class UpdateNotifier {
     public UpdateWorker(Context context, WorkerParameters params) { super(context, params); }
 
     @Override public Result doWork() {
-      String tag = getInputData().getString("releaseTag");
+      Context context = getApplicationContext();
+      String packageName = context.getPackageName();
       String appName = getInputData().getString("appName");
-      if (tag == null) tag = getApplicationContext().getPackageName().equals("com.suhasMessenger.app") ? "suhasmessenger-latest" : "suhasnet-latest";
-      if (appName == null) appName = getApplicationContext().getPackageName().equals("com.suhasMessenger.app") ? "Suhas Messenger" : "Suhas Net";
+      if (appName == null || appName.isEmpty()) {
+        appName = packageName.equals("com.suhasMessenger.app") ? "Suhas Messenger" : "Suhas Net";
+      }
+      String releaseName = packageName.equals("com.suhasMessenger.app") ? "SuhasMessenger" : "SuhasNet";
       HttpURLConnection connection = null;
       try {
-        URL url = new URL("https://api.github.com/repos/suhasgroupin-web/suhasgroup/releases/tags/" + tag);
+        URL url = new URL("https://api.github.com/repos/suhasgroupin-web/suhasgroup/releases/tags/" + RELEASE_TAG);
         connection = (HttpURLConnection) url.openConnection();
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(12000);
@@ -75,32 +83,57 @@ public final class UpdateNotifier {
         connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
         connection.setRequestProperty("User-Agent", "SUHAS-Android-Updater");
         if (connection.getResponseCode() != 200) return Result.retry();
-        StringBuilder body = new StringBuilder();
+
+        StringBuilder response = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
-          String line; while ((line = reader.readLine()) != null) body.append(line);
+          String line;
+          while ((line = reader.readLine()) != null) response.append(line);
         }
-        JSONObject release = new JSONObject(body.toString());
-        Matcher matcher = Pattern.compile("versionCode\\s*[:=]\\s*(\\d+)").matcher(release.optString("body", ""));
-        if (!matcher.find()) return Result.success();
-        int latest = Integer.parseInt(matcher.group(1));
-        int installed = getApplicationContext().getPackageManager().getPackageInfo(getApplicationContext().getPackageName(), 0).versionCode;
-        if (latest <= installed) return Result.success();
+        JSONObject release = new JSONObject(response.toString());
+        String releaseNotes = release.optString("body", "");
+        Matcher matcher = Pattern.compile(
+          Pattern.quote(releaseName) + "\\s+versionCode\\s*[:=]\\s*(\\d+)",
+          Pattern.CASE_INSENSITIVE).matcher(releaseNotes);
+        if (!matcher.find()) return Result.retry();
+        int latestVersion = Integer.parseInt(matcher.group(1));
+        android.content.pm.PackageInfo installedInfo =
+          context.getPackageManager().getPackageInfo(packageName, 0);
+        long installedVersion = Build.VERSION.SDK_INT >= 28
+          ? installedInfo.getLongVersionCode() : installedInfo.versionCode;
+        if (latestVersion <= installedVersion) return Result.success();
+
         JSONArray assets = release.optJSONArray("assets");
-        String wanted = getApplicationContext().getPackageName().equals("com.suhasMessenger.app") ? "SuhasMessenger.apk" : "SuhasNet.apk";
+        String wantedApk = packageName.equals("com.suhasMessenger.app")
+          ? "SuhasMessenger.apk" : "SuhasNet.apk";
         String apkUrl = null;
-        if (assets != null) for (int i = 0; i < assets.length(); i++) {
-          JSONObject asset = assets.optJSONObject(i);
-          if (asset != null && wanted.equals(asset.optString("name"))) { apkUrl = asset.optString("browser_download_url"); break; }
+        if (assets != null) {
+          for (int i = 0; i < assets.length(); i++) {
+            JSONObject asset = assets.optJSONObject(i);
+            if (asset != null && wantedApk.equals(asset.optString("name"))) {
+              apkUrl = asset.optString("browser_download_url");
+              break;
+            }
+          }
         }
-        if (apkUrl == null || apkUrl.isEmpty()) return Result.retry();
-        String prefKey = "notified_" + tag;
-        int lastNotified = getApplicationContext().getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE).getInt(prefKey, 0);
-        if (lastNotified >= latest || !NotificationManagerCompat.from(getApplicationContext()).areNotificationsEnabled()) return Result.success();
+        if (apkUrl == null || !apkUrl.startsWith("https://github.com/suhasgroupin-web/suhasgroup/releases/download/")) {
+          return Result.retry();
+        }
+
+        String prefKey = "notified_" + packageName;
+        int lastNotified = context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
+          .getInt(prefKey, 0);
+        if (lastNotified >= latestVersion ||
+            !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+          return Result.success();
+        }
+
         Intent install = new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl));
         install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent pending = PendingIntent.getActivity(getApplicationContext(), tag.hashCode(), install,
-          PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
-        NotificationCompat.Builder notification = new NotificationCompat.Builder(getApplicationContext(), CHANNEL_ID)
+        PendingIntent pending = PendingIntent.getActivity(context, packageName.hashCode(), install,
+          PendingIntent.FLAG_UPDATE_CURRENT |
+          (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+
+        NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
           .setSmallIcon(android.R.drawable.stat_sys_download_done)
           .setContentTitle("Software Updated")
           .setContentText("A new version of " + appName + " is ready.")
@@ -108,8 +141,10 @@ public final class UpdateNotifier {
           .setAutoCancel(true)
           .setContentIntent(pending)
           .addAction(android.R.drawable.stat_sys_download_done, "Install Now", pending);
-        NotificationManagerCompat.from(getApplicationContext()).notify(tag.hashCode(), notification.build());
-        getApplicationContext().getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE).edit().putInt(prefKey, latest).apply();
+
+        NotificationManagerCompat.from(context).notify(packageName.hashCode(), notification.build());
+        context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
+          .edit().putInt(prefKey, latestVersion).apply();
         return Result.success();
       } catch (Exception error) {
         return Result.retry();
