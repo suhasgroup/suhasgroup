@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     getWindow().setNavigationBarColor(Color.WHITE);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     UpdateNotifier.start(this,isMessenger()?"suhasmessenger-latest":"suhasnet-latest",appName());
+    requestUpdateNotifications();
     try{
       MasterKey key=new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
       session=EncryptedSharedPreferences.create(this,"suhas_native_session",key,
@@ -44,6 +45,17 @@ public class MainActivity extends Activity {
     }
     token=session.getString("access_token",""); refresh=session.getString("refresh_token",""); email=session.getString("email","");
     if(token.isEmpty()||refresh.isEmpty()) login(); else renewSession();
+  }
+
+  private void requestUpdateNotifications(){
+    if(android.os.Build.VERSION.SDK_INT>=33 &&
+       checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+      android.content.SharedPreferences prefs=getSharedPreferences("suhas_update_permission",MODE_PRIVATE);
+      if(!prefs.getBoolean("asked",false)){
+        prefs.edit().putBoolean("asked",true).apply();
+        requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},703);
+      }
+    }
   }
 
   private GradientDrawable bg(String c,int r){GradientDrawable d=new GradientDrawable();d.setColor(Color.parseColor(c));d.setCornerRadius(r);return d;}
