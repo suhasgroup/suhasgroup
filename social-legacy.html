@@ -206,7 +206,7 @@ const mon=d=>d?new Date(d).toLocaleDateString(undefined,{month:'short',year:'num
 function toast(t,bad){const e=$('toast');e.textContent=t;e.className='toast'+(bad?' bad':'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
 if(!sb){document.body.innerHTML='<p style="padding:30px">Could not load Suhas Net. Please refresh.</p>';return}
 const sess=(await sb.auth.getSession()).data.session;
-if(!sess){location.replace('login.html?next='+encodeURIComponent('social.html'+location.hash));return}
+if(!sess){location.replace('login.html?next='+encodeURIComponent('social-legacy.html'+location.hash));return}
 const me=sess.user.id,meta=sess.user.user_metadata||{};
 const must=r=>{if(r&&r.error)throw r.error;return r};
 // ---------- profile cache ----------
