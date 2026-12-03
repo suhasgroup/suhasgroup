@@ -15,6 +15,12 @@
   const ns=JSON.parse(window.SuhasNative.getSessionJson()||"{}");
   if(!ns.access_token||!ns.refresh_token)throw new Error("Secure session missing. Sign in again.");
   const sb=supabase.createClient(window.SUHAS_CONFIG.SUPABASE_URL,window.SUHAS_CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"suhas-messenger-native-auth"}});
+  sb.auth.onAuthStateChange((event,session)=>{
+   try{
+    if(event==="SIGNED_OUT"){window.SuhasNative.logout();return;}
+    if(session&&session.access_token&&session.refresh_token)window.SuhasNative.updateSession(session.access_token,session.refresh_token,session.user&&session.user.email||ns.email||"");
+   }catch(e){console.warn("Native session sync failed",e)}
+  });
   const result=await sb.auth.setSession({access_token:ns.access_token,refresh_token:ns.refresh_token});
   if(result.error)throw result.error;
   const user=result.data&&result.data.user;if(!user||!user.id)throw new Error("Could not verify your SUHAS account.");
