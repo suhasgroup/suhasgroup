@@ -78,8 +78,12 @@ async function sendFcmToUser(db: any, userId: string, payload: Record<string, st
   if (!sa.project_id || !sa.client_email || !sa.private_key) {
     throw new Error("Firebase service-account secret is incomplete.");
   }
-  const { data: devices, error } = await db.from("suhas_android_push_tokens")
+  let deviceQuery = db.from("suhas_android_push_tokens")
     .select("id,fcm_token").eq("user_id", userId);
+  if (payload.type === "incoming_call") {
+    deviceQuery = deviceQuery.eq("app_id", "com.suhasMessenger.app");
+  }
+  const { data: devices, error } = await deviceQuery;
   if (error) throw error;
   if (!devices?.length) return { configured: true, sent: 0 };
   const accessToken = await firebaseAccessToken(sa);
