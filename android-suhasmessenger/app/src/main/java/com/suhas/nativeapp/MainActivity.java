@@ -299,26 +299,54 @@ public class MainActivity extends Activity {
   }
   private void info(String title,String msg){new AlertDialog.Builder(this).setTitle(title).setMessage(msg).setPositiveButton("OK",null).show();}
   private void login(){
-    frame(appName(),false);body.addView(label("Welcome back",26,BLUE,true));
-    body.addView(label("Sign in to continue to "+appName()+".",14,"#667085",false));
+    root=col();root.setBackgroundColor(Color.WHITE);root.setGravity(Gravity.CENTER);
+    int pad=(int)(28*getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);
+    LinearLayout center=col();center.setGravity(Gravity.CENTER);center.setOrientation(1);
+    root.addView(center,new LinearLayout.LayoutParams(-1,-2));
+    ImageView logo=new ImageView(this);int logoId=getResources().getIdentifier("ic_launcher_final","drawable",getPackageName());
+    if(logoId!=0)logo.setImageResource(logoId);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    LinearLayout.LayoutParams imageP=lp((int)(148*getResources().getDisplayMetrics().density),(int)(148*getResources().getDisplayMetrics().density));imageP.bottomMargin=(int)(18*getResources().getDisplayMetrics().density);center.addView(logo,imageP);
+    TextView title=label("Suhas Messenger",24,BLUE,true);title.setGravity(Gravity.CENTER);center.addView(title,lp(-1,-2));
+    TextView subtitle=label("Stay connected with your people",13,"#667085",false);subtitle.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams subP=lp(-1,-2);subP.topMargin=(int)(7*getResources().getDisplayMetrics().density);center.addView(subtitle,subP);
+    LinearLayout actions=row();actions.setGravity(Gravity.CENTER);LinearLayout.LayoutParams actionP=lp(-1,52);actionP.topMargin=(int)(28*getResources().getDisplayMetrics().density);center.addView(actions,actionP);
+    TextView signup=label("Sign Up",15,"#FFFFFF",true);signup.setGravity(Gravity.CENTER);signup.setBackground(bg(BLUE,14));
+    TextView login=label("Login",15,BLUE,true);login.setGravity(Gravity.CENTER);login.setBackground(bg("#EEF3FA",14));
+    LinearLayout.LayoutParams buttonP=new LinearLayout.LayoutParams(0,-1,1);buttonP.rightMargin=6;actions.addView(signup,buttonP);
+    LinearLayout.LayoutParams loginP=new LinearLayout.LayoutParams(0,-1,1);loginP.leftMargin=6;actions.addView(login,loginP);
+    TextView forgot=label("Forgot password?",12,BLUE,true);forgot.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams forgotP=lp(-1,42);forgotP.topMargin=(int)(10*getResources().getDisplayMetrics().density);center.addView(forgot,forgotP);
+    signup.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/signup.html?next=social-legacy.html")));}catch(Exception e){info("Sign Up","Open https://suhasgroup.pages.dev/signup.html to create your Suhas Net account.");}});
+    login.setOnClickListener(v->showLoginForm());
+    forgot.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/reset.html")));}catch(Exception e){info("Forgot password","Open https://suhasgroup.pages.dev/reset.html to reset your password.");}});
+    setContentView(root);
+  }
+  private void showLoginForm(){
+    frame("Suhas Messenger",false);body.setGravity(Gravity.CENTER_HORIZONTAL);
+    TextView heading=label("Login",25,BLUE,true);heading.setGravity(Gravity.CENTER);body.addView(heading,lp(-1,-2));
+    TextView hint=label("Use your existing Suhas Net email and password.",13,"#667085",false);hint.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams hp=lp(-1,-2);hp.topMargin=6;body.addView(hint,hp);
     EditText em=new EditText(this);em.setHint("Email address");em.setSingleLine(true);em.setInputType(33);em.setPadding(14,4,14,4);em.setBackground(bg("#FFFFFF",12));
     LinearLayout.LayoutParams p=lp(-1,54);p.topMargin=22;body.addView(em,p);
+    if(!email.isEmpty())em.setText(email);
     EditText pw=new EditText(this);pw.setHint("Password");pw.setSingleLine(true);pw.setInputType(129);pw.setPadding(14,4,14,4);pw.setBackground(bg("#FFFFFF",12));
     LinearLayout.LayoutParams q=lp(-1,54);q.topMargin=12;body.addView(pw,q);
-    TextView go=label("Sign In",16,"#FFFFFF",true);go.setGravity(Gravity.CENTER);go.setBackground(bg(BLUE,12));
-    LinearLayout.LayoutParams r=lp(-1,52);r.topMargin=18;body.addView(go,r);
+    TextView forgot=label("Forgot password?",12,BLUE,true);forgot.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+    LinearLayout.LayoutParams fp=lp(-1,38);body.addView(forgot,fp);forgot.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/reset.html")));}catch(Exception ignored){}});
+    TextView go=label("Login",16,"#FFFFFF",true);go.setGravity(Gravity.CENTER);go.setBackground(bg(BLUE,12));
+    LinearLayout.LayoutParams r=lp(-1,52);r.topMargin=10;body.addView(go,r);
     TextView msg=label("",13,"#B42318",false);msg.setPadding(2,12,2,2);body.addView(msg);
     go.setOnClickListener(v->{
       String e=em.getText().toString().trim(),pass=pw.getText().toString();
       if(e.isEmpty()||pass.isEmpty()){msg.setText("Enter your email and password.");return;}
-      if(busy)return;busy=true;go.setText("Signing in…");msg.setText("");
+      if(busy)return;busy=true;go.setText("Logging in…");msg.setText("");
       IO.execute(()->{try{
         JSONObject data=new JSONObject();data.put("email",e);data.put("password",pass);
         JSONObject result=post("/auth/v1/token?grant_type=password",data,null);
         String a=result.optString("access_token"),rr=result.optString("refresh_token");
         if(a.isEmpty()||rr.isEmpty())throw new Exception("No session returned");
         runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).apply();busy=false;showPage();});
-      }catch(Exception ex){runOnUiThread(()->{busy=false;go.setText("Sign In");msg.setText("Sign in failed. Check your email, password and connection.");});}});
+      }catch(Exception ex){runOnUiThread(()->{busy=false;go.setText("Login");msg.setText("Login failed. Check your existing email, password and connection.");});}});
     });
   }
   private JSONObject post(String path,JSONObject data,String bearer)throws Exception{
