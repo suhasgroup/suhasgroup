@@ -5,6 +5,8 @@ on:
     branches: [suhas-messenger-ui-refresh-20261203]
     paths:
       - 'android-suhasmessenger/**'
+      - 'messenger-native.html'
+      - 'assets/suhas-messenger.js'
       - '.github/workflows/native-suhasmessenger-android.yml'
       - 'DEVELOPMENT_CHECKPOINT.md'
   workflow_dispatch:
