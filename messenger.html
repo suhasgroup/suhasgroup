@@ -25,9 +25,9 @@ html,body{margin:0;height:100%;background:#fff;font-family:Inter,-apple-system,"
 
 
 
-</head>
+<style id="suhas-messenger-splash-style">#suhas-messenger-splash{position:fixed;inset:0;z-index:999999;background:#fff;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .25s ease}#suhas-messenger-splash img{width:168px;height:168px;object-fit:contain}#suhas-messenger-splash strong{font:700 17px Inter,-apple-system,"Segoe UI",sans-serif;letter-spacing:1.5px;color:#172b4d}#suhas-messenger-splash.hide{opacity:0;pointer-events:none}</style></head>
 <body>
-<div id="app"></div>
+<div id="app"></div><div id="suhas-messenger-splash" aria-label="Suhas Messenger loading"><img src="/file_000000002e8082079dbd6e8c784417b5.png" alt="Suhas Messenger logo"><strong>SUHAS MESSENGER</strong></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/config.js"></script>
 <script src="assets/auth.js?v=20261111-independent-max"></script>
@@ -40,6 +40,7 @@ html,body{margin:0;height:100%;background:#fff;font-family:Inter,-apple-system,"
  const M=window.SuhasMessenger,me=s.user.id;
  await M.init({sb,me});
  await M.mount(document.getElementById('app'),{brand:true,onOpen:id=>{const h=id?'#/c/'+id:'#/';if(location.hash!==h)history.replaceState(null,'',h)}});
+ const splash=document.getElementById("suhas-messenger-splash");if(splash){splash.classList.add("hide");setTimeout(()=>splash.remove(),300);}
  // deep links: #/c/<conversationId> or ?u=<userId> (start a chat with that user)
  const m=location.hash.match(/#\/c\/([0-9a-f-]{36})/i),u=new URLSearchParams(location.search).get('u');
  try{if(m)await M.open(m[1]);else if(u&&/^[0-9a-f-]{36}$/i.test(u)&&u!==me){await M.open(await M.findConv(u))}}catch(e){console.warn(e)}
