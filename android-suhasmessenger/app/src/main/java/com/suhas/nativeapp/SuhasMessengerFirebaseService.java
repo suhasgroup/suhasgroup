@@ -19,7 +19,8 @@ import org.json.JSONObject;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
 import java.util.Map;
 
 public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
@@ -68,6 +69,7 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
     JSONObject invite=fetchInvite(callId);
     if (invite!=null) {
       String status=invite.optString("status","");
+      if ("no_session".equals(status)) return;
       expires=parseExpiry(invite.optString("expires_at",data.get("expires_at")));
       if (!"ringing".equals(status) && !"expired".equals(status)) return;
       if ("expired".equals(status)) expires=0;
@@ -129,7 +131,7 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
       String access=prefs.getString("access_token",""),refresh=prefs.getString("refresh_token","");
-      if(access.isEmpty())return null;
+      if(access.isEmpty())return new JSONObject().put("status","no_session");
       JSONObject result=requestInvite(callId,access);
       if(result==null && !refresh.isEmpty()) {
         JSONObject refreshed=refreshSession(refresh);
@@ -178,7 +180,7 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
     }
   }
   private boolean isUuid(String value){return value!=null&&value.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");}
-  private long parseExpiry(String value){try{return Instant.parse(value).toEpochMilli();}catch(Exception e){return 0;}}
+  private long parseExpiry(String value){try{String normalized=value.replaceAll("\\.\\d+(?=[+-]\\d{2}:?\\d{2}$|Z$)","");SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",Locale.US);return f.parse(normalized).getTime();}catch(Exception e){return 0;}}
 
   private void ensureMessageChannel() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
