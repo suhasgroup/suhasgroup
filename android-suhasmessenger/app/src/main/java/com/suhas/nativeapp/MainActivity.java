@@ -24,6 +24,7 @@ import android.content.pm.PackageManager;
 import android.content.ClipData;
 import android.net.Uri;
 import android.media.AudioManager;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends Activity {
   private static final String BLUE="#0B2E68", YELLOW="#FFD629", BG="#F3F5F8";
@@ -53,6 +54,7 @@ public class MainActivity extends Activity {
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     UpdateNotifier.start(this,isMessenger()?"suhasmessenger-latest":"suhasnet-latest",appName());
     requestStartupPermissions();
+    refreshNativeFcmToken();
     try{
       MasterKey key=new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
       session=EncryptedSharedPreferences.create(this,"suhas_native_session",key,
@@ -83,6 +85,19 @@ public class MainActivity extends Activity {
         messengerCallAudioModeActive=false;
       }
     }catch(Exception e){android.util.Log.w("SuhasMessenger","Could not change call audio mode",e);}
+  }
+
+  private void refreshNativeFcmToken(){
+    if(!isMessenger())return;
+    FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task->{
+      if(!task.isSuccessful()){
+        android.util.Log.w("SuhasMessenger","Could not retrieve Firebase registration token",task.getException());
+        return;
+      }
+      String value=task.getResult();
+      if(value!=null&&!value.isEmpty())
+        getSharedPreferences("suhas_fcm",MODE_PRIVATE).edit().putString("pending_token",value).apply();
+    });
   }
 
   // Ask for all native communication permissions on the first app launch,
@@ -251,7 +266,11 @@ public class MainActivity extends Activity {
       if(registeredToken==null||registeredToken.isEmpty())return;
       android.content.SharedPreferences prefs=getSharedPreferences("suhas_fcm",MODE_PRIVATE);
       String pending=prefs.getString("pending_token","");
-      if(registeredToken.equals(pending))prefs.edit().remove("pending_token").apply();
+      if(registeredToken.equals(pending))prefs.edit().remove("pending_token").putString("registered_token",registeredToken).apply();
+    }
+    @JavascriptInterface public boolean hasRegisteredFcmToken(){
+      android.content.SharedPreferences prefs=getSharedPreferences("suhas_fcm",MODE_PRIVATE);
+      return prefs.getString("pending_token","").isEmpty() && !prefs.getString("registered_token","").isEmpty();
     }
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
     @JavascriptInterface public void beginCallAudioMode(){setMessengerCallAudioMode(true);}
