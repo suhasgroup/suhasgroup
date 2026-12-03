@@ -15,15 +15,34 @@
   const ns=JSON.parse(window.SuhasNative.getSessionJson()||"{}");
   if(!ns.access_token||!ns.refresh_token)throw new Error("Secure session missing. Sign in again.");
   const sb=supabase.createClient(window.SUHAS_CONFIG.SUPABASE_URL,window.SUHAS_CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"suhas-messenger-native-auth"}});
+  let nativePushUser = null;
+  async function registerNativePushToken(){
+   try{
+    const nativeBridge=window.SuhasNative;
+    if(!nativeBridge||typeof nativeBridge.getPendingFcmToken!=="function"||!nativePushUser)return false;
+    const fcmToken=String(nativeBridge.getPendingFcmToken()||"").trim();
+    if(!fcmToken)return false;
+    const {data,error}=await sb.functions.invoke("register-messenger-device",{body:{token:fcmToken,platform:"android",app_id:"com.suhasMessenger.app"}});
+    if(error||!data||data.ok!==true)throw error||new Error("Token registration was not confirmed.");
+    nativeBridge.clearPendingFcmToken(fcmToken);
+    return true;
+   }catch(e){console.warn("SUHAS Messenger push registration is pending:",e&&e.message?e.message:e);return false;}
+  }
   sb.auth.onAuthStateChange((event,session)=>{
    try{
     if(event==="SIGNED_OUT"){window.SuhasNative.logout();return;}
-    if(session&&session.access_token&&session.refresh_token)window.SuhasNative.updateSession(session.access_token,session.refresh_token,session.user&&session.user.email||ns.email||"");
+    if(session&&session.access_token&&session.refresh_token){
+     window.SuhasNative.updateSession(session.access_token,session.refresh_token,session.user&&session.user.email||ns.email||"");
+     if(session.user){nativePushUser=session.user;void registerNativePushToken();}
+    }
    }catch(e){console.warn("Native session sync failed",e)}
   });
   const result=await sb.auth.setSession({access_token:ns.access_token,refresh_token:ns.refresh_token});
   if(result.error)throw result.error;
   const user=result.data&&result.data.user;if(!user||!user.id)throw new Error("Could not verify your SUHAS account.");
+  nativePushUser=user;
+  await registerNativePushToken();
+  window.setInterval(()=>{void registerNativePushToken();},30000);
   await window.SuhasMessenger.init({sb,me:user.id});
   await window.SuhasMessenger.mount(root,{brand:true,onOpen:id=>{const h=id?"#/c/"+id:"#/";if(location.hash!==h)history.replaceState(null,"",h)}});
   const splash=document.getElementById("suhas-messenger-splash");if(splash){splash.classList.add("hide");setTimeout(()=>splash.remove(),300);}

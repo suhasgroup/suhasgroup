@@ -207,6 +207,15 @@ public class MainActivity extends Activity {
       runOnUiThread(()->{token=access;refresh=refreshToken;if(userEmail!=null&&!userEmail.isEmpty())email=userEmail;
         if(session!=null)session.edit().putString("access_token",token).putString("refresh_token",refresh).putString("email",email).apply();});
     }
+    @JavascriptInterface public String getPendingFcmToken(){
+      return getSharedPreferences("suhas_fcm",MODE_PRIVATE).getString("pending_token","");
+    }
+    @JavascriptInterface public void clearPendingFcmToken(String registeredToken){
+      if(registeredToken==null||registeredToken.isEmpty())return;
+      android.content.SharedPreferences prefs=getSharedPreferences("suhas_fcm",MODE_PRIVATE);
+      String pending=prefs.getString("pending_token","");
+      if(registeredToken.equals(pending))prefs.edit().remove("pending_token").apply();
+    }
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
     @JavascriptInterface public void beginCallAudioMode(){setMessengerCallAudioMode(true);}
     @JavascriptInterface public void endCallAudioMode(){setMessengerCallAudioMode(false);}
