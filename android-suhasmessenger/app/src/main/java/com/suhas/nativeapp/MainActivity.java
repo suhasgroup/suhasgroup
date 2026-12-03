@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
   private int previousMessengerAudioMode=AudioManager.MODE_NORMAL;
   private boolean messengerCallAudioModeActive=false;
   private static final String MESSENGER_NATIVE_URL="https://suhasgroup.pages.dev/messenger-native.html";
-  private String pendingPeer="",pendingCallType="";
+  private String pendingPeer="",pendingCallType="",pendingIncomingCallId="";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
   private boolean isMessenger(){return "messenger".equals(BuildConfig.APP_KIND);}
   private String appName(){return BuildConfig.APP_NAME;}
@@ -177,17 +177,27 @@ public class MainActivity extends Activity {
     root.addView(messengerWebView,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(messengerLaunchUrl());
   }
   private void readCallIntent(Intent intent){
-    pendingPeer="";pendingCallType="";
+    pendingPeer="";pendingCallType="";pendingIncomingCallId="";
     Uri data=intent==null?null:intent.getData();
     if(data==null||!"suhasmessenger".equalsIgnoreCase(data.getScheme())||!"call".equalsIgnoreCase(data.getHost()))return;
     String uid=data.getLastPathSegment();
     if(uid!=null&&uid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")){
       pendingPeer=uid;String type=data.getQueryParameter("type");pendingCallType="video".equalsIgnoreCase(type)?"video":"audio";
+      String incoming=data.getQueryParameter("incomingCall");
+      if(incoming!=null&&incoming.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))pendingIncomingCallId=incoming;
+    }
+    if(!pendingIncomingCallId.isEmpty()){
+      if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
+      getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }else{
+      if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(false);setTurnScreenOn(false);}
+      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
   }
   private String messengerLaunchUrl(){
     Uri.Builder b=Uri.parse(MESSENGER_NATIVE_URL).buildUpon();
-    if(!pendingPeer.isEmpty()){b.appendQueryParameter("u",pendingPeer);b.appendQueryParameter("call",pendingCallType);}
+    if(!pendingPeer.isEmpty())b.appendQueryParameter("u",pendingPeer);
+    if(!pendingIncomingCallId.isEmpty())b.appendQueryParameter("incomingCall",pendingIncomingCallId);
     return b.build().toString();
   }
   @Override protected void onNewIntent(Intent intent){
