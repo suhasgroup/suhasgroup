@@ -27,6 +27,10 @@ cat > "$OUT/_redirects" <<'R'
 /apps/suhas-ecom https://suhasmax.pages.dev/ 302
 /apps/suhas-max-ecommerce/* https://suhasmax.pages.dev/ 302
 /apps/suhas-max-ecommerce https://suhasmax.pages.dev/ 302
+/suhasmess /suhasmess/download/ 200
+/suhasmess/ /suhasmess/download/ 200
+/Suhasmess /suhasmess/download/ 301
+/Suhasmess/ /suhasmess/download/ 301
 /suhas-max-ai.html /ai.html 301
 /max-profile.html /profile.html 301
 R
