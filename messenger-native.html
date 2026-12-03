@@ -6,7 +6,7 @@
 <style id="suhas-messenger-splash-style">#suhas-messenger-splash{position:fixed;inset:0;z-index:999999;background:#fff;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .25s ease}#suhas-messenger-splash img{width:168px;height:168px;object-fit:contain}#suhas-messenger-splash strong{font:700 17px Inter,-apple-system,"Segoe UI",sans-serif;letter-spacing:1.5px;color:#172b4d}#suhas-messenger-splash.hide{opacity:0;pointer-events:none}</style></head><body><div id="app"></div><div id="suhas-messenger-splash" aria-label="Suhas Messenger loading"><img src="/file_000000002e8082079dbd6e8c784417b5.png" alt="Suhas Messenger logo"><strong>SUHAS MESSENGER</strong></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/config.js"></script>
-<script src="assets/suhas-messenger.js?v=20261203-native-ui"></script>
+<script src="assets/suhas-messenger.js?v=20261203-native-handoff-1"></script>
 <script>
 (async()=>{
  const root=document.getElementById("app");
@@ -27,7 +27,7 @@
   await window.SuhasMessenger.init({sb,me:user.id});
   await window.SuhasMessenger.mount(root,{brand:true,onOpen:id=>{const h=id?"#/c/"+id:"#/";if(location.hash!==h)history.replaceState(null,"",h)}});
   const splash=document.getElementById("suhas-messenger-splash");if(splash){splash.classList.add("hide");setTimeout(()=>splash.remove(),300);}
-  const uid=new URLSearchParams(location.search).get("u");if(uid&&/^[0-9a-f-]{36}$/i.test(uid)&&uid!==user.id)await window.SuhasMessenger.open(await window.SuhasMessenger.findConv(uid));
+  const params=new URLSearchParams(location.search);const uid=params.get("u");const callType=params.get("call");if(uid&&/^[0-9a-f-]{36}$/i.test(uid)&&uid!==user.id){const conv=await window.SuhasMessenger.findConv(uid);await window.SuhasMessenger.open(conv);if(callType==="audio"||callType==="video"){setTimeout(()=>window.SuhasMessenger.startCall(uid,callType==="video",conv),450);}}
  }catch(e){
   console.error("SUHAS Messenger startup failed:",e);
   const splash=document.getElementById("suhas-messenger-splash");if(splash){splash.classList.add("hide");setTimeout(()=>splash.remove(),300);}
