@@ -322,20 +322,32 @@ public class MainActivity extends Activity {
     setContentView(root);
   }
   private void showLoginForm(){
-    frame("Suhas Messenger",false);body.setGravity(Gravity.CENTER_HORIZONTAL);
-    TextView heading=label("Login",25,BLUE,true);heading.setGravity(Gravity.CENTER);body.addView(heading,lp(-1,-2));
-    TextView hint=label("Use your existing Suhas Net email and password.",13,"#667085",false);hint.setGravity(Gravity.CENTER);
-    LinearLayout.LayoutParams hp=lp(-1,-2);hp.topMargin=6;body.addView(hint,hp);
-    EditText em=new EditText(this);em.setHint("Email address");em.setSingleLine(true);em.setInputType(33);em.setPadding(14,4,14,4);em.setBackground(bg("#FFFFFF",12));
-    LinearLayout.LayoutParams p=lp(-1,54);p.topMargin=22;body.addView(em,p);
-    if(!email.isEmpty())em.setText(email);
-    EditText pw=new EditText(this);pw.setHint("Password");pw.setSingleLine(true);pw.setInputType(129);pw.setPadding(14,4,14,4);pw.setBackground(bg("#FFFFFF",12));
-    LinearLayout.LayoutParams q=lp(-1,54);q.topMargin=12;body.addView(pw,q);
-    TextView forgot=label("Forgot password?",12,BLUE,true);forgot.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-    LinearLayout.LayoutParams fp=lp(-1,38);body.addView(forgot,fp);forgot.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/reset.html")));}catch(Exception ignored){}});
+    // Messenger-only authentication layout: no shared app header, safe-area aware,
+    // vertically balanced and scrollable when the keyboard is open.
+    getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    root=col();root.setBackgroundColor(Color.WHITE);root.setFitsSystemWindows(true);
+    ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
+    LinearLayout.LayoutParams scrollP=lp(-1,-1);root.addView(scroll,scrollP);
+    LinearLayout content=col();content.setGravity(Gravity.CENTER_HORIZONTAL);content.setPadding(dp(24),dp(22),dp(24),dp(24));
+    scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
+    ImageView logo=new ImageView(this);int logoId=getResources().getIdentifier("ic_launcher_final","drawable",getPackageName());
+    if(logoId!=0)logo.setImageResource(logoId);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    LinearLayout.LayoutParams logoP=lp(dp(112),dp(112));logoP.bottomMargin=dp(12);content.addView(logo,logoP);
+    TextView title=label("Suhas Messenger",24,BLUE,true);title.setGravity(Gravity.CENTER);content.addView(title,lp(-1,-2));
+    TextView hint=label("Login with your existing account",14,"#667085",false);hint.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams hp=lp(-1,-2);hp.topMargin=dp(7);hp.bottomMargin=dp(22);content.addView(hint,hp);
+    EditText em=new EditText(this);em.setHint("Email address");em.setSingleLine(true);em.setInputType(33);em.setTextSize(16);em.setTextColor(Color.parseColor("#172B4D"));em.setHintTextColor(Color.parseColor("#98A2B3"));em.setPadding(dp(15),0,dp(15),0);em.setBackground(bg("#F3F5F8",12));
+    content.addView(em,new LinearLayout.LayoutParams(-1,dp(54)));if(!email.isEmpty())em.setText(email);
+    EditText pw=new EditText(this);pw.setHint("Password");pw.setSingleLine(true);pw.setInputType(129);pw.setTextSize(16);pw.setTextColor(Color.parseColor("#172B4D"));pw.setHintTextColor(Color.parseColor("#98A2B3"));pw.setPadding(dp(15),0,dp(15),0);pw.setBackground(bg("#F3F5F8",12));
+    LinearLayout.LayoutParams pwP=lp(-1,dp(54));pwP.topMargin=dp(12);content.addView(pw,pwP);
+    TextView forgot=label("Forgot password?",13,BLUE,true);forgot.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+    LinearLayout.LayoutParams fp=lp(-1,dp(42));fp.topMargin=dp(4);content.addView(forgot,fp);
+    forgot.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/reset.html")));}catch(Exception ignored){}});
     TextView go=label("Login",16,"#FFFFFF",true);go.setGravity(Gravity.CENTER);go.setBackground(bg(BLUE,12));
-    LinearLayout.LayoutParams r=lp(-1,52);r.topMargin=10;body.addView(go,r);
-    TextView msg=label("",13,"#B42318",false);msg.setPadding(2,12,2,2);body.addView(msg);
+    LinearLayout.LayoutParams goP=lp(-1,dp(52));goP.topMargin=dp(10);content.addView(go,goP);
+    TextView msg=label("",13,"#B42318",false);msg.setGravity(Gravity.CENTER);msg.setPadding(2,dp(10),2,2);content.addView(msg,lp(-1,-2));
+    TextView back=label("Back",13,"#667085",true);back.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams backP=lp(-1,dp(44));backP.topMargin=dp(4);content.addView(back,backP);back.setOnClickListener(v->login());
     go.setOnClickListener(v->{
       String e=em.getText().toString().trim(),pass=pw.getText().toString();
       if(e.isEmpty()||pass.isEmpty()){msg.setText("Enter your email and password.");return;}
@@ -348,7 +360,9 @@ public class MainActivity extends Activity {
         runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).apply();busy=false;showPage();});
       }catch(Exception ex){runOnUiThread(()->{busy=false;go.setText("Login");msg.setText("Login failed. Check your existing email, password and connection.");});}});
     });
+    setContentView(root);
   }
+  private int dp(int value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
   private JSONObject post(String path,JSONObject data,String bearer)throws Exception{
     HttpURLConnection c=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+path).openConnection();
     c.setRequestMethod("POST");c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setDoOutput(true);
