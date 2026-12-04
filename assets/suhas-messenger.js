@@ -350,7 +350,7 @@ function newChat(){const d=modal('New message','<div class="sm-s" style="margin:
 // ---------------- tabs ----------------
 const TABS=[['chats','Chats','chat'],['people','People','users'],['calls','Calls','phone'],['settings','Settings','gear']];
 function setTab(t){tab=t;renderTab()}
-function renderHeader(){const title='Suhas Messenger';
+function renderHeader(){const title=opts.embed?({chats:'Chats',people:'People',calls:'Calls',settings:'Settings'}[tab]):'Suhas Messenger';
  const lead=opts.embed?`<button class="sm-ib plain" data-exit title="Back to Suhas Net">${ic('back')}</button>`:`<img class="sm-logo" src="/assets/suhas-messenger-icon-96.png" alt="Suhas Messenger" onerror="this.onerror=null;this.src='/assets/suhas-messenger-icon.svg'">`;
  const act=tab==='settings'?'':`<button class="sm-ib" data-new-chat title="New message">${ic('edit')}</button>`;
  $('#sm-hd',root).innerHTML=`${lead}<h2>${title}</h2>${act}<button class="sm-ib" data-lmenu title="More">${ic('more')}</button>`}
