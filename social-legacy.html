@@ -69,7 +69,7 @@ h1,h2,h3{margin:0}h2{font-size:17px}h3{font-size:15px}
 /* post */
 .post{margin-top:10px}.post .hd{display:flex;gap:10px;padding:12px 16px 4px}
 .post .body{padding:6px 16px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
-.post .media img,.post .media video{width:100%;display:block;max-height:560px;object-fit:contain;background:#000}
+.post .media img,.post .media video{width:100%;display:block;max-height:560px;object-fit:contain;background:#000}.post .media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:#eef1f6}.post .media-item{min-width:0;overflow:hidden;background:#000}.post .media-item img,.post .media-item video{width:100%;height:100%;max-height:560px;min-height:180px;display:block;object-fit:contain}.post .media-grid:has(.media-item:only-child){grid-template-columns:1fr}.media-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.media-preview-item{position:relative;min-width:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#f3f4f6}.media-preview-item img,.media-preview-item video{display:block;width:100%;height:130px;object-fit:contain;background:#111}.media-preview-item button{position:absolute;right:5px;top:5px;border:0;border-radius:50%;width:28px;height:28px;background:#101828dd;color:#fff;font-size:18px;line-height:1}
 .post .counts{display:flex;justify-content:space-between;padding:8px 16px;color:var(--mut);font-size:12px}
 .post .acts{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:2px 6px}
 .cmts{border-top:1px solid var(--line);padding:10px 16px;display:none}.cmts.open{display:block}
@@ -294,31 +294,36 @@ async function enrich(posts){
 function pollHtml(p){const o=p.metadata&&p.metadata.poll&&p.metadata.poll.options;if(!Array.isArray(o))return'';const tot=p.votes.reduce((a,b)=>a+(b||0),0);
  return`<div class="poll">${o.map((t,i)=>p.myVote==null?`<button class="pbar" data-vote="${p.id}" data-i="${i}"><span>${esc(t)}</span></button>`:`<div class="pbar"><i style="width:${tot?Math.round((p.votes[i]||0)/tot*100):0}%"></i><span><span>${esc(t)}${p.myVote===i?' ✓':''}</span><span>${tot?Math.round((p.votes[i]||0)/tot*100):0}%</span></span></div>`).join('')}<div class="sm mut" style="margin-top:6px">${tot} vote${tot===1?'':'s'}</div></div>`}
 const POSTMAP={};const hiddenPosts=()=>{try{return JSON.parse(localStorage.getItem('sn-hidden-posts')||'[]')}catch(e){return[]}};
-function postHtml(p){POSTMAP[p.id]=p;if(hiddenPosts().includes(p.id))return'';const mu=safeUrl(p.media_url),v=(p.media_type||'').startsWith('video'),mine=p.user_id===me,m=p.metadata||{};
+function postHtml(p){POSTMAP[p.id]=p;if(hiddenPosts().includes(p.id))return'';const mu=safeUrl(p.media_url),mine=p.user_id===me,m=p.metadata||{};const mediaItems=Array.isArray(m.media_items)&&m.media_items.length?m.media_items:(mu?[{url:mu,type:p.media_type,thumbnail_url:m.media_thumbnail_url}]:[]);const gallery=mediaItems.map((it,i)=>{const url=safeUrl(it.url);if(!url)return'';return String(it.type||'').startsWith('video/')?`<div class="media-item"><video src="${esc(url)}"${safeUrl(it.thumbnail_url)?` poster="${esc(safeUrl(it.thumbnail_url))}"`:''} controls preload="metadata" playsinline muted autoplay></video></div>`:`<div class="media-item"><img src="${esc(url)}" alt="Post media ${i+1}" loading="lazy"></div>`}).join('');
  const top=Object.entries(p.rxc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>RX[k][0]).join('');
  const mr=p.mine?RX[p.mine]:null;
  return`<article class="card post" data-pid="${p.id}"><div class="hd">${av(p.user_id)}<div style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(nm(p.user_id))}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div class="sm mut">${ago(p.created_at)} · ${p.audience==='public'?'🌐':p.audience==='only_me'?'🔒':'👥'}</div></div><button class="mini" data-pmenu="${p.id}" title="More actions" style="font-size:20px;font-weight:800">⋯</button></div>
- ${m.article?`<div class="art">${esc(m.article)}</div>`:''}<div class="body">${rich(p.content)}</div>${pollHtml(p)}${mu?`<div class="media">${v?`<video src="${esc(mu)}" controls preload="metadata" playsinline muted autoplay></video>`:`<img src="${esc(mu)}" alt="Post media" loading="lazy">`}</div>`:''}
+ ${m.article?`<div class="art">${esc(m.article)}</div>`:''}<div class="body">${rich(p.content)}</div>${pollHtml(p)}${gallery?`<div class="media media-grid">${gallery}</div>`:''}
  <div class="counts"><span>${p.total?`${top} ${p.total}`:''}</span><span><a href="#" data-cm="${p.id}" style="color:inherit">${p.cc} comment${p.cc===1?'':'s'}</a> · ${p.rc} repost${p.rc===1?'':'s'}</span></div>
  <div class="acts"><span class="rxw"><span class="rxp">${Object.entries(RX).map(([k,x])=>`<button data-rx="${k}" data-p="${p.id}" title="${x[1]}">${x[0]}</button>`).join('')}</span><button class="mini ${mr?'on':''}" data-react="${p.id}">${mr?mr[0]+' '+mr[1]:ic.lk+'Like'}</button></span><button class="mini" data-cm="${p.id}">${ic.cm}Comment</button><button class="mini ${p.reposted?'on':''}" data-rp="${p.id}">${ic.rp}Repost</button><button class="mini" data-sh="${p.id}">${ic.sh}Send</button><button class="mini ${p.saved?'on':''}" data-sv="${p.id}">${ic.sv}Save</button></div>
  <div class="cmts" id="cm-${p.id}"></div></article>`}
 const POSTSEL='id,user_id,content,created_at,media_url,media_type,audience,metadata';
 async function postsList(q,v){const r=await q;if(v!==view)return null;must(r);return enrich(r.data||[])}
-let media=null;
+let media=[];let mediaPreviewUrls=[];
 function composer(){return`<div class="card comp"><div class="row">${av(me)}<button class="fake" id="open-comp">Start a post</button></div><div class="tools"><button class="mini" id="c-photo"><svg viewBox="0 0 24 24" style="color:#378fe9"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm-3 3a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 16 7zM5 18l4-5 3 3 3-4 4 6z"/></svg>Photo</button><button class="mini" id="c-video"><svg viewBox="0 0 24 24" style="color:#5f9b41"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm-9 11V9l5 3z"/></svg>Video</button><button class="mini" id="c-poll"><svg viewBox="0 0 24 24" style="color:#a872e8"><path d="M3 3h4v18H3zm7 7h4v11h-4zm7-4h4v15h-4z"/></svg>Poll</button><button class="mini" id="c-art"><svg viewBox="0 0 24 24" style="color:#e06847"><path d="M3 3h18v2H3zm0 4h18v2H3zm0 4h12v2H3zm0 4h18v2H3zm0 4h12v2H3z"/></svg>Article</button></div></div>`}
+function renderMediaPreview(){
+ const box=$('pprev');if(!box)return;mediaPreviewUrls.forEach(u=>URL.revokeObjectURL(u));mediaPreviewUrls=[];
+ box.innerHTML=media.length?'<div class="media-preview-grid">'+media.map((file,i)=>{const url=URL.createObjectURL(file);mediaPreviewUrls.push(url);return '<div class="media-preview-item">'+(file.type.startsWith('video/')?'<video src="'+url+'" controls></video>':'<img src="'+url+'" alt="Selected media '+(i+1)+'">')+'<button type="button" data-remove-media="'+i+'" aria-label="Remove selected file">×</button><div class="sm mut" style="padding:5px 7px;overflow-wrap:anywhere">'+esc(file.name)+'</div></div>'}).join('')+'</div><div class="sm mut" style="margin-top:6px">'+media.length+' file(s) selected · '+(media.reduce((n,x)=>n+x.size,0)/1048576).toFixed(1)+' MB</div>':'';
+}
 function openComposer(mode){
- media=null;
+ media=[];mediaPreviewUrls.forEach(u=>URL.revokeObjectURL(u));mediaPreviewUrls=[];
  $('modc').innerHTML=`<div class="hd2"><div class="row">${av(me)}<div><b>${esc(nm(me))}</b><div class="sm mut">Post to</div></div></div><span class="sp"></span><button class="x" data-close>×</button></div>
  <div class="pad"><select id="aud" class="btn g" style="margin-bottom:8px"><option value="public">Anyone</option><option value="friends">Connections only</option><option value="only_me">Only me</option></select>
  ${mode==='art'?'<input id="atitle" maxlength="140" placeholder="Article headline" style="width:100%;border:0;border-bottom:1px solid var(--line);font:inherit;font-size:20px;font-weight:700;padding:6px 0;margin-bottom:8px;outline:0">':''}
  <textarea id="ptxt" rows="${mode==='art'?9:6}" maxlength="5000" placeholder="${mode==='poll'?'Ask a question…':mode==='art'?'Write your article…':'What do you want to talk about? Use #hashtags'}" style="width:100%;border:0;font:inherit;outline:0"></textarea>
  ${mode==='poll'?[1,2,3,4].map(i=>`<input class="popt" maxlength="60" placeholder="Option ${i}${i>2?' (optional)':''}" style="width:100%;border:1px solid #c3cad5;border-radius:8px;padding:8px 11px;margin-top:6px;font:inherit">`).join(''):''}<div id="pprev"></div>
- <div class="row" style="margin-top:8px"><button class="mini" id="pm"><svg viewBox="0 0 24 24"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zM5 18l4-5 3 3 3-4 4 6z"/></svg>Photo / video</button><span class="sp"></span><button class="btn p" id="pgo">Post</button></div><input type="file" id="pf" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden></div>`;
+ <div class="row" style="margin-top:8px"><button class="mini" id="pm"><svg viewBox="0 0 24 24"><path d="M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zM5 18l4-5 3 3 3-4 4 6z"/></svg>Photo / video</button><span class="sp"></span><button class="btn p" id="pgo">Post</button></div><input type="file" id="pf" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple hidden></div>`;
  $('mod').classList.add('open');try{$('aud').value=localStorage.getItem('sn-aud')||'public'}catch(e){}const f=$('pf');
  if(mode==='photo')f.accept='image/jpeg,image/png,image/webp';if(mode==='video')f.accept='video/mp4,video/webm';
  $('pm').onclick=()=>f.click();
- f.onchange=()=>{const x=f.files[0];if(!x)return;if(x.size>26214400){toast('File must be under 25 MB',true);f.value='';return}media=x;const u=URL.createObjectURL(x);$('pprev').innerHTML=x.type.startsWith('video')?`<video src="${u}" controls style="width:100%;max-height:300px"></video>`:`<img src="${u}" style="width:100%;max-height:300px;object-fit:contain">`};
- $('pgo').onclick=()=>submitPost(mode);if(mode==='photo'||mode==='video')setTimeout(()=>f.click(),50)}
+ f.onchange=()=>{const selected=Array.from(f.files||[]);if(!selected.length)return;const merged=[...media,...selected];if(merged.length>10){toast('Select up to 10 photos/videos per post',true);f.value='';return}if(merged.some(x=>x.size>26214400)){toast('Each file must be under 25 MB',true);f.value='';return}if(merged.reduce((n,x)=>n+x.size,0)>52428800){toast('Total media size must be under 50 MB',true);f.value='';return}const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];if(merged.some(x=>!allowed.includes(x.type))){toast('Use JPG, PNG, WebP, MP4 or WebM files',true);f.value='';return}media=merged;renderMediaPreview();f.value=''};
+ $('pprev').onclick=e=>{const b=e.target.closest('[data-remove-media]');if(!b)return;media.splice(Number(b.dataset.removeMedia),1);renderMediaPreview()};
+ $('pgo').onclick=()=>submitPost(mode);if(mode==='photo')f.accept='image/jpeg,image/png,image/webp';if(mode==='video')f.accept='video/mp4,video/webm';if(mode==='photo'||mode==='video')setTimeout(()=>f.click(),50)}
 async function makeVideoThumbnail(file){
  return new Promise(resolve=>{
   const url=URL.createObjectURL(file),video=document.createElement('video');let settled=false;
@@ -361,20 +366,25 @@ async function ensureShareThumbnail(p){
 }
 
 async function submitPost(mode){
- const text=$('ptxt').value.trim();if(!text&&!media)return toast('Write something or add a photo/video',true);
+ const text=$('ptxt').value.trim();if(!text&&!media.length)return toast('Write something or add a photo/video',true);
  const md={via:'suhas-net-professional'};
  if(mode==='poll'){const o=[...document.querySelectorAll('.popt')].map(i=>i.value.trim()).filter(Boolean);if(o.length<2)return toast('Add at least two poll options',true);md.poll={options:o}}
  if(mode==='art'){const t=$('atitle').value.trim();if(!t)return toast('Add an article headline',true);md.article=t}
- const b=$('pgo');b.disabled=true;b.textContent='Posting…';let up=null,thumbPath=null;
+ if(media.length>10||media.some(x=>x.size>26214400)||media.reduce((n,x)=>n+x.size,0)>52428800)return toast('Choose up to 10 files, 25 MB each and 50 MB total',true);
+ const b=$('pgo');b.disabled=true;b.textContent='Uploading…';const uploaded=[],cleanup=[],storage=sb.storage.from('suhas-max-media');
  try{
-  if(media){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'})[media.type];if(!ext)throw new Error('Unsupported file type');
-   const path=me+'/'+crypto.randomUUID()+'.'+ext;must(await sb.storage.from('suhas-max-media').upload(path,media,{cacheControl:'31536000',contentType:media.type}));
-   up={path,url:sb.storage.from('suhas-max-media').getPublicUrl(path).data.publicUrl,type:media.type};
-   if(media.type.startsWith('video/')){const thumb=await makeVideoThumbnail(media);if(!thumb)throw new Error('Could not create the video preview image. Please try an MP4 video encoded with H.264.');thumbPath=me+'/'+crypto.randomUUID()+'-preview.jpg';must(await sb.storage.from('suhas-max-media').upload(thumbPath,thumb,{cacheControl:'31536000',contentType:'image/jpeg'}));md.media_thumbnail_url=sb.storage.from('suhas-max-media').getPublicUrl(thumbPath).data.publicUrl}
+  for(let i=0;i<media.length;i++){
+   const file=media[i],ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'})[file.type];if(!ext)throw new Error('Unsupported file type: '+file.name);
+   const path=me+'/'+crypto.randomUUID()+'.'+ext;must(await storage.upload(path,file,{cacheControl:'31536000',contentType:file.type}));cleanup.push(path);
+   const item={path,url:storage.getPublicUrl(path).data.publicUrl,type:file.type};
+   if(file.type.startsWith('video/')){const thumb=await makeVideoThumbnail(file);if(!thumb)throw new Error('Could not create the video preview image for '+file.name+'. Please use an MP4 video encoded with H.264.');const thumbPath=me+'/'+crypto.randomUUID()+'-preview.jpg';must(await storage.upload(thumbPath,thumb,{cacheControl:'31536000',contentType:'image/jpeg'}));cleanup.push(thumbPath);item.thumbnail_url=storage.getPublicUrl(thumbPath).data.publicUrl}
+   uploaded.push(item);b.textContent='Uploading '+uploaded.length+'/'+media.length+'…';
   }
-  must(await sb.from('suhas_posts').insert({user_id:me,content:text||'Shared media',audience:$('aud').value,media_url:up&&up.url,media_path:up&&up.path,media_type:up&&up.type,metadata:md}));
-  closeMod();toast('Post published');route();
- }catch(e){const cleanup=[up&&up.path,thumbPath].filter(Boolean);if(cleanup.length)sb.storage.from('suhas-max-media').remove(cleanup);toast(e.message||'Could not post',true);b.disabled=false;b.textContent='Post'}}
+  if(uploaded.length){md.media_items=uploaded;const first=uploaded[0],firstVideo=uploaded.find(x=>x.thumbnail_url);if(firstVideo)md.media_thumbnail_url=firstVideo.thumbnail_url;
+   must(await sb.from('suhas_posts').insert({user_id:me,content:text||'Shared media',audience:$('aud').value,media_url:first.url,media_path:first.path,media_type:first.type,metadata:md}));
+  }else{must(await sb.from('suhas_posts').insert({user_id:me,content:text||'Shared media',audience:$('aud').value,metadata:md}))}
+  media=[];mediaPreviewUrls.forEach(u=>URL.revokeObjectURL(u));mediaPreviewUrls=[];closeMod();toast('Post published');route();
+ }catch(e){if(cleanup.length)await storage.remove(cleanup);toast(e.message||'Could not post',true);b.disabled=false;b.textContent='Post'}}
 async function setReaction(pid,kind,btn){
  const cur=btn.closest('.post').querySelector('[data-react]').classList.contains('on');
  const post=btn.closest('.post'),hadKind=post.dataset.mine||'';
