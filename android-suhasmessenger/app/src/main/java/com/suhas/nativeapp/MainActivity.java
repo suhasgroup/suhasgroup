@@ -269,7 +269,7 @@ public class MainActivity extends Activity {
     grantMessengerResources(r);
   }
   private void grantMessengerResources(PermissionRequest r){ArrayList<String> a=new ArrayList<>();for(String x:r.getResources()){if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)&&checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)a.add(x);if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)a.add(x);}if(a.isEmpty())r.deny();else r.grant(a.toArray(new String[0]));}
-  private final class NativeMessengerBridge{
+  public final class NativeMessengerBridge{
     @JavascriptInterface public String getSessionJson(){try{JSONObject o=new JSONObject();o.put("access_token",token);o.put("refresh_token",refresh);o.put("email",email);return o.toString();}catch(Exception e){return "{}";}}
     @JavascriptInterface public void updateSession(String access,String refreshToken,String userEmail){
       if(access==null||access.isEmpty()||refreshToken==null||refreshToken.isEmpty())return;
