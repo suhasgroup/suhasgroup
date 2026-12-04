@@ -1409,3 +1409,10 @@ Date: 2026-11-10
 ## 2026-12-04 — Fix publish of /post share page and /suhasnet link
 - scripts/build-sites.sh excluded ./functions (only functions/net was copied) and regenerated _redirects, so functions/post and the /suhasnet rewrites never went live.
 - Now copies functions/post and includes the /suhasnet rewrites in the generated _redirects. Local build verified; live deploy pending verification.
+## 2026-12-04 — Suhas Net multiple photo/video post composer
+- Updated `social-legacy.html`, the authenticated Suhas Net network page used by the native app WebView, with a multi-select photo/video picker in Create Post.
+- Members can select up to 10 media files (JPG/PNG/WebP/MP4/WebM), each up to 25 MB and 50 MB total; selected items show previews and can be removed before publishing.
+- Uploads reuse the existing `suhas-max-media` Supabase Storage bucket. The post stores the ordered media list in existing `suhas_posts.metadata.media_items` and keeps the first item in legacy `media_url/media_path/media_type` fields so older single-media posts remain compatible.
+- Feed and profile post rendering now displays every item in a responsive gallery. Existing single-image/video posts fall back to their legacy fields. No database migration, new table, or user-data deletion was performed.
+- Commit: `0c20e42c08959b7c958cd3e2aefec35b81940e0e`.
+- Static source review confirmed the new picker, preview/removal handlers, upload loop, metadata persistence, and legacy fallback are present. Real Android gallery selection, live Supabase upload/RLS, and published feed rendering still require on-device/live verification; deployment is not independently confirmed.
