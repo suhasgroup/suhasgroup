@@ -11,5 +11,6 @@
 
 /suhasmess /messenger.html 200
 /suhasmess/ /messenger.html 200
+/suhasmess/download /suhasmess/download/ 301
 /Suhasmess /suhasmess/download/ 301
 /Suhasmess/ /suhasmess/download/ 301
