@@ -1,7 +1,7 @@
 # SUHAS GROUP + SUHAS-MAX Integration Registry
 
 Status: Initial audit baseline (2026-11-11)
-Repository: suhasgroupin-web/suhasgroup
+Repository: suhasgroup/suhasgroup
 Source of truth: GitHub `main` (production changes require review and verification)
 Working branch: `chore/integration-registry-audit`
 
