@@ -3,7 +3,7 @@
 ## Project
 - Product: SUHAS-MAX
 - Corporate brand: SUHAS GROUP
-- Repository: suhasgroupin-web/suhasgroup
+- Repository: suhasgroup/suhasgroup
 - Supabase project ref: ehvgxbifqtyajeersnvq
 - Production branch: main
 
@@ -368,7 +368,7 @@ No destructive schema operations, record deletions, storage cleanup or existing 
 
 
 ## 2026-11-09 — Facebook-style reference integration started (audit + master rules)
-- Reconnected to GitHub repository `suhasgroupin-web/suhasgroup` on `main` and Supabase project `ehvgxbifqtyajeersnvq` (`suhasgroup`, ACTIVE_HEALTHY).
+- Reconnected to GitHub repository `suhasgroup/suhasgroup` on `main` and Supabase project `ehvgxbifqtyajeersnvq` (`suhasgroup`, ACTIVE_HEALTHY).
 - Read the current `social.html`, `app.html`, `index.html`, shared CSS/config/display-mode assets, `DEVELOPMENT_RULES.md`, and the latest checkpoint. Confirmed the production social page already contains Supabase-backed profiles, feed, stories/reels, friend requests, notifications, Messenger, Marketplace, and navigation; avoid importing the supplied static demo's fake/local-only actions.
 - Inspected Supabase public schema with verbose table metadata; existing social tables and RLS are present. Security advisor currently reports leaked-password protection disabled and two RLS-enabled/no-policy LinkedIn OAuth tables. Performance advisor reports findings including unindexed foreign keys, RLS initplan warnings, unused indexes, and multiple permissive policies. No database changes were made.
 - Added a permanent, additive section 8 to `DEVELOPMENT_RULES.md` describing how to use the two supplied HTML files as references, preserve existing app/data, integrate only real Supabase-backed features, and require mobile/desktop functional verification.
@@ -735,12 +735,12 @@ No destructive schema operations, record deletions, storage cleanup or existing 
 
 ## 2026-11-10 — Cloudflare Pages migration preparation
 - User requested migration from Vercel to Cloudflare Pages, with preference to retain the current site address.
-- Repository inspected: `suhasgroupin-web/suhasgroup`; this is a static multi-page HTML/PWA site with no root `package.json`, no `wrangler.toml`, and no `vercel.json`. Cloudflare Pages Git integration can deploy it without a build command; expected output directory is the repository root (`.`).
+- Repository inspected: `suhasgroup/suhasgroup`; this is a static multi-page HTML/PWA site with no root `package.json`, no `wrangler.toml`, and no `vercel.json`. Cloudflare Pages Git integration can deploy it without a build command; expected output directory is the repository root (`.`).
 - Added a Cloudflare Pages-compatible `_headers` file with conservative HTML revalidation, no-cache service worker/release metadata, one-hour asset caching, and basic response security headers. This file is ignored by Vercel as ordinary static content and does not alter existing app code.
 - Preparation commit: `39f8435f7e128c649d2e958ae3dc264aabd5108e`.
 - Cloudflare account is not yet created/connected. No Cloudflare Pages project or deployment exists yet.
 - Current public URL in repository metadata is `https://suhasgroup.vercel.app`. This is a Vercel-owned subdomain and cannot be reassigned to Cloudflare Pages. Prior conversation says ownership of `suhasgroup.in` was not established and user previously stated they do not own a custom domain. Do not alter canonical URLs, sitemap, DNS, or Vercel production while the replacement domain is unresolved.
-- Next required user actions: create a free Cloudflare account, authorize Cloudflare Workers & Pages GitHub App for repository `suhasgroupin-web/suhasgroup`, and choose a domain that the user owns for production. If no owned domain is available, use the temporary `*.pages.dev` hostname until a custom domain is registered.
+- Next required user actions: create a free Cloudflare account, authorize Cloudflare Workers & Pages GitHub App for repository `suhasgroup/suhasgroup`, and choose a domain that the user owns for production. If no owned domain is available, use the temporary `*.pages.dev` hostname until a custom domain is registered.
 - After authorization: create a Pages Git-integrated project with production branch `main`, no build command, output directory `.`; deploy and verify all routes, PWA manifest/service worker, Supabase auth, media uploads, and realtime features before changing any DNS.
 
 
@@ -993,7 +993,7 @@ Date: 2026-11-10
 - Updated release metadata to `2026.11.11.5` and service-worker cache key to `v105`.
 - Main code commit: `4fd3059a197560c1d38a5b24b58f07d403d7aad1`; release/cache commit: `8155b27f7c503c307ad30b42af92b62870fab0d2`.
 - Static source verification: all six exact labels present, videos panel present, route allow-list includes videos.
-- Cloudflare deployment workflow for commit `8155b27f7c503c307ad30b42af92b62870fab0d2` is still in progress at the last check: https://github.com/suhasgroupin-web/suhasgroup/actions/runs/43021485703. Live Pages was still serving release `2026.11.11.11.4` during the check, so the latest release is not yet verified live.
+- Cloudflare deployment workflow for commit `8155b27f7c503c307ad30b42af92b62870fab0d2` is still in progress at the last check: https://github.com/suhasgroup/suhasgroup/actions/runs/43021485703. Live Pages was still serving release `2026.11.11.11.4` during the check, so the latest release is not yet verified live.
 - User requested a one-time Cloudflare deployment check for 2026-11-12 10:00 Asia/Dhaka. Creation was rejected because the plan has 3 active scheduled tasks (limit 3). Do not claim a reminder/task exists; user must free a task slot or change plan before retry.
 - Pending: wait for deployment workflow result; verify live `release.json` is `2026.11.11.5`; perform signed-in Android visual and tap-through QA of all six destinations. Prior Cloudflare workflow failure code 10000 still needs investigation if it recurs.
 
