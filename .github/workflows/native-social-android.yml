@@ -108,14 +108,20 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  publish-messenger:
-    name: Publish SUHAS Messenger APK update
+  publish-native-apps:
+    name: Publish SUHAS Net and Messenger APK updates
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Download signed Suhas Net APK
+        uses: actions/download-artifact@v4
+        with:
+          name: SuhasNet-Native-Release-APK
+          path: dist
+
       - name: Download signed Messenger APK
         uses: actions/download-artifact@v4
         with:
@@ -127,12 +133,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test -s dist/SuhasNet.apk
           test -s dist/SuhasMessenger.apk
           if gh release view native-apps-latest >/dev/null 2>&1; then
-            gh release edit native-apps-latest --title "SUHAS Native Apps" --notes "SuhasMessenger versionCode: 14
-SuhasNet versionCode: 7"
+            gh release edit native-apps-latest --title "SUHAS Native Apps" --notes "SuhasNet versionCode: 8
+SuhasMessenger versionCode: 14"
           else
-            gh release create native-apps-latest dist/SuhasMessenger.apk --title "SUHAS Native Apps" --notes "SuhasMessenger versionCode: 14
-SuhasNet versionCode: 7" --target "$GITHUB_SHA"
+            gh release create native-apps-latest dist/SuhasNet.apk dist/SuhasMessenger.apk --title "SUHAS Native Apps" --notes "SuhasNet versionCode: 8
+SuhasMessenger versionCode: 14" --target "$GITHUB_SHA"
           fi
-          gh release upload native-apps-latest dist/SuhasMessenger.apk --clobber
+          gh release upload native-apps-latest dist/SuhasNet.apk dist/SuhasMessenger.apk --clobber
