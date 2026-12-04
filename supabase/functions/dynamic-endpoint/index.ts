@@ -24,7 +24,7 @@ const SYSTEM_PROMPT = `You are the official SUHAS GROUP AI Assistant. Reply in t
 
 VERIFIED PUBLIC COMPANY KNOWLEDGE:
 SUHAS GROUP tagline: Global Opportunities, Trusted Quality.
-Website: https://suhasgroupin-web.github.io/suhasgroup/
+Website: https://suhasgroup.pages.dev/
 Suhas Careers Ltd: recruitment and HR services.
 Suhas Garments Ltd: apparel manufacturing.
 Suhas Design Ltd: fashion and apparel design.
