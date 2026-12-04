@@ -73,7 +73,7 @@ public final class UpdateNotifier {
       String releaseName = packageName.equals("com.suhasMessenger.app") ? "SuhasMessenger" : "SuhasNet";
       HttpURLConnection connection = null;
       try {
-        URL url = new URL("https://api.github.com/repos/suhasgroupin-web/suhasgroup/releases/tags/" + RELEASE_TAG);
+        URL url = new URL("https://api.github.com/repos/suhasgroup/suhasgroup/releases/tags/" + RELEASE_TAG);
         connection = (HttpURLConnection) url.openConnection();
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(12000);
@@ -114,7 +114,7 @@ public final class UpdateNotifier {
             }
           }
         }
-        if (apkUrl == null || !apkUrl.startsWith("https://github.com/suhasgroupin-web/suhasgroup/releases/download/")) {
+        if (apkUrl == null || !apkUrl.startsWith("https://github.com/suhasgroup/suhasgroup/releases/download/")) {
           return Result.retry();
         }
 
