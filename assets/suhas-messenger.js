@@ -569,7 +569,6 @@ function nativeCallAudioMode(enabled){
 }
 async function media(video){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Calls need a secure (https) browser with microphone access.');
- nativeCallAudioMode(true);
  const videoTrack=video?{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}:false;
  const attempts=[
   {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:videoTrack},
@@ -580,6 +579,7 @@ async function media(video){
   try{
    const stream=await navigator.mediaDevices.getUserMedia(constraints);
    if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());throw new Error('No microphone audio track was created.')}
+   nativeCallAudioMode(true);
    return stream;
   }catch(e){
    lastError=e;
@@ -638,7 +638,7 @@ M.startCall=async function(other,video,conv){
   prewarmIce();chOut(other);
   // Request camera/microphone immediately from the user's tap, before any network wait.
   const local=await media(video);await profs([other]);
-  if(call){local.getTracks().forEach(t=>t.stop());return}
+  if(call){local.getTracks().forEach(t=>t.stop());nativeCallAudioMode(false);return}
   c=call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};
   seen.add(c.id);callUi();drawCall();tone(true);
   // Ring the other phone right away; the DB row, relay setup and push run in parallel.
@@ -651,8 +651,8 @@ M.startCall=async function(other,video,conv){
   c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-out')endCall('end',true)},45000);
  }catch(e){toast(e.message||'Could not start the call',true);if(c&&call===c)signal(c.peer,'end',{callId:c.id});cleanup()}};
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accepting)return;c.accepting=true;tone(false);
- try{c.local=await media(c.video);if(call!==c)return;await mkPc(c);if(call!==c)return;updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id})}
- catch(e){if(call===c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}try{c.pc&&c.pc.close()}catch(_){}c.local=null;c.pc=null;c.state='ringing-in';c.accepting=false;drawCall();tone(true)}toast((e&&e.message)||'Could not answer. Check microphone/camera permission and try again.',true);return}
+ try{c.local=await media(c.video);if(call!==c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}nativeCallAudioMode(false);return}await mkPc(c);if(call!==c){nativeCallAudioMode(false);return}updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id})}
+ catch(e){nativeCallAudioMode(false);if(call===c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}try{c.pc&&c.pc.close()}catch(_){}c.local=null;c.pc=null;c.state='ringing-in';c.accepting=false;drawCall();tone(true)}toast((e&&e.message)||'Could not answer. Check microphone/camera permission and try again.',true);return}
  if(call===c)c.accepting=false}
 async function onSignal(ev,p){
  if(ev==='invite'){if(!p.callId||!p.from||p.from===me)return;if(seen.has(p.callId))return;seen.add(p.callId);if(seen.size>200)seen.delete(seen.values().next().value);

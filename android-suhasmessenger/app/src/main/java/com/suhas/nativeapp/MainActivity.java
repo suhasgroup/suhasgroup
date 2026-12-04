@@ -25,6 +25,7 @@ import android.content.pm.PackageManager;
 import android.content.ClipData;
 import android.net.Uri;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.database.Cursor;
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -46,6 +47,7 @@ public class MainActivity extends Activity {
   private AudioManager messengerAudioManager;
   private int previousMessengerAudioMode=AudioManager.MODE_NORMAL;
   private boolean messengerCallAudioModeActive=false;
+  private MediaPlayer callerRingtonePreview;
   private static final String MESSENGER_NATIVE_URL="https://suhasgroup.pages.dev/messenger-native.html";
   private String pendingPeer="",pendingCallType="",pendingIncomingCallId="",pendingPeerEmail="";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
@@ -326,9 +328,63 @@ public class MainActivity extends Activity {
     if(!isMessenger())return;
     String selectedName=getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_name","");
     int checked=-1;for(int i=0;i<SERVER_RING_NAMES.length;i++)if(SERVER_RING_NAMES[i].equals(selectedName)){checked=i;break;}
-    new AlertDialog.Builder(this).setTitle("Caller Ringtone")
-      .setSingleChoiceItems(SERVER_RING_NAMES,checked,(dialog,w)->{if(w>=0&&w<SERVER_RING_NAMES.length){dialog.dismiss();applyServerRingtone(w,true);}})
-      .setNeutralButton("Choose from device",(dialog,w)->chooseCallerRingtoneFile()).setNegativeButton("Close",null).show();
+    final int[] chosen={checked};
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Caller Ringtone")
+      .setSingleChoiceItems(SERVER_RING_NAMES,checked,(d,w)->{if(w>=0&&w<SERVER_RING_NAMES.length)chosen[0]=w;})
+      .setPositiveButton("Save",null).setNeutralButton("Preview",null)
+      .setNegativeButton("Choose from device",null).create();
+    dialog.setOnDismissListener(d->stopCallerRingtonePreview());
+    dialog.setOnShowListener(d->{
+      dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        if(chosen[0]<0||chosen[0]>=SERVER_RING_NAMES.length){Toast.makeText(this,"Select a ringtone first, then preview or save it.",Toast.LENGTH_SHORT).show();return;}
+        int idx=chosen[0];stopCallerRingtonePreview();dialog.dismiss();applyServerRingtone(idx,true);
+      });
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+        if(chosen[0]<0||chosen[0]>=SERVER_RING_NAMES.length){Toast.makeText(this,"Select a ringtone to preview.",Toast.LENGTH_SHORT).show();return;}
+        previewServerCallerRingtone(chosen[0]);
+      });
+      dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{stopCallerRingtonePreview();dialog.dismiss();chooseCallerRingtoneFile();});
+    });
+    dialog.show();
+  }
+  private void stopCallerRingtonePreview(){
+    MediaPlayer player=callerRingtonePreview;callerRingtonePreview=null;
+    if(player!=null){try{if(player.isPlaying())player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}}
+  }
+  private MediaPlayer newCallerRingtonePreview(){
+    stopCallerRingtonePreview();
+    MediaPlayer player=new MediaPlayer();callerRingtonePreview=player;
+    player.setAudioStreamType(AudioManager.STREAM_RING);
+    player.setOnPreparedListener(mp->{if(callerRingtonePreview==mp)mp.start();});
+    player.setOnCompletionListener(mp->{if(callerRingtonePreview==mp){callerRingtonePreview=null;try{mp.release();}catch(Exception ignored){}}});
+    player.setOnErrorListener((mp,what,extra)->{
+      if(callerRingtonePreview==mp)callerRingtonePreview=null;
+      try{mp.release();}catch(Exception ignored){}
+      Toast.makeText(this,"Could not preview this ringtone. Try another tone.",Toast.LENGTH_LONG).show();return true;
+    });
+    return player;
+  }
+  private void previewServerCallerRingtone(int idx){
+    try{MediaPlayer player=newCallerRingtonePreview();player.setDataSource(ringUrl(idx));player.prepareAsync();}
+    catch(Exception e){stopCallerRingtonePreview();Toast.makeText(this,"Ringtone preview failed. Check your connection.",Toast.LENGTH_LONG).show();}
+  }
+  private void previewDeviceCallerRingtone(Uri uri){
+    try{MediaPlayer player=newCallerRingtonePreview();player.setDataSource(this,uri);player.prepareAsync();}
+    catch(Exception e){stopCallerRingtonePreview();Toast.makeText(this,"Could not preview this audio file.",Toast.LENGTH_LONG).show();}
+  }
+  private void confirmDeviceCallerRingtone(Uri uri,String name){
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Preview caller ringtone")
+      .setMessage(name==null?"Selected audio file":name)
+      .setPositiveButton("Save",null).setNeutralButton("Preview",null)
+      .setNegativeButton("Cancel",null).create();
+    dialog.setOnDismissListener(d->stopCallerRingtonePreview());
+    dialog.setOnShowListener(d->{
+      dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        stopCallerRingtonePreview();dialog.dismiss();saveCallerRingtone(uri,name,true);syncRingtoneToServer(null,name,uri);
+      });
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->previewDeviceCallerRingtone(uri));
+    });
+    dialog.show();
   }
   private void applyServerRingtone(int idx,boolean pushToServer){
     Toast.makeText(this,"Saving ringtone…",Toast.LENGTH_SHORT).show();
@@ -447,7 +503,7 @@ public class MainActivity extends Activity {
     if(code==CALLER_RINGTONE_FILE_REQUEST&&result==RESULT_OK&&data!=null&&data.getData()!=null){
       Uri uri=data.getData();String name="Device ringtone";
       try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);if(col>=0)name=c.getString(col);}}catch(Exception ignored){}
-      saveCallerRingtone(uri,name,true);syncRingtoneToServer(null,name,uri);return;
+      confirmDeviceCallerRingtone(uri,name);return;
     }
     if(code==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){Uri[] out=null;
       if(result==RESULT_OK&&data!=null){if(data.getClipData()!=null){ClipData c=data.getClipData();out=new Uri[c.getItemCount()];for(int i=0;i<c.getItemCount();i++)out[i]=c.getItemAt(i).getUri();}else if(data.getData()!=null)out=new Uri[]{data.getData()};}
@@ -564,5 +620,5 @@ public class MainActivity extends Activity {
       runOnUiThread(()->{session.edit().clear().apply();token="";refresh="";email="";login();});});
   }
   @Override public void onBackPressed(){if(isMessenger()&&messengerWebView!=null&&messengerWebView.canGoBack()){messengerWebView.goBack();return;}if(!isMessenger()&&!page.equals("Home")){page="Home";showPage();}else super.onBackPressed();}
-  @Override protected void onDestroy(){if(pendingWebPermission!=null)pendingWebPermission.deny();if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);if(messengerWebView!=null){messengerWebView.stopLoading();messengerWebView.setWebChromeClient(null);messengerWebView.setWebViewClient(null);messengerWebView.destroy();messengerWebView=null;}super.onDestroy();}
+  @Override protected void onDestroy(){stopCallerRingtonePreview();setMessengerCallAudioMode(false);if(pendingWebPermission!=null)pendingWebPermission.deny();if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);if(messengerWebView!=null){messengerWebView.stopLoading();messengerWebView.setWebChromeClient(null);messengerWebView.setWebViewClient(null);messengerWebView.destroy();messengerWebView=null;}super.onDestroy();}
 }
