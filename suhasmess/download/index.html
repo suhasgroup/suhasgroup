@@ -21,11 +21,11 @@ h1{margin:0 auto 17px;max-width:390px;font-size:clamp(27px,7vw,36px);line-height
 <img class="logo" src="/file_000000002e8082079dbd6e8c784417b5.png" alt="SUHAS Messenger logo">
 <h1>Download SUHAS Messenger for Android</h1>
 <p class="message">Get the official SUHAS Messenger Android app. Sign in with your existing Messenger account to access your chats and contacts.</p>
-<a class="download" href="https://github.com/suhasgroupin-web/suhasgroup/releases/download/native-apps-latest/SuhasMessenger.apk">Download SUHAS Messenger for Android</a>
+<a class="download" href="https://github.com/suhasgroup/suhasgroup/releases/download/native-apps-latest/SuhasMessenger.apk">Download SUHAS Messenger for Android</a>
 <div class="version" id="version">Version: Latest release</div>
 </main>
 <script>
-fetch("https://api.github.com/repos/suhasgroupin-web/suhasgroup/releases/tags/native-apps-latest")
+fetch("https://api.github.com/repos/suhasgroup/suhasgroup/releases/tags/native-apps-latest")
   .then(response => response.ok ? response.json() : Promise.reject())
   .then(release => { if (release.tag_name) document.getElementById("version").textContent = "Version: " + release.tag_name; })
   .catch(() => {});
