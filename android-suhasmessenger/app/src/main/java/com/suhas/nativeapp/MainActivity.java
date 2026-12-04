@@ -299,25 +299,28 @@ public class MainActivity extends Activity {
   }
   private void info(String title,String msg){new AlertDialog.Builder(this).setTitle(title).setMessage(msg).setPositiveButton("OK",null).show();}
   private void login(){
-    root=col();root.setBackgroundColor(Color.WHITE);root.setGravity(Gravity.CENTER);
-    int pad=(int)(28*getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);
-    LinearLayout center=col();center.setGravity(Gravity.CENTER);center.setOrientation(1);
-    root.addView(center,new LinearLayout.LayoutParams(-1,-2));
+    // Keep the Messenger welcome screen clear of the status bar and centered on
+    // both compact phones and larger displays.
+    root=col();root.setBackgroundColor(Color.WHITE);root.setFitsSystemWindows(true);
+    ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
+    root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+    LinearLayout center=col();center.setGravity(Gravity.CENTER);center.setPadding(dp(26),dp(20),dp(26),dp(20));
+    scroll.addView(center,new ScrollView.LayoutParams(-1,-1));
     ImageView logo=new ImageView(this);int logoId=getResources().getIdentifier("ic_launcher_final","drawable",getPackageName());
     if(logoId!=0)logo.setImageResource(logoId);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-    LinearLayout.LayoutParams imageP=lp((int)(148*getResources().getDisplayMetrics().density),(int)(148*getResources().getDisplayMetrics().density));imageP.bottomMargin=(int)(18*getResources().getDisplayMetrics().density);center.addView(logo,imageP);
+    LinearLayout.LayoutParams imageP=lp(dp(142),dp(142));imageP.bottomMargin=dp(18);center.addView(logo,imageP);
     TextView title=label("Suhas Messenger",24,BLUE,true);title.setGravity(Gravity.CENTER);center.addView(title,lp(-1,-2));
     TextView subtitle=label("Stay connected with your people",13,"#667085",false);subtitle.setGravity(Gravity.CENTER);
-    LinearLayout.LayoutParams subP=lp(-1,-2);subP.topMargin=(int)(7*getResources().getDisplayMetrics().density);center.addView(subtitle,subP);
-    LinearLayout actions=row();actions.setGravity(Gravity.CENTER);LinearLayout.LayoutParams actionP=lp(-1,52);actionP.topMargin=(int)(28*getResources().getDisplayMetrics().density);center.addView(actions,actionP);
+    LinearLayout.LayoutParams subP=lp(-1,-2);subP.topMargin=dp(7);center.addView(subtitle,subP);
+    LinearLayout actions=row();actions.setGravity(Gravity.CENTER);LinearLayout.LayoutParams actionP=lp(-1,dp(52));actionP.topMargin=dp(28);center.addView(actions,actionP);
     TextView signup=label("Sign Up",15,"#FFFFFF",true);signup.setGravity(Gravity.CENTER);signup.setBackground(bg(BLUE,14));
-    TextView login=label("Login",15,BLUE,true);login.setGravity(Gravity.CENTER);login.setBackground(bg("#EEF3FA",14));
-    LinearLayout.LayoutParams buttonP=new LinearLayout.LayoutParams(0,-1,1);buttonP.rightMargin=6;actions.addView(signup,buttonP);
-    LinearLayout.LayoutParams loginP=new LinearLayout.LayoutParams(0,-1,1);loginP.leftMargin=6;actions.addView(login,loginP);
+    TextView loginButton=label("Login",15,BLUE,true);loginButton.setGravity(Gravity.CENTER);loginButton.setBackground(bg("#EEF3FA",14));
+    LinearLayout.LayoutParams buttonP=new LinearLayout.LayoutParams(0,-1,1);buttonP.rightMargin=dp(6);actions.addView(signup,buttonP);
+    LinearLayout.LayoutParams loginP=new LinearLayout.LayoutParams(0,-1,1);loginP.leftMargin=dp(6);actions.addView(loginButton,loginP);
     TextView forgot=label("Forgot password?",12,BLUE,true);forgot.setGravity(Gravity.CENTER);
-    LinearLayout.LayoutParams forgotP=lp(-1,42);forgotP.topMargin=(int)(10*getResources().getDisplayMetrics().density);center.addView(forgot,forgotP);
+    LinearLayout.LayoutParams forgotP=lp(-1,dp(42));forgotP.topMargin=dp(10);center.addView(forgot,forgotP);
     signup.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/signup.html?next=social-legacy.html")));}catch(Exception e){info("Sign Up","Open https://suhasgroup.pages.dev/signup.html to create your Suhas Net account.");}});
-    login.setOnClickListener(v->showLoginForm());
+    loginButton.setOnClickListener(v->showLoginForm());
     forgot.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/reset.html")));}catch(Exception e){info("Forgot password","Open https://suhasgroup.pages.dev/reset.html to reset your password.");}});
     setContentView(root);
   }
