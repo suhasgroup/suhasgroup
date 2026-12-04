@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.widget.*;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 import org.json.JSONObject;
@@ -34,6 +35,7 @@ public class MainActivity extends Activity {
   private String token="", refresh="", email="", page="Home";
   private boolean busy=false;
   private WebView messengerWebView;
+  private SwipeRefreshLayout messengerSwipeRefresh;
   private PermissionRequest pendingWebPermission;
   private ValueCallback<Uri[]> fileChooserCallback;
   private static final int MEDIA_PERMISSION_REQUEST=701;
@@ -192,7 +194,8 @@ public class MainActivity extends Activity {
       @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return routeMessengerUrl(r.getUrl());}
       @Override public boolean shouldOverrideUrlLoading(WebView v,String u){return routeMessengerUrl(Uri.parse(u));}
       @Override public void onReceivedSslError(WebView v,SslErrorHandler h,SslError e){h.cancel();}
-      @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())runOnUiThread(()->Toast.makeText(MainActivity.this,"Messenger connection failed. Check your internet and retry.",Toast.LENGTH_LONG).show());}
+      @Override public void onPageFinished(WebView v,String url){if(messengerSwipeRefresh!=null)messengerSwipeRefresh.setRefreshing(false);}
+      @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()){if(messengerSwipeRefresh!=null)messengerSwipeRefresh.setRefreshing(false);runOnUiThread(()->Toast.makeText(MainActivity.this,"Messenger connection failed. Check your internet and retry.",Toast.LENGTH_LONG).show());}}
     });
     messengerWebView.setWebChromeClient(new WebChromeClient(){
       @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->requestMessengerPermission(r));}
@@ -202,7 +205,18 @@ public class MainActivity extends Activity {
         try{startActivityForResult(i,FILE_CHOOSER_REQUEST);return true;}catch(ActivityNotFoundException e){fileChooserCallback=null;return false;}
       }
     });
-    root.addView(messengerWebView,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(messengerLaunchUrl());
+    messengerSwipeRefresh=new SwipeRefreshLayout(this);
+    messengerSwipeRefresh.setColorSchemeColors(Color.parseColor(BLUE),Color.parseColor(YELLOW));
+    messengerSwipeRefresh.setOnChildScrollUpCallback((parent,child)->messengerWebView!=null&&messengerWebView.canScrollVertically(-1));
+    messengerSwipeRefresh.setOnRefreshListener(()->{
+      if(messengerWebView!=null){
+        String current=messengerWebView.getUrl();
+        messengerWebView.reload();
+        if(current==null)messengerWebView.loadUrl(messengerLaunchUrl());
+      }else messengerSwipeRefresh.setRefreshing(false);
+    });
+    messengerSwipeRefresh.addView(messengerWebView,new SwipeRefreshLayout.LayoutParams(-1,-1));
+    root.addView(messengerSwipeRefresh,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(messengerLaunchUrl());
   }
   private void readCallIntent(Intent intent){
     pendingPeer="";pendingCallType="";pendingIncomingCallId="";
