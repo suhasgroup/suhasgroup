@@ -306,7 +306,7 @@ public class MainActivity extends Activity {
     root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
     LinearLayout center=col();center.setGravity(Gravity.CENTER);center.setPadding(dp(26),dp(20),dp(26),dp(20));
     scroll.addView(center,new ScrollView.LayoutParams(-1,-1));
-    ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_launcher_final);
+    ImageView logo=new ImageView(this);logo.setImageResource(R.mipmap.ic_launcher);
     logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
     LinearLayout.LayoutParams imageP=lp(dp(142),dp(142));imageP.bottomMargin=dp(18);center.addView(logo,imageP);
     TextView title=label("Suhas Messenger",24,BLUE,true);title.setGravity(Gravity.CENTER);center.addView(title,lp(-1,-2));
@@ -333,7 +333,7 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams scrollP=lp(-1,-1);root.addView(scroll,scrollP);
     LinearLayout content=col();content.setGravity(Gravity.CENTER_HORIZONTAL);content.setPadding(dp(24),dp(22),dp(24),dp(24));
     scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
-    ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_launcher_final);
+    ImageView logo=new ImageView(this);logo.setImageResource(R.mipmap.ic_launcher);
     logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
     LinearLayout.LayoutParams logoP=lp(dp(112),dp(112));logoP.bottomMargin=dp(12);content.addView(logo,logoP);
     TextView title=label("Suhas Messenger",24,BLUE,true);title.setGravity(Gravity.CENTER);content.addView(title,lp(-1,-2));
