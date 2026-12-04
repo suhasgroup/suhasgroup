@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
   private int previousMessengerAudioMode=AudioManager.MODE_NORMAL;
   private boolean messengerCallAudioModeActive=false;
   private static final String MESSENGER_NATIVE_URL="https://suhasgroup.pages.dev/messenger-native.html";
-  private String pendingPeer="",pendingCallType="",pendingIncomingCallId="";
+  private String pendingPeer="",pendingCallType="",pendingIncomingCallId="",pendingPeerEmail="";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
   private boolean isMessenger(){return "messenger".equals(BuildConfig.APP_KIND);}
   private String appName(){return BuildConfig.APP_NAME;}
@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
   // so audio/video calls do not trigger a permission dialog at call time.
   private void requestStartupPermissions(){
     android.content.SharedPreferences prefs=getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE);
-    if(prefs.getBoolean("asked",false)){requestFullScreenCallAccess();return;}
+    if(prefs.getBoolean("asked_v2",false)){requestFullScreenCallAccess();return;}
     ArrayList<String> missing=new ArrayList<>();
     if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
       missing.add(Manifest.permission.CAMERA);
@@ -118,11 +118,22 @@ public class MainActivity extends Activity {
     if(android.os.Build.VERSION.SDK_INT>=33 &&
        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
       missing.add(Manifest.permission.POST_NOTIFICATIONS);
-    prefs.edit().putBoolean("asked",true).apply();
+    if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED)
+      missing.add(Manifest.permission.BLUETOOTH_CONNECT);
+    if(Build.VERSION.SDK_INT>=33){if(checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.READ_MEDIA_AUDIO);}
+    else if(checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+    prefs.edit().putBoolean("asked_v2",true).apply();
     if(!missing.isEmpty())requestPermissions(missing.toArray(new String[0]),704);
     else requestFullScreenCallAccess();
   }
 
+  private void requestBatteryExemption(){
+    try{
+      android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+      if(pm!=null&&!pm.isIgnoringBatteryOptimizations(getPackageName()))
+        startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:"+getPackageName())));
+    }catch(Exception ignored){}
+  }
   private void requestFullScreenCallAccess(){
     if(!isMessenger()||Build.VERSION.SDK_INT<34)return;
     android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
@@ -173,7 +184,7 @@ public class MainActivity extends Activity {
   }
   private void showPage(){
     frame(appName(),true);
-    if(isMessenger()){showMessenger();return;}
+    if(isMessenger()){showMessenger();restoreRingtoneFromServer();return;}
     switch(page){
       case "Home":
         card("Welcome to Suhas Net","Your professional network by SUHAS GROUP.",null,null);
@@ -222,9 +233,11 @@ public class MainActivity extends Activity {
     root.addView(messengerSwipeRefresh,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(messengerLaunchUrl());
   }
   private void readCallIntent(Intent intent){
-    pendingPeer="";pendingCallType="";pendingIncomingCallId="";
+    pendingPeer="";pendingCallType="";pendingIncomingCallId="";pendingPeerEmail="";
     Uri data=intent==null?null:intent.getData();
     if(data==null||!"suhasmessenger".equalsIgnoreCase(data.getScheme())||!"call".equalsIgnoreCase(data.getHost()))return;
+    String em=data.getQueryParameter("email");
+    if(em!=null&&em.matches("(?i)[^@\\s]+@[^@\\s]+\\.[^@\\s]+")){pendingPeerEmail=em;String t0=data.getQueryParameter("type");pendingCallType="video".equalsIgnoreCase(t0)?"video":"audio";}
     String uid=data.getLastPathSegment();
     if(uid!=null&&uid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")){
       pendingPeer=uid;String type=data.getQueryParameter("type");pendingCallType="video".equalsIgnoreCase(type)?"video":"audio";
@@ -244,6 +257,8 @@ public class MainActivity extends Activity {
   private String messengerLaunchUrl(){
     Uri.Builder b=Uri.parse(MESSENGER_NATIVE_URL).buildUpon();
     if(!pendingPeer.isEmpty())b.appendQueryParameter("u",pendingPeer);
+    if(!pendingPeerEmail.isEmpty())b.appendQueryParameter("e",pendingPeerEmail);
+    if(!pendingCallType.isEmpty()&&(!pendingPeer.isEmpty()||!pendingPeerEmail.isEmpty())&&pendingIncomingCallId.isEmpty())b.appendQueryParameter("call",pendingCallType);
     if(!pendingIncomingCallId.isEmpty())b.appendQueryParameter("incomingCall",pendingIncomingCallId);
     return b.build().toString();
   }
@@ -305,21 +320,79 @@ public class MainActivity extends Activity {
       });
     }
   }
+  private static final String[] SERVER_RING_NAMES={"Classic Ring","Digital Beep","Marimba","Soft Bell","Crystal Chime","Pulse","Morning Melody","Sunrise","Echo","Bubble","Old Phone","Piano Drop","Ascend","Guitar Pluck","Suhas Signature"};
+  private static String ringUrl(int i){return "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-"+String.format(java.util.Locale.US,"%02d",i+1)+".wav";}
   private void showCallerRingtonePicker(){
     if(!isMessenger())return;
-    RingtoneManager manager=new RingtoneManager(this);manager.setType(RingtoneManager.TYPE_RINGTONE);
-    Cursor cursor=null;ArrayList<String> names=new ArrayList<>();ArrayList<Uri> uris=new ArrayList<>();
-    try{cursor=manager.getCursor();if(cursor!=null){int col=RingtoneManager.TITLE_COLUMN_INDEX;
-      while(cursor.moveToNext()&&names.size()<15){int position=cursor.getPosition();Uri uri=manager.getRingtoneUri(position);if(uri==null)continue;
-        String name=col>=0?cursor.getString(col):"Ringtone "+(names.size()+1);
-        names.add(name==null||name.trim().isEmpty()?"Ringtone "+(names.size()+1):name);uris.add(uri);}}
-    }catch(Exception e){android.util.Log.w("SuhasMessenger","Could not load built-in ringtones",e);}finally{if(cursor!=null)cursor.close();}
-    String selected=getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_uri","");
-    int checked=-1;for(int i=0;i<uris.size();i++)if(uris.get(i).toString().equals(selected)){checked=i;break;}
-    AlertDialog d=new AlertDialog.Builder(this).setTitle("Caller Ringtone")
-      .setSingleChoiceItems(names.toArray(new String[0]),checked,(dialog,w)->{if(w>=0&&w<uris.size()){saveCallerRingtone(uris.get(w),names.get(w),false);dialog.dismiss();}})
-      .setNeutralButton("Choose from device",(dialog,w)->chooseCallerRingtoneFile()).setNegativeButton("Close",null).create();
-    d.show();if(names.isEmpty())d.setMessage("No built-in ringtones found. Choose an audio file from your device.");
+    String selectedName=getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_name","");
+    int checked=-1;for(int i=0;i<SERVER_RING_NAMES.length;i++)if(SERVER_RING_NAMES[i].equals(selectedName)){checked=i;break;}
+    new AlertDialog.Builder(this).setTitle("Caller Ringtone")
+      .setSingleChoiceItems(SERVER_RING_NAMES,checked,(dialog,w)->{if(w>=0&&w<SERVER_RING_NAMES.length){dialog.dismiss();applyServerRingtone(w,true);}})
+      .setNeutralButton("Choose from device",(dialog,w)->chooseCallerRingtoneFile()).setNegativeButton("Close",null).show();
+  }
+  private void applyServerRingtone(int idx,boolean pushToServer){
+    Toast.makeText(this,"Saving ringtone…",Toast.LENGTH_SHORT).show();
+    IO.execute(()->{try{
+      File f=new File(getCacheDir(),"ring-"+(idx+1)+".wav");
+      HttpURLConnection c=(HttpURLConnection)new URL(ringUrl(idx)).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(30000);
+      try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
+      c.disconnect();
+      runOnUiThread(()->{
+        try{
+          Uri src=Uri.fromFile(f),saved=src;
+          if(Build.VERSION.SDK_INT>=29)saved=copyCallerRingtoneToMediaStore(src,"Suhas-"+SERVER_RING_NAMES[idx]+".wav");
+          saveCallerRingtone(saved,SERVER_RING_NAMES[idx],false);
+          if(pushToServer)syncRingtoneToServer("ring-"+String.format(java.util.Locale.US,"%02d",idx+1),SERVER_RING_NAMES[idx],null);
+        }catch(Exception e){Toast.makeText(this,"Could not save this ringtone.",Toast.LENGTH_LONG).show();}
+      });
+    }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Ringtone download failed. Check your connection.",Toast.LENGTH_LONG).show());}});
+  }
+  private String uidFromToken(){try{String[] p=token.split("\\.");String j=new String(android.util.Base64.decode(p[1],android.util.Base64.URL_SAFE|android.util.Base64.NO_PADDING|android.util.Base64.NO_WRAP),StandardCharsets.UTF_8);return new JSONObject(j).optString("sub");}catch(Exception e){return "";}}
+  private int rest(String method,String path,String ctype,byte[] body,boolean upsert)throws Exception{
+    HttpURLConnection c=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+path).openConnection();
+    c.setRequestMethod(method);c.setConnectTimeout(15000);c.setReadTimeout(30000);
+    c.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);c.setRequestProperty("Authorization","Bearer "+token);
+    if(ctype!=null)c.setRequestProperty("Content-Type",ctype);
+    if(upsert){c.setRequestProperty("x-upsert","true");c.setRequestProperty("Prefer","resolution=merge-duplicates");}
+    if(body!=null){c.setDoOutput(true);try(OutputStream o=c.getOutputStream()){o.write(body);}}
+    int code=c.getResponseCode();c.disconnect();return code;
+  }
+  /** Saves the user's ringtone choice on the server so it follows the account to any device. */
+  private void syncRingtoneToServer(String ringtoneId,String name,Uri customSource){
+    final String uid=uidFromToken();if(uid.isEmpty())return;
+    IO.execute(()->{try{
+      String path=null;
+      if(customSource!=null){
+        ByteArrayOutputStream bo=new ByteArrayOutputStream();
+        try(InputStream in=getContentResolver().openInputStream(customSource)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){bo.write(b,0,n);if(bo.size()>5*1024*1024)return;}}
+        path=uid+"/custom";
+        rest("POST","/storage/v1/object/user-ringtones/"+path,"application/octet-stream",bo.toByteArray(),true);
+      }
+      JSONObject row=new JSONObject();row.put("user_id",uid);row.put("ringtone_id",ringtoneId==null?JSONObject.NULL:ringtoneId);row.put("custom_path",path==null?JSONObject.NULL:path);row.put("name",name);row.put("updated_at",new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",java.util.Locale.US).format(new java.util.Date()));
+      rest("POST","/rest/v1/suhas_user_ringtones?on_conflict=user_id","application/json",row.toString().getBytes(StandardCharsets.UTF_8),true);
+    }catch(Exception e){android.util.Log.w("SuhasMessenger","Ringtone sync failed",e);}});
+  }
+  /** On a new device, bring back the ringtone the user saved on the server. */
+  private void restoreRingtoneFromServer(){
+    if(!isMessenger()||!getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_uri","").isEmpty())return;
+    final String uid=uidFromToken();if(uid.isEmpty())return;
+    IO.execute(()->{try{
+      HttpURLConnection c=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+"/rest/v1/suhas_user_ringtones?select=ringtone_id,custom_path,name&user_id=eq."+uid).openConnection();
+      c.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);c.setRequestProperty("Authorization","Bearer "+token);
+      if(c.getResponseCode()!=200)return;
+      ByteArrayOutputStream bo=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)bo.write(b,0,n);}
+      org.json.JSONArray a=new org.json.JSONArray(bo.toString("UTF-8"));if(a.length()==0)return;
+      JSONObject r=a.getJSONObject(0);String rid=r.optString("ringtone_id","");
+      if(rid.startsWith("ring-")){int idx=Integer.parseInt(rid.substring(5))-1;if(idx>=0&&idx<SERVER_RING_NAMES.length)runOnUiThread(()->applyServerRingtone(idx,false));}
+      else if(!r.isNull("custom_path")){
+        File f=new File(getCacheDir(),"custom-ring.audio");
+        HttpURLConnection d=(HttpURLConnection)new URL(BuildConfig.SUPABASE_URL+"/storage/v1/object/authenticated/user-ringtones/"+r.getString("custom_path")).openConnection();
+        d.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY);d.setRequestProperty("Authorization","Bearer "+token);
+        try(InputStream in=d.getInputStream();FileOutputStream out=new FileOutputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
+        final String nm=r.optString("name","Saved ringtone");
+        runOnUiThread(()->{try{Uri saved=Build.VERSION.SDK_INT>=29?copyCallerRingtoneToMediaStore(Uri.fromFile(f),"Suhas-"+nm):Uri.fromFile(f);saveCallerRingtone(saved,nm,false);}catch(Exception ignored){}});
+      }
+    }catch(Exception e){android.util.Log.w("SuhasMessenger","Ringtone restore failed",e);}});
   }
   private void chooseCallerRingtoneFile(){
     try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");
@@ -328,7 +401,7 @@ public class MainActivity extends Activity {
   }
   private Uri copyCallerRingtoneToMediaStore(Uri source,String displayName)throws Exception{
     String safeName=displayName==null?"Suhas-Caller-Ringtone":displayName.replaceAll("[\\\\/:*?\"<>|]","_");
-    String mime=getContentResolver().getType(source);if(mime==null||!mime.startsWith("audio/"))mime="audio/mpeg";
+    String mime=getContentResolver().getType(source);if(mime==null||!mime.startsWith("audio/"))mime=(source.getPath()!=null&&source.getPath().endsWith(".wav"))||safeName.endsWith(".wav")?"audio/x-wav":"audio/mpeg";
     android.content.ContentValues values=new android.content.ContentValues();
     values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,safeName);
     values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,mime);
@@ -368,13 +441,13 @@ public class MainActivity extends Activity {
     }catch(Exception e){Toast.makeText(this,"Could not save this ringtone. Choose another audio file.",Toast.LENGTH_LONG).show();}
   }
 
-  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==704)requestFullScreenCallAccess();if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
+  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==704){requestFullScreenCallAccess();requestBatteryExemption();}if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
   @Override protected void onActivityResult(int code,int result,Intent data){
     super.onActivityResult(code,result,data);
     if(code==CALLER_RINGTONE_FILE_REQUEST&&result==RESULT_OK&&data!=null&&data.getData()!=null){
       Uri uri=data.getData();String name="Device ringtone";
       try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);if(col>=0)name=c.getString(col);}}catch(Exception ignored){}
-      saveCallerRingtone(uri,name,true);return;
+      saveCallerRingtone(uri,name,true);syncRingtoneToServer(null,name,uri);return;
     }
     if(code==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){Uri[] out=null;
       if(result==RESULT_OK&&data!=null){if(data.getClipData()!=null){ClipData c=data.getClipData();out=new Uri[c.getItemCount()];for(int i=0;i<c.getItemCount();i++)out[i]=c.getItemAt(i).getUri();}else if(data.getData()!=null)out=new Uri[]{data.getData()};}
@@ -412,7 +485,7 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams loginP=new LinearLayout.LayoutParams(0,-1,1);loginP.leftMargin=dp(6);actions.addView(loginButton,loginP);
     TextView forgot=label("Forgot password?",12,BLUE,true);forgot.setGravity(Gravity.CENTER);
     LinearLayout.LayoutParams forgotP=lp(-1,dp(42));forgotP.topMargin=dp(10);center.addView(forgot,forgotP);
-    signup.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/signup.html?next=social-legacy.html")));}catch(Exception e){info("Sign Up","Open https://suhasgroup.pages.dev/signup.html to create your Suhas Net account.");}});
+    signup.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/suhasnet")));}catch(Exception e){info("Sign Up","Open https://suhasgroup.pages.dev/signup.html to create your Suhas Net account.");}});
     loginButton.setOnClickListener(v->showLoginForm());
     forgot.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://suhasgroup.pages.dev/reset.html")));}catch(Exception e){info("Forgot password","Open https://suhasgroup.pages.dev/reset.html to reset your password.");}});
     setContentView(root);
@@ -450,7 +523,13 @@ public class MainActivity extends Activity {
       if(busy)return;busy=true;go.setText("Logging in…");msg.setText("");
       IO.execute(()->{try{
         JSONObject data=new JSONObject();data.put("email",e);data.put("password",pass);
-        JSONObject result=post("/auth/v1/token?grant_type=password",data,null);
+        JSONObject result;
+        try{result=post("/auth/v1/token?grant_type=password",data,null);}
+        catch(Exception first){
+          // Suhas Net accounts are the main accounts: verify there and sign in here with the same password.
+          JSONObject b=new JSONObject();b.put("action","login");b.put("email",e);b.put("password",pass);
+          result=post("/functions/v1/net-bridge",b,null);
+        }
         String a=result.optString("access_token"),rr=result.optString("refresh_token");
         if(a.isEmpty()||rr.isEmpty())throw new Exception("No session returned");
         runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).apply();busy=false;showPage();});

@@ -48,7 +48,7 @@
   await window.SuhasMessenger.init({sb,me:user.id});
   await window.SuhasMessenger.mount(root,{brand:true,onOpen:id=>{const h=id?"#/c/"+id:"#/";if(location.hash!==h)history.replaceState(null,"",h)}});
   const splash=document.getElementById("suhas-messenger-splash");if(splash){splash.classList.add("hide");setTimeout(()=>splash.remove(),300);}
-  const params=new URLSearchParams(location.search);const uid=params.get("u");const callType=params.get("call");if(uid&&/^[0-9a-f-]{36}$/i.test(uid)&&uid!==user.id){const conv=await window.SuhasMessenger.findConv(uid);await window.SuhasMessenger.open(conv);if(callType==="audio"||callType==="video"){setTimeout(()=>window.SuhasMessenger.startCall(uid,callType==="video",conv),450);}}
+  const params=new URLSearchParams(location.search);let uid=params.get("u");const peerEmail=params.get("e");if(!uid&&peerEmail){try{const r=await sb.functions.invoke("net-bridge",{body:{action:"resolve",email:peerEmail}});if(r.data&&r.data.id)uid=r.data.id;}catch(_){}}const callType=params.get("call");if(uid&&/^[0-9a-f-]{36}$/i.test(uid)&&uid!==user.id){const conv=await window.SuhasMessenger.findConv(uid);await window.SuhasMessenger.open(conv);if(callType==="audio"||callType==="video"){setTimeout(()=>window.SuhasMessenger.startCall(uid,callType==="video",conv),450);}}
  }catch(e){
   console.error("SUHAS Messenger startup failed:",e);
   const splash=document.getElementById("suhas-messenger-splash");if(splash){splash.classList.add("hide");setTimeout(()=>splash.remove(),300);}

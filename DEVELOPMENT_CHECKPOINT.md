@@ -1425,3 +1425,10 @@ Date: 2026-11-10
 - Updated the existing native APK workflow to publish both SuhasNet.apk and SuhasMessenger.apk under the existing `native-apps-latest` release so the existing in-app updater can offer the Net APK as well. Messenger source/app code was not changed.
 - Source-level checks confirmed multi-file selection, preview/removal, media_items metadata, old single-media fallback, official URL wiring, native refresh callbacks, spinner stop handlers, dependency/version bump, and dual-APK publishing. Android Gradle build, PR checks, Cloudflare deployment, APK publication, and physical-device testing are pending.
 - Existing Supabase tables and records were not migrated or deleted. Existing Storage bucket `suhas-max-media` is reused. No paid service was added.
+
+## 2026-12-04 — Suhas Messenger ↔ Suhas Net integration (additive)
+- Suhas Net accounts are the main accounts. New edge function `net-bridge` (old project) verifies email/password against the Net project and signs the user into Messenger (creates/updates the Messenger-side account, keeps old chats). Messenger login falls back to it when the direct login fails.
+- Messenger Sign Up now opens https://suhasgroup.pages.dev/suhasnet (Suhas Net).
+- Deep link `suhasmessenger://call?email=..&type=audio|video` resolves the peer by email (`net-bridge` action `resolve`) and starts the call; Suhas Net call buttons open it (or show a Download Messenger sheet).
+- 15 server ringtones in `suhasmess/ringtones/` (+index.json); per-user choice saved in `suhas_user_ringtones` (+ private bucket `user-ringtones` for device files) and restored on new devices.
+- Startup permissions extended (Bluetooth, audio files, battery exemption). Nothing removed.
