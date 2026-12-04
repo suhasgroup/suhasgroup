@@ -8,6 +8,8 @@
 /suhasnet /social.html 200
 /suhasnet/ /social.html 200
 /suhasnet-app /social.html 200
+/suhasnet-web /social.html 200
+/suhasnet-web/ /social.html 200
 
 /suhasmess /messenger.html 200
 /suhasmess/ /messenger.html 200
