@@ -331,7 +331,7 @@ public class MainActivity extends Activity {
       });
     }
   }
-  private static final String[] SERVER_RING_NAMES={"Classic Ring","Digital Beep","Marimba","Soft Bell","Crystal Chime","Pulse","Morning Melody","Sunrise","Echo","Bubble","Old Phone","Piano Drop","Ascend","Guitar Pluck","Suhas Signature"};
+  private static final String[] SERVER_RING_NAMES={"Classic Ring","Digital Beep","Marimba","Soft Bell","Crystal Chime","Pulse","Morning Melody","Sunrise","Echo","Bubble","Old Phone","Piano Drop","Ascend","Guitar Pluck","Suhas Signature","HIGH VOLUME | High Volume 01","HIGH VOLUME | High Volume 02","HIGH VOLUME | High Volume 03","HIGH VOLUME | High Volume 04","HIGH VOLUME | High Volume 05","HIGH VOLUME | High Volume 06","HIGH VOLUME | High Volume 07","HIGH VOLUME | High Volume 08","HIGH VOLUME | High Volume 09","HIGH VOLUME | High Volume 10","IPHONE STYLE | iPhone Style - Radiant","IPHONE STYLE | iPhone Style - Marimba","NOKIA STYLE | Nokia Style - Classic Pulse","NOKIA STYLE | Nokia Style - Digital Pulse","SOFT | Soft - Gentle Bell","SOFT | Soft - Calm Chime","SOFT | Soft - Evening Glow","MUSIC | Music - Bright Melody","MUSIC | Music - Piano Flow","MUSIC | Music - Sunrise Theme"};
   private static String ringUrl(int i){return "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-"+String.format(java.util.Locale.US,"%02d",i+1)+".wav";}
   private void showCallerRingtonePicker(){
     if(!isMessenger())return;
@@ -347,7 +347,7 @@ public class MainActivity extends Activity {
     dialog.setOnDismissListener(d->stopCallerRingtonePreview());
     dialog.setOnShowListener(d->{
       dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-        if(chosen[0]<0||chosen[0]>=SERVER_RING_NAMES.length){Toast.makeText(this,"Select a ringtone first, then preview or save it.",Toast.LENGTH_SHORT).show();return;}
+        if(chosen[0]<0||chosen[0]>=SERVER_RING_NAMES.length){Toast.makeText(this,"Select a ringtone first, then save it.",Toast.LENGTH_SHORT).show();return;}
         int idx=chosen[0];stopCallerRingtonePreview();dialog.dismiss();applyServerRingtone(idx,true);
       });
       dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{stopCallerRingtonePreview();dialog.dismiss();chooseCallerRingtoneFile();});
