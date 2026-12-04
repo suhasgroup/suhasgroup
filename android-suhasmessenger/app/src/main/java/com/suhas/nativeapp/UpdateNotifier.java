@@ -5,7 +5,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -127,24 +126,26 @@ public final class UpdateNotifier {
           return Result.success();
         }
 
-        Intent install = new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl));
-        install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent pending = PendingIntent.getActivity(context, packageName.hashCode(), install,
+        Intent download = new Intent(context, UpdateDownloadReceiver.class);
+        download.setAction("com.suhas.nativeapp.DOWNLOAD_UPDATE");
+        download.putExtra("apk_url", apkUrl);
+        download.putExtra("apk_name", wantedApk.replace(".apk", "-v" + latestVersion + ".apk"));
+        download.putExtra("app_name", appName);
+        download.putExtra("version_code", latestVersion);
+        PendingIntent pending = PendingIntent.getBroadcast(context, packageName.hashCode(), download,
           PendingIntent.FLAG_UPDATE_CURRENT |
           (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
 
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
           .setSmallIcon(android.R.drawable.stat_sys_download_done)
           .setContentTitle("Software Updated")
-          .setContentText("A new version of " + appName + " is ready.")
+          .setContentText("A new version of " + appName + " is ready to download.")
           .setPriority(NotificationCompat.PRIORITY_DEFAULT)
           .setAutoCancel(true)
           .setContentIntent(pending)
           .addAction(android.R.drawable.stat_sys_download_done, "Install Now", pending);
 
         NotificationManagerCompat.from(context).notify(packageName.hashCode(), notification.build());
-        context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
-          .edit().putInt(prefKey, latestVersion).apply();
         return Result.success();
       } catch (Exception error) {
         return Result.retry();
