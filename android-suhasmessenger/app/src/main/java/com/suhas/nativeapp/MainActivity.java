@@ -274,13 +274,22 @@ public class MainActivity extends Activity {
     if(scheme.equals("about")||scheme.equals("blob")||scheme.equals("data"))return false;try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){}return true;
   }
   private void requestMessengerPermission(PermissionRequest r){
-    if(r==null)return;Uri o=r.getOrigin();if(o==null||!TRUSTED_HOST.equalsIgnoreCase(o.getHost())){r.deny();return;}
-    boolean cam=false,mic=false;for(String x:r.getResources()){if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x))cam=true;if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x))mic=true;}if(!cam&&!mic){r.deny();return;}
-    boolean cameraMissing=cam&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED;
-    boolean microphoneMissing=mic&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED;
-    if(cameraMissing||microphoneMissing){
-      r.deny();
-      Toast.makeText(this,"Allow Camera and Microphone in Android Settings to use calls.",Toast.LENGTH_LONG).show();
+    if(r==null)return;
+    Uri origin=r.getOrigin();
+    if(origin==null||!"https".equalsIgnoreCase(origin.getScheme())||!TRUSTED_HOST.equalsIgnoreCase(origin.getHost())){r.deny();return;}
+    boolean cam=false,mic=false;
+    for(String resource:r.getResources()){
+      if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource))cam=true;
+      if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource))mic=true;
+    }
+    if(!cam&&!mic){r.deny();return;}
+    ArrayList<String> missing=new ArrayList<>();
+    if(cam&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.CAMERA);
+    if(mic&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.RECORD_AUDIO);
+    if(!missing.isEmpty()){
+      if(pendingWebPermission!=null)pendingWebPermission.deny();
+      pendingWebPermission=r;
+      requestPermissions(missing.toArray(new String[0]),MEDIA_PERMISSION_REQUEST);
       return;
     }
     grantMessengerResources(r);
