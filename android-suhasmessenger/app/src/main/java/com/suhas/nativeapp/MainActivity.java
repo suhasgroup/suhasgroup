@@ -339,18 +339,16 @@ public class MainActivity extends Activity {
     int checked=-1;for(int i=0;i<SERVER_RING_NAMES.length;i++)if(SERVER_RING_NAMES[i].equals(selectedName)){checked=i;break;}
     final int[] chosen={checked};
     AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Caller Ringtone")
-      .setSingleChoiceItems(SERVER_RING_NAMES,checked,(d,w)->{if(w>=0&&w<SERVER_RING_NAMES.length)chosen[0]=w;})
-      .setPositiveButton("Save",null).setNeutralButton("Preview",null)
+      .setSingleChoiceItems(SERVER_RING_NAMES,checked,(d,w)->{
+        if(w>=0&&w<SERVER_RING_NAMES.length){chosen[0]=w;previewServerCallerRingtone(w);}
+      })
+      .setPositiveButton("Save",null)
       .setNegativeButton("Choose from device",null).create();
     dialog.setOnDismissListener(d->stopCallerRingtonePreview());
     dialog.setOnShowListener(d->{
       dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
         if(chosen[0]<0||chosen[0]>=SERVER_RING_NAMES.length){Toast.makeText(this,"Select a ringtone first, then preview or save it.",Toast.LENGTH_SHORT).show();return;}
         int idx=chosen[0];stopCallerRingtonePreview();dialog.dismiss();applyServerRingtone(idx,true);
-      });
-      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
-        if(chosen[0]<0||chosen[0]>=SERVER_RING_NAMES.length){Toast.makeText(this,"Select a ringtone to preview.",Toast.LENGTH_SHORT).show();return;}
-        previewServerCallerRingtone(chosen[0]);
       });
       dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{stopCallerRingtonePreview();dialog.dismiss();chooseCallerRingtoneFile();});
     });
@@ -382,17 +380,15 @@ public class MainActivity extends Activity {
     catch(Exception e){stopCallerRingtonePreview();Toast.makeText(this,"Could not preview this audio file.",Toast.LENGTH_LONG).show();}
   }
   private void confirmDeviceCallerRingtone(Uri uri,String name){
-    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Preview caller ringtone")
-      .setMessage(name==null?"Selected audio file":name)
-      .setPositiveButton("Save",null).setNeutralButton("Preview",null)
+    previewDeviceCallerRingtone(uri);
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Save caller ringtone")
+      .setMessage(name==null?"Selected audio file":"Playing: "+name)
+      .setPositiveButton("Save",null)
       .setNegativeButton("Cancel",null).create();
     dialog.setOnDismissListener(d->stopCallerRingtonePreview());
-    dialog.setOnShowListener(d->{
-      dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-        stopCallerRingtonePreview();dialog.dismiss();saveCallerRingtone(uri,name,true);syncRingtoneToServer(null,name,uri);
-      });
-      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->previewDeviceCallerRingtone(uri));
-    });
+    dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+      stopCallerRingtonePreview();dialog.dismiss();saveCallerRingtone(uri,name,true);syncRingtoneToServer(null,name,uri);
+    }));
     dialog.show();
   }
   private void applyServerRingtone(int idx,boolean pushToServer){
