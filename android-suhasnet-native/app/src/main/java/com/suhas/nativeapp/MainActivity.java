@@ -26,7 +26,7 @@ import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
   private static final String BLUE="#0B2E68", YELLOW="#FFD629", BG="#F3F5F8";
-  private static final String NET_NATIVE_URL="https://suhasgroup.pages.dev/social.html";
+  private static final String NET_NATIVE_URL="https://suhasgroup.pages.dev/suhasnet-web";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
   private static final ExecutorService IO=Executors.newSingleThreadExecutor();
   private android.content.SharedPreferences session;
