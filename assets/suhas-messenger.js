@@ -384,6 +384,7 @@ function renderSettings(b){const silent=localStorage.getItem('sm-silent')==='1',
  b.innerHTML=`<div class="sm-me">${av(me)}<div><b>${esc(p.full_name||'Suhas Net Member')}</b><span class="p">${esc(p.headline||p.position||'Suhas Messenger')}</span></div></div>
  <div class="sm-grp"><h3>Notifications &amp; calls</h3>
   <label class="sm-st"><span class="ico">${ic('bell')}</span><span class="tx"><b>Silent mode</b><small>Turn off the call ringtone on this device.</small></span><span class="sm-sw"><input id="sm-silent-switch" type="checkbox" ${silent?'checked':''}><i></i></span></label>
+  ${setRow('music','Caller Ringtone','Select one of 15 built-in ringtones or choose an audio file from this device.','id="sm-caller-ringtone"')}
   ${setRow('bell','Enable notifications','Get message and call alerts in the background.','id="sm-enable-notifications"')}
   ${setRow('mic','Call permissions','Allow microphone, camera and notifications.','id="sm-perm"')}
  </div>
@@ -398,6 +399,7 @@ function renderSettings(b){const silent=localStorage.getItem('sm-silent')==='1',
  <div class="sm-foot">SUHAS MESSENGER · One account, one conversation history across Suhas Net</div>`;
  const g=id=>b.querySelector(id);
  g('#sm-silent-switch').addEventListener('change',e=>{localStorage.setItem('sm-silent',e.target.checked?'1':'0');toast(e.target.checked?'Silent mode enabled':'Ringtone enabled')});
+ g('#sm-caller-ringtone').addEventListener('click',()=>{const n=window.SuhasNative;if(n&&typeof n.selectCallerRingtone==='function'){n.selectCallerRingtone();return}toast('Caller ringtone selection is available in the SUHAS Messenger Native Android app.',true)});
  g('#sm-enable-notifications').addEventListener('click',async()=>{try{await enablePushNotifications()}catch(e){toast(e.message||'Could not enable notifications.',true)}});
  g('#sm-perm').addEventListener('click',()=>showCallPermissions());
  g('#sm-restore-hidden').addEventListener('click',()=>{localStorage.removeItem('sm-hidden');refreshList();toast('Hidden chats restored')})}
