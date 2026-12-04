@@ -6,8 +6,8 @@ android {
   applicationId 'com.suhasNet.app'
   minSdk 24
   targetSdk 35
-  versionCode 7
-  versionName '2.3.2-native'
+  versionCode 8
+  versionName '2.3.3-native'
   buildConfigField "String", "APP_NAME", "\"Suhas Net\""
   buildConfigField "String", "APP_KIND", "\"net\""
   buildConfigField "String", "PEER_APP_ID", "\"com.suhasMessenger.app\""
@@ -33,6 +33,7 @@ android {
 }
 dependencies {
  implementation 'androidx.core:core:1.15.0'
+ implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
  implementation 'androidx.work:work-runtime:2.10.0'
  implementation 'androidx.security:security-crypto:1.1.0-alpha06'
 }
