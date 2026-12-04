@@ -25,7 +25,7 @@ import java.util.Map;
 
 public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
   private static final String MESSAGE_CHANNEL = "suhas_messenger_messages";
-  private static final String CALL_CHANNEL = "suhas_messenger_calls_v1";
+  private static final String CALL_CHANNEL_PREFIX = "suhas_messenger_calls";
   private static final int CALL_NOTIFICATION_ID = 880041;
 
   @Override public void onNewToken(String token) {
@@ -78,7 +78,7 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
       showMissedCall(caller,type,callerId);
       return;
     }
-    ensureCallChannel();
+    String callChannel=ensureCallChannel();
     Uri deepLink=Uri.parse("suhasmessenger://call/"+callerId)
       .buildUpon().appendQueryParameter("type",type)
       .appendQueryParameter("incomingCall",callId).build();
@@ -88,7 +88,7 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
     open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
     PendingIntent answer=PendingIntent.getActivity(this,880042,open,
       PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-    NotificationCompat.Builder b=new NotificationCompat.Builder(this,CALL_CHANNEL)
+    NotificationCompat.Builder b=new NotificationCompat.Builder(this,callChannel)
       .setSmallIcon(com.suhas.nativeapp.R.mipmap.ic_launcher)
       .setContentTitle(type.equals("video")?"Incoming video call":"Incoming audio call")
       .setContentText(caller+" is calling you")
@@ -190,19 +190,18 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
       if(manager!=null)manager.createNotificationChannel(channel);
     }
   }
-  private void ensureCallChannel() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      NotificationChannel channel=new NotificationChannel(CALL_CHANNEL,"Incoming calls",NotificationManager.IMPORTANCE_HIGH);
-      channel.setDescription("Full-screen incoming audio and video call alerts with ringtone and vibration");
-      channel.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
-      channel.enableVibration(true);
-      channel.setVibrationPattern(new long[]{0,700,500,700,500,1000});
-      Uri ringtone=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-      channel.setSound(ringtone,new AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+  private String ensureCallChannel() {
+    String saved=getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_uri","");
+    Uri ringtone=saved.isEmpty()?RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE):Uri.parse(saved);
+    String id=CALL_CHANNEL_PREFIX+"_"+Integer.toHexString((saved.isEmpty()?"device-default":saved).hashCode());
+    if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
+      NotificationChannel ch=new NotificationChannel(id,"Incoming calls",NotificationManager.IMPORTANCE_HIGH);
+      ch.setDescription("Incoming calls with your selected caller ringtone");ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+      ch.enableVibration(true);ch.setVibrationPattern(new long[]{0,700,500,700,500,1000});
+      ch.setSound(ringtone,new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-      NotificationManager manager=getSystemService(NotificationManager.class);
-      if(manager!=null)manager.createNotificationChannel(channel);
+      NotificationManager nm=getSystemService(NotificationManager.class);if(nm!=null)nm.createNotificationChannel(ch);
     }
+    return id;
   }
 }
