@@ -9,7 +9,7 @@ The main SUHAS GROUP platform is published at https://suhasgroup.pages.dev.
 - SUHAS AI
 - Careers, Jobs, O5 International and Group services
 
-SUHAS E-COM is not published or linked from the Group platform. Its production site is https://suhasmax.pages.dev and its source of truth is the separate `suhasgroupin-web/suhasmax` repository.
+SUHAS E-COM is not published or linked from the Group platform. Its production site is https://suhasmax.pages.dev and its source of truth is the separate `suhasgroup/suhasmax` repository.
 
 ## Deployment
 - Cloudflare Pages project: `suhasgroup`
