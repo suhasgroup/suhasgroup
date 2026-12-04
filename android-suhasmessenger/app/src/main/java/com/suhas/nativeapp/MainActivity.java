@@ -25,6 +25,8 @@ import android.content.pm.PackageManager;
 import android.content.ClipData;
 import android.net.Uri;
 import android.media.AudioManager;
+import android.media.RingtoneManager;
+import android.database.Cursor;
 import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends Activity {
@@ -40,6 +42,7 @@ public class MainActivity extends Activity {
   private ValueCallback<Uri[]> fileChooserCallback;
   private static final int MEDIA_PERMISSION_REQUEST=701;
   private static final int FILE_CHOOSER_REQUEST=702;
+  private static final int CALLER_RINGTONE_FILE_REQUEST=703;
   private AudioManager messengerAudioManager;
   private int previousMessengerAudioMode=AudioManager.MODE_NORMAL;
   private boolean messengerCallAudioModeActive=false;
@@ -289,6 +292,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
     @JavascriptInterface public void beginCallAudioMode(){setMessengerCallAudioMode(true);}
     @JavascriptInterface public void endCallAudioMode(){setMessengerCallAudioMode(false);}
+    @JavascriptInterface public void selectCallerRingtone(){runOnUiThread(()->showCallerRingtonePicker());}
+    @JavascriptInterface public String getCallerRingtoneName(){return getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_name","Default device ringtone");}
     @JavascriptInterface public void openNetProfile(String uid){
       if(uid==null||!uid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))return;
       runOnUiThread(()->{
@@ -300,8 +305,53 @@ public class MainActivity extends Activity {
       });
     }
   }
+  private void showCallerRingtonePicker(){
+    if(!isMessenger())return;
+    RingtoneManager manager=new RingtoneManager(this);manager.setType(RingtoneManager.TYPE_RINGTONE);
+    Cursor cursor=null;ArrayList<String> names=new ArrayList<>();ArrayList<Uri> uris=new ArrayList<>();
+    try{cursor=manager.getCursor();if(cursor!=null){int col=cursor.getColumnIndex(RingtoneManager.TITLE_COLUMN_INDEX);
+      while(cursor.moveToNext()&&names.size()<15){Uri uri=manager.getRingtoneUri(names.size());if(uri==null)continue;
+        String name=col>=0?cursor.getString(col):"Ringtone "+(names.size()+1);
+        names.add(name==null||name.trim().isEmpty()?"Ringtone "+(names.size()+1):name);uris.add(uri);}}
+    }catch(Exception e){android.util.Log.w("SuhasMessenger","Could not load built-in ringtones",e);}finally{if(cursor!=null)cursor.close();}
+    String selected=getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_uri","");
+    int checked=-1;for(int i=0;i<uris.size();i++)if(uris.get(i).toString().equals(selected)){checked=i;break;}
+    AlertDialog d=new AlertDialog.Builder(this).setTitle("Caller Ringtone")
+      .setSingleChoiceItems(names.toArray(new String[0]),checked,(dialog,w)->{if(w>=0&&w<uris.size()){saveCallerRingtone(uris.get(w),names.get(w),false);dialog.dismiss();}})
+      .setNeutralButton("Choose from device",(dialog,w)->chooseCallerRingtoneFile()).setNegativeButton("Close",null).create();
+    d.show();if(names.isEmpty())d.setMessage("No built-in ringtones found. Choose an audio file from your device.");
+  }
+  private void chooseCallerRingtoneFile(){
+    try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");
+      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,CALLER_RINGTONE_FILE_REQUEST);
+    }catch(Exception e){Toast.makeText(this,"Could not open device audio files.",Toast.LENGTH_LONG).show();}
+  }
+  private void saveCallerRingtone(Uri uri,String name,boolean persist){
+    if(uri==null)return;
+    try{
+      if(persist)getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      getSharedPreferences("suhas_call_settings",MODE_PRIVATE).edit().putString("ringtone_uri",uri.toString())
+        .putString("ringtone_name",name==null||name.trim().isEmpty()?"Device ringtone":name).apply();
+      android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
+      if(nm!=null&&Build.VERSION.SDK_INT>=26)for(android.app.NotificationChannel ch:nm.getNotificationChannels())
+        if(ch.getId().startsWith("suhas_messenger_calls_"))nm.deleteNotificationChannel(ch.getId());
+      Toast.makeText(this,"Caller ringtone saved: "+(name==null?"Ringtone":name),Toast.LENGTH_LONG).show();
+    }catch(Exception e){Toast.makeText(this,"Could not save this ringtone. Choose another audio file.",Toast.LENGTH_LONG).show();}
+  }
+
   @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==704)requestFullScreenCallAccess();if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
-  @Override protected void onActivityResult(int code,int result,Intent data){super.onActivityResult(code,result,data);if(code==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){Uri[] out=null;if(result==RESULT_OK&&data!=null){if(data.getClipData()!=null){ClipData c=data.getClipData();out=new Uri[c.getItemCount()];for(int i=0;i<c.getItemCount();i++)out[i]=c.getItemAt(i).getUri();}else if(data.getData()!=null)out=new Uri[]{data.getData()};}fileChooserCallback.onReceiveValue(out);fileChooserCallback=null;}}
+  @Override protected void onActivityResult(int code,int result,Intent data){
+    super.onActivityResult(code,result,data);
+    if(code==CALLER_RINGTONE_FILE_REQUEST&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+      Uri uri=data.getData();String name="Device ringtone";
+      try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);if(col>=0)name=c.getString(col);}}catch(Exception ignored){}
+      saveCallerRingtone(uri,name,true);return;
+    }
+    if(code==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){Uri[] out=null;
+      if(result==RESULT_OK&&data!=null){if(data.getClipData()!=null){ClipData c=data.getClipData();out=new Uri[c.getItemCount()];for(int i=0;i<c.getItemCount();i++)out[i]=c.getItemAt(i).getUri();}else if(data.getData()!=null)out=new Uri[]{data.getData()};}
+      fileChooserCallback.onReceiveValue(out);fileChooserCallback=null;
+    }
+  }
 
   private void menu(){
     String[] items=isMessenger()?new String[]{"Chats","People","Calls","Profile","Sign out"}:new String[]{"Home","Friends","Video","Reels","Alerts","Profile","Sign out"};
