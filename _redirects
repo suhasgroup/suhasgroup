@@ -9,7 +9,7 @@
 /suhasnet/ /social.html 200
 /suhasnet-app /social.html 200
 
-/suhasmess /suhasmess/download/ 200
-/suhasmess/ /suhasmess/download/ 200
+/suhasmess /messenger.html 200
+/suhasmess/ /messenger.html 200
 /Suhasmess /suhasmess/download/ 301
 /Suhasmess/ /suhasmess/download/ 301
