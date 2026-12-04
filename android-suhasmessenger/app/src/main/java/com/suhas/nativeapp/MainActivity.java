@@ -310,7 +310,7 @@ public class MainActivity extends Activity {
     RingtoneManager manager=new RingtoneManager(this);manager.setType(RingtoneManager.TYPE_RINGTONE);
     Cursor cursor=null;ArrayList<String> names=new ArrayList<>();ArrayList<Uri> uris=new ArrayList<>();
     try{cursor=manager.getCursor();if(cursor!=null){int col=cursor.getColumnIndex(RingtoneManager.TITLE_COLUMN_INDEX);
-      while(cursor.moveToNext()&&names.size()<15){Uri uri=manager.getRingtoneUri(names.size());if(uri==null)continue;
+      while(cursor.moveToNext()&&names.size()<15){int position=cursor.getPosition();Uri uri=manager.getRingtoneUri(position);if(uri==null)continue;
         String name=col>=0?cursor.getString(col):"Ringtone "+(names.size()+1);
         names.add(name==null||name.trim().isEmpty()?"Ringtone "+(names.size()+1):name);uris.add(uri);}}
     }catch(Exception e){android.util.Log.w("SuhasMessenger","Could not load built-in ringtones",e);}finally{if(cursor!=null)cursor.close();}
@@ -326,11 +326,40 @@ public class MainActivity extends Activity {
       i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,CALLER_RINGTONE_FILE_REQUEST);
     }catch(Exception e){Toast.makeText(this,"Could not open device audio files.",Toast.LENGTH_LONG).show();}
   }
+  private Uri copyCallerRingtoneToMediaStore(Uri source,String displayName)throws Exception{
+    String safeName=displayName==null?"Suhas-Caller-Ringtone":displayName.replaceAll("[\\\\/:*?\"<>|]","_");
+    String mime=getContentResolver().getType(source);if(mime==null||!mime.startsWith("audio/"))mime="audio/mpeg";
+    android.content.ContentValues values=new android.content.ContentValues();
+    values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,safeName);
+    values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,mime);
+    values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,android.os.Environment.DIRECTORY_RINGTONES+"/SUHAS Messenger");
+    values.put(android.provider.MediaStore.MediaColumns.IS_PENDING,1);
+    values.put(android.provider.MediaStore.Audio.Media.IS_RINGTONE,1);
+    Uri target=getContentResolver().insert(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,values);
+    if(target==null)throw new IOException("Could not create a ringtone media entry.");
+    try(java.io.InputStream in=getContentResolver().openInputStream(source);
+        java.io.OutputStream out=getContentResolver().openOutputStream(target,"w")){
+      if(in==null||out==null)throw new IOException("Could not read selected audio file.");
+      byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)out.write(buffer,0,count);out.flush();
+    }catch(Exception e){getContentResolver().delete(target,null,null);throw e;}
+    android.content.ContentValues ready=new android.content.ContentValues();ready.put(android.provider.MediaStore.MediaColumns.IS_PENDING,0);
+    getContentResolver().update(target,ready,null,null);
+    return target;
+  }
+
   private void saveCallerRingtone(Uri uri,String name,boolean persist){
     if(uri==null)return;
     try{
-      if(persist)getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      getSharedPreferences("suhas_call_settings",MODE_PRIVATE).edit().putString("ringtone_uri",uri.toString())
+      Uri savedUri=uri;
+      if(persist){
+        getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if(Build.VERSION.SDK_INT>=29){
+          try{savedUri=copyCallerRingtoneToMediaStore(uri,name);}catch(Exception copyError){
+            android.util.Log.w("SuhasMessenger","Could not copy ringtone into shared Ringtones storage; keeping selected source URI.",copyError);
+          }
+        }
+      }
+      getSharedPreferences("suhas_call_settings",MODE_PRIVATE).edit().putString("ringtone_uri",savedUri.toString())
         .putString("ringtone_name",name==null||name.trim().isEmpty()?"Device ringtone":name).apply();
       android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
       if(nm!=null&&Build.VERSION.SDK_INT>=26)for(android.app.NotificationChannel ch:nm.getNotificationChannels())
