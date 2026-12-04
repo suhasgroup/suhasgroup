@@ -119,6 +119,14 @@ self.addEventListener('fetch', function(e){
     return;
   }
 
+  // Messenger-only release metadata must always be fresh; it must not use the shared app cache.
+  if (requestUrl.pathname === '/messenger-release.json') {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(async function(){
+      return cachedOrOffline(e.request, { ignoreSearch: true });
+    }));
+    return;
+  }
+
   // Release metadata must always be refreshed from the network so clients can detect new versions.
   if (requestUrl.pathname.endsWith('/release.json') || requestUrl.pathname === '/release.json') {
     e.respondWith(fetch(e.request, { cache: 'no-store' }).then(async function(response) {
