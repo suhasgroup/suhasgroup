@@ -309,7 +309,7 @@ public class MainActivity extends Activity {
     if(!isMessenger())return;
     RingtoneManager manager=new RingtoneManager(this);manager.setType(RingtoneManager.TYPE_RINGTONE);
     Cursor cursor=null;ArrayList<String> names=new ArrayList<>();ArrayList<Uri> uris=new ArrayList<>();
-    try{cursor=manager.getCursor();if(cursor!=null){int col=cursor.getColumnIndex(RingtoneManager.TITLE_COLUMN_INDEX);
+    try{cursor=manager.getCursor();if(cursor!=null){int col=RingtoneManager.TITLE_COLUMN_INDEX;
       while(cursor.moveToNext()&&names.size()<15){int position=cursor.getPosition();Uri uri=manager.getRingtoneUri(position);if(uri==null)continue;
         String name=col>=0?cursor.getString(col):"Ringtone "+(names.size()+1);
         names.add(name==null||name.trim().isEmpty()?"Ringtone "+(names.size()+1):name);uris.add(uri);}}
