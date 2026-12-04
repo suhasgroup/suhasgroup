@@ -265,6 +265,7 @@ async function route(){
   await fn(arg==='me'?me:arg,v);
  }catch(e){console.error(e);app.innerHTML=`<div class="wrap wide"><div class="card empty">Something went wrong: ${esc(e.message||e)}<br><br><button class="btn" onclick="location.reload()">Reload</button></div></div>`}
 }
+window.SuhasNetNativeRefresh=()=>route().finally(()=>{try{if(window.SuhasNative&&typeof window.SuhasNative.refreshComplete==='function')window.SuhasNative.refreshComplete()}catch(e){}});
 window.addEventListener('hashchange',route);
 // ---------- rails ----------
 function leftRail(){const p=PC[me]||{},pct=strength(p);return`<aside class="lf"><div class="card pc"><div class="cov" style="${p.cover_photo_url?`background:url('${esc(safeUrl(p.cover_photo_url))}') center/cover`:''}"></div><div class="in"><a href="#/in/me">${av(me,'l')}</a><div><a href="#/in/me" style="color:var(--ink)"><b>${esc(p.full_name||'Member')}</b></a></div><div class="sm mut">${esc(head(me))}</div></div>
