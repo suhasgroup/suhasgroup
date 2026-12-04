@@ -1405,3 +1405,7 @@ Date: 2026-11-10
 - Recovery: revert the Messenger-only branch commit(s); the main branch and all other app modules remain unchanged.
 
 - Added a dedicated Messenger-only APK workflow, independent of the Suhas Net workflow. The signed release APK build has passed; physical-device verification remains pending.
+
+## 2026-12-04 — Fix publish of /post share page and /suhasnet link
+- scripts/build-sites.sh excluded ./functions (only functions/net was copied) and regenerated _redirects, so functions/post and the /suhasnet rewrites never went live.
+- Now copies functions/post and includes the /suhasnet rewrites in the generated _redirects. Local build verified; live deploy pending verification.

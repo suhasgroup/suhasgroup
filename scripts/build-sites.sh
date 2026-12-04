@@ -22,6 +22,12 @@ if [ -d ./functions/net ]; then
   cp -a ./functions/net/. "$OUT/functions/net/"
 fi
 
+# Publish the native Suhas Net app share page (/post/<id>) Pages Function.
+if [ -d ./functions/post ]; then
+  mkdir -p "$OUT/functions/post"
+  cp -a ./functions/post/. "$OUT/functions/post/"
+fi
+
 cat > "$OUT/_redirects" <<'R'
 /apps/suhas-ecom/* https://suhasmax.pages.dev/ 302
 /apps/suhas-ecom https://suhasmax.pages.dev/ 302
@@ -31,6 +37,9 @@ cat > "$OUT/_redirects" <<'R'
 /suhasmess/ /suhasmess/download/ 200
 /Suhasmess /suhasmess/download/ 301
 /Suhasmess/ /suhasmess/download/ 301
+/suhasnet /social.html 200
+/suhasnet/ /social.html 200
+/suhasnet-app /social.html 200
 /suhas-max-ai.html /ai.html 301
 /max-profile.html /profile.html 301
 R
