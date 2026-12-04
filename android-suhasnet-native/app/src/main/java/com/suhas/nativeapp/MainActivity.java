@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.widget.*;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import android.Manifest;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
@@ -25,7 +26,7 @@ import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
   private static final String BLUE="#0B2E68", YELLOW="#FFD629", BG="#F3F5F8";
-  private static final String NET_NATIVE_URL="https://suhasgroup.pages.dev/social-legacy.html";
+  private static final String NET_NATIVE_URL="https://suhasgroup.pages.dev/social.html";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
   private static final ExecutorService IO=Executors.newSingleThreadExecutor();
   private android.content.SharedPreferences session;
@@ -33,6 +34,9 @@ public class MainActivity extends Activity {
   private String token="", refresh="", email="", page="Home";
   private boolean busy=false;
   private WebView messengerWebView;
+  private SwipeRefreshLayout netSwipeRefresh;
+  private final Handler refreshHandler=new Handler(Looper.getMainLooper());
+  private Runnable refreshStopper;
   private PermissionRequest pendingWebPermission;
   private ValueCallback<Uri[]> fileChooserCallback;
   private static final int MEDIA_PERMISSION_REQUEST=711;
@@ -121,14 +125,19 @@ public class MainActivity extends Activity {
   }
   private void showNet(){
     root=col();root.setBackgroundColor(Color.WHITE);
+    netSwipeRefresh=new SwipeRefreshLayout(this);netSwipeRefresh.setColorSchemeColors(Color.parseColor(BLUE),Color.parseColor(YELLOW));netSwipeRefresh.setDistanceToTriggerSync(Math.round(72*getResources().getDisplayMetrics().density));netSwipeRefresh.setProgressViewOffset(false,0,Math.round(56*getResources().getDisplayMetrics().density));
+    netSwipeRefresh.setOnChildScrollUpCallback((parent,child)->messengerWebView!=null&&messengerWebView.getScrollY()>0);
+    netSwipeRefresh.setOnRefreshListener(()->{if(messengerWebView==null){finishNetRefresh();return;}if(refreshStopper!=null)refreshHandler.removeCallbacks(refreshStopper);netSwipeRefresh.setRefreshing(true);refreshStopper=this::finishNetRefresh;refreshHandler.postDelayed(refreshStopper,12000);messengerWebView.evaluateJavascript("(function(){if(window.SuhasNetNativeRefresh){window.SuhasNetNativeRefresh();return 'spa';}window.location.reload();return 'reload';})()",null);});
     messengerWebView=new WebView(this);messengerWebView.setBackgroundColor(Color.WHITE);messengerWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
     WebSettings settings=messengerWebView.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDatabaseEnabled(true);settings.setMediaPlaybackRequiresUserGesture(false);settings.setAllowFileAccess(false);settings.setAllowContentAccess(true);settings.setSupportMultipleWindows(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     settings.setUserAgentString(settings.getUserAgentString()+" SuhasNetNative/1.0 SuhasGroupApp");messengerWebView.addJavascriptInterface(new NativeNetBridge(),"SuhasNative");
     messengerWebView.setWebViewClient(new WebViewClient(){
       @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return routeMessengerUrl(r.getUrl());}
       @Override public boolean shouldOverrideUrlLoading(WebView v,String u){return routeMessengerUrl(Uri.parse(u));}
-      @Override public void onReceivedSslError(WebView v,SslErrorHandler h,SslError e){h.cancel();}
-      @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())runOnUiThread(()->Toast.makeText(MainActivity.this,"Suhas Net connection failed. Check your internet and retry.",Toast.LENGTH_LONG).show());}
+      @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);if(netSwipeRefresh!=null&&netSwipeRefresh.isRefreshing())finishNetRefresh();}
+      @Override public void onReceivedSslError(WebView v,SslErrorHandler h,SslError e){h.cancel();finishNetRefresh();}
+      @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()){finishNetRefresh();runOnUiThread(()->Toast.makeText(MainActivity.this,"Suhas Net connection failed. Check your internet and retry.",Toast.LENGTH_LONG).show());}}
+      @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,android.webkit.WebResourceResponse response){if(r.isForMainFrame()&&response.getStatusCode()>=400)finishNetRefresh();}
     });
     messengerWebView.setWebChromeClient(new WebChromeClient(){
       @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->requestMessengerPermission(r));}
@@ -138,8 +147,9 @@ public class MainActivity extends Activity {
         try{startActivityForResult(i,FILE_CHOOSER_REQUEST);return true;}catch(ActivityNotFoundException e){fileChooserCallback=null;return false;}
       }
     });
-    root.addView(messengerWebView,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(netLaunchUrl(getIntent()));
+    netSwipeRefresh.addView(messengerWebView,new SwipeRefreshLayout.LayoutParams(-1,-1));root.addView(netSwipeRefresh,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);messengerWebView.loadUrl(netLaunchUrl(getIntent()));
   }
+  private void finishNetRefresh(){if(refreshStopper!=null){refreshHandler.removeCallbacks(refreshStopper);refreshStopper=null;}if(netSwipeRefresh!=null&&netSwipeRefresh.isRefreshing())netSwipeRefresh.setRefreshing(false);}
   private boolean routeMessengerUrl(Uri u){
     String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
     if(scheme.equals("http")||scheme.equals("https")){
@@ -195,6 +205,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String getSessionJson(){try{JSONObject o=new JSONObject();o.put("access_token",token);o.put("refresh_token",refresh);o.put("email",email);return o.toString();}catch(Exception e){return "{}";}}
     @JavascriptInterface public void updateSession(String access,String refreshToken,String userEmail){if(access==null||access.isEmpty()||refreshToken==null||refreshToken.isEmpty())return;runOnUiThread(()->{token=access;refresh=refreshToken;if(userEmail!=null&&!userEmail.isEmpty())email=userEmail;if(session!=null)session.edit().putString("access_token",token).putString("refresh_token",refresh).putString("email",email).apply();});}
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
+    @JavascriptInterface public void refreshComplete(){runOnUiThread(()->finishNetRefresh());}
     @JavascriptInterface public void openMessengerCall(String uid,String type){if(!validHandoffUid(uid))return;String mode="video".equalsIgnoreCase(type)?"video":"audio";runOnUiThread(()->{Intent open=new Intent(Intent.ACTION_VIEW,Uri.parse("suhasmessenger://call/"+uid+"?type="+mode));open.setPackage(BuildConfig.PEER_APP_ID);try{startActivity(open);}catch(ActivityNotFoundException e){Toast.makeText(MainActivity.this,"Install or update SUHAS Messenger Native to place calls.",Toast.LENGTH_LONG).show();}});}
   }
   @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(!isMessenger()&&messengerWebView!=null)messengerWebView.loadUrl(netLaunchUrl(intent));}

@@ -1416,3 +1416,12 @@ Date: 2026-11-10
 - Feed and profile post rendering now displays every item in a responsive gallery. Existing single-image/video posts fall back to their legacy fields. No database migration, new table, or user-data deletion was performed.
 - Commit: `0c20e42c08959b7c958cd3e2aefec35b81940e0e`.
 - Static source review confirmed the new picker, preview/removal handlers, upload loop, metadata persistence, and legacy fallback are present. Real Android gallery selection, live Supabase upload/RLS, and published feed rendering still require on-device/live verification; deployment is not independently confirmed.
+
+## 2026-12-04 — Restore official Suhas Net route, multi-media composer and native refresh
+- The requested public/native entry is `https://suhasgroup.pages.dev/social.html`. The former download-only page was preserved as `social-download.html`; the authenticated Suhas Net network source (including the multi-photo/video composer) is now restored at `social.html`. The old `social-legacy.html` source remains available as a rollback copy.
+- Updated the Native Android WebView start URL to `social.html`, and corrected the sign-in return route to the same page.
+- Added native pull-to-refresh using AndroidX SwipeRefreshLayout. It refreshes the current Suhas Net route through a lightweight SPA route reload, shows the spinner only while refresh is active, and stops it when the route finishes, on WebView load/error, or after a 12-second safety timeout.
+- Added AndroidX SwipeRefreshLayout dependency; bumped Suhas Net Native to versionCode 8 / versionName 2.3.3-native.
+- Updated the existing native APK workflow to publish both SuhasNet.apk and SuhasMessenger.apk under the existing `native-apps-latest` release so the existing in-app updater can offer the Net APK as well. Messenger source/app code was not changed.
+- Source-level checks confirmed multi-file selection, preview/removal, media_items metadata, old single-media fallback, official URL wiring, native refresh callbacks, spinner stop handlers, dependency/version bump, and dual-APK publishing. Android Gradle build, PR checks, Cloudflare deployment, APK publication, and physical-device testing are pending.
+- Existing Supabase tables and records were not migrated or deleted. Existing Storage bucket `suhas-max-media` is reused. No paid service was added.
