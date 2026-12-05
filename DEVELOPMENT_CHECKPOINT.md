@@ -1437,3 +1437,7 @@ Date: 2026-11-10
 - Supabase free quota exhausted (402 on auth for both projects). New accounts API `functions/sapi/auth/[action].js` (login, signup, refresh, forgot, reset, logout) on Cloudflare Pages Functions + D1 `suhas-core`; WorkOS Production verifies passwords. Existing members are imported into WorkOS on first sign-in with their original bcrypt hash.
 - Secrets (WorkOS key, JWT signing secret) are only in D1 table `secrets`, never in this repo. Deploy workflow now binds D1 as `DB` to the Pages project.
 - Next: point Net and Messenger login/sign-up/forgot to /sapi/auth, then move data off Supabase.
+
+## 2026-12-05 — R2 media storage (Supabase-failover groundwork)
+- R2 bucket `suhasgroup` bound to Pages as `MEDIA` (set by deploy workflow). `functions/sapi/media/[[path]].js`: public GET with Range, PUT only for the logged-in user's own `<uid>/…` path.
+- Next: Net/Messenger data API on D1 + client auto-failover (Supabase → Cloudflare), call signalling, push.
