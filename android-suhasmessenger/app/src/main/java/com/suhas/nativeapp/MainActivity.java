@@ -582,21 +582,59 @@ public class MainActivity extends Activity {
       String e=em.getText().toString().trim(),pass=pw.getText().toString();
       if(e.isEmpty()||pass.isEmpty()){msg.setText("Enter your email and password.");return;}
       if(busy)return;busy=true;go.setText("Logging in…");msg.setText("");
-      IO.execute(()->{try{
-        JSONObject data=new JSONObject();data.put("email",e);data.put("password",pass);
-        JSONObject result;
-        try{result=post("/auth/v1/token?grant_type=password",data,null);}
-        catch(Exception first){
-          // Suhas Net accounts are the main accounts: verify there and sign in here with the same password.
-          JSONObject b=new JSONObject();b.put("action","login");b.put("email",e);b.put("password",pass);
-          result=post("/functions/v1/net-bridge",b,null);
+      IO.execute(()->{
+        String a="",rr="";boolean verified=false;
+        for(int attempt=0;attempt<1&&a.isEmpty();attempt++){
+          try{
+            JSONObject data=new JSONObject();data.put("email",e);data.put("password",pass);
+            JSONObject result;
+            try{result=post("/auth/v1/token?grant_type=password",data,null);}
+            catch(Exception first){
+              JSONObject b=new JSONObject();b.put("action","login");b.put("email",e);b.put("password",pass);
+              result=post("/functions/v1/net-bridge",b,null);
+            }
+            a=result.optString("access_token");rr=result.optString("refresh_token");
+          }catch(Exception ex){a="";rr="";}
         }
-        String a=result.optString("access_token"),rr=result.optString("refresh_token");
-        if(a.isEmpty()||rr.isEmpty())throw new Exception("No session returned");
-        runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).apply();busy=false;showPage();});
-      }catch(Exception ex){runOnUiThread(()->{busy=false;go.setText("Login");msg.setText("Login failed. Check your existing email, password and connection.");});}});
+        if(a.isEmpty()||rr.isEmpty()){
+          // Chat server unreachable or over quota: verify the account on the always-on WorkOS/Cloudflare login.
+          try{JSONObject d=new JSONObject();d.put("email",e);d.put("password",pass);
+            JSONObject w=postFull("https://suhasgroup.pages.dev/sapi/auth/login",d);
+            verified=!w.optString("access_token").isEmpty();}catch(Exception ignored){}
+        }
+        final String fa=a,fr=rr;final boolean fv=verified;
+        if(!fa.isEmpty()&&!fr.isEmpty()){
+          runOnUiThread(()->{token=fa;refresh=fr;email=e;session.edit().putString("access_token",fa).putString("refresh_token",fr).putString("email",e).apply();busy=false;showPage();});
+        }else if(fv){
+          runOnUiThread(()->{busy=false;go.setText("Login");msg.setTextColor(Color.parseColor("#067647"));msg.setText("Account verified. Chat server is busy right now, connecting automatically…");retryChatLogin(e,pass,msg,go);});
+        }else{
+          runOnUiThread(()->{busy=false;go.setText("Login");msg.setText("Login failed. Check your email, password and connection.");});
+        }
+      });
     });
     setContentView(root);
+  }
+  private void retryChatLogin(String e,String pass,TextView msg,TextView go){
+    msg.postDelayed(()->{
+      if(!msg.isAttachedToWindow()||!token.isEmpty())return;
+      IO.execute(()->{try{
+        JSONObject data=new JSONObject();data.put("email",e);data.put("password",pass);
+        JSONObject r=post("/auth/v1/token?grant_type=password",data,null);
+        String a=r.optString("access_token"),rr=r.optString("refresh_token");
+        if(a.isEmpty()||rr.isEmpty())throw new Exception("none");
+        runOnUiThread(()->{token=a;refresh=rr;email=e;session.edit().putString("access_token",a).putString("refresh_token",rr).putString("email",e).apply();showPage();});
+      }catch(Exception ex){runOnUiThread(()->retryChatLogin(e,pass,msg,go));}});
+    },45000);
+  }
+  private JSONObject postFull(String url,JSONObject data)throws Exception{
+    HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+    c.setRequestMethod("POST");c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setDoOutput(true);
+    c.setRequestProperty("Content-Type","application/json");
+    try(OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}
+    int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();
+    ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
+    c.disconnect();if(code<200||code>=300)throw new IOException("Auth "+code);
+    return new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));
   }
   private int dp(int value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
   private JSONObject post(String path,JSONObject data,String bearer)throws Exception{
