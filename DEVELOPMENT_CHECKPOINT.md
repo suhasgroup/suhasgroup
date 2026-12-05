@@ -1432,3 +1432,8 @@ Date: 2026-11-10
 - Deep link `suhasmessenger://call?email=..&type=audio|video` resolves the peer by email (`net-bridge` action `resolve`) and starts the call; Suhas Net call buttons open it (or show a Download Messenger sheet).
 - 15 server ringtones in `suhasmess/ringtones/` (+index.json); per-user choice saved in `suhas_user_ringtones` (+ private bucket `user-ringtones` for device files) and restored on new devices.
 - Startup permissions extended (Bluetooth, audio files, battery exemption). Nothing removed.
+
+## 2026-12-05 — Accounts moved off Supabase Auth (WorkOS + Cloudflare D1)
+- Supabase free quota exhausted (402 on auth for both projects). New accounts API `functions/sapi/auth/[action].js` (login, signup, refresh, forgot, reset, logout) on Cloudflare Pages Functions + D1 `suhas-core`; WorkOS Production verifies passwords. Existing members are imported into WorkOS on first sign-in with their original bcrypt hash.
+- Secrets (WorkOS key, JWT signing secret) are only in D1 table `secrets`, never in this repo. Deploy workflow now binds D1 as `DB` to the Pages project.
+- Next: point Net and Messenger login/sign-up/forgot to /sapi/auth, then move data off Supabase.

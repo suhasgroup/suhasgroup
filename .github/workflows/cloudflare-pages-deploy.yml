@@ -45,6 +45,17 @@ jobs:
           echo "SUHAS GROUP production branch: $branch"
       - name: Build SUHAS GROUP publish folder
         run: bash scripts/build-sites.sh /tmp/suhas-group-site
+      - name: Bind the suhas-core D1 database to the Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error -X PATCH \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/suhasgroup" \
+            --data '{"deployment_configs":{"production":{"d1_databases":{"DB":{"id":"86c1377c-1b81-471a-bd63-35b0ec0d42a9"}}},"preview":{"d1_databases":{"DB":{"id":"86c1377c-1b81-471a-bd63-35b0ec0d42a9"}}}}}' > /dev/null
+          echo "D1 binding set"
       - name: Deploy SUHAS GROUP to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:

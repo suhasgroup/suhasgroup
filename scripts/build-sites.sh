@@ -22,6 +22,12 @@ if [ -d ./functions/net ]; then
   cp -a ./functions/net/. "$OUT/functions/net/"
 fi
 
+# Publish the Suhas accounts API (login / sign-up / reset via WorkOS + D1).
+if [ -d ./functions/sapi ]; then
+  mkdir -p "$OUT/functions/sapi"
+  cp -a ./functions/sapi/. "$OUT/functions/sapi/"
+fi
+
 # Publish the native Suhas Net app share page (/post/<id>) Pages Function.
 if [ -d ./functions/post ]; then
   mkdir -p "$OUT/functions/post"
