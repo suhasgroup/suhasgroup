@@ -1,197 +1,102 @@
 [
   {
     "id": "ring-01",
-    "name": "Classic Ring",
+    "name": "Classic Telephone",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-01.wav"
   },
   {
     "id": "ring-02",
-    "name": "Digital Beep",
+    "name": "Digital Beeps",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-02.wav"
   },
   {
     "id": "ring-03",
-    "name": "Marimba",
+    "name": "Marimba Run",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-03.wav"
   },
   {
     "id": "ring-04",
-    "name": "Soft Bell",
+    "name": "Xylophone Sparkle",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-04.wav"
   },
   {
     "id": "ring-05",
-    "name": "Crystal Chime",
+    "name": "Glass Wind Chimes",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-05.wav"
   },
   {
     "id": "ring-06",
-    "name": "Pulse",
+    "name": "Temple Gong",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-06.wav"
   },
   {
     "id": "ring-07",
-    "name": "Morning Melody",
+    "name": "Synth Pulse",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-07.wav"
   },
   {
     "id": "ring-08",
-    "name": "Sunrise",
+    "name": "Arcade Chip",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-08.wav"
   },
   {
     "id": "ring-09",
-    "name": "Echo",
+    "name": "Sci-Fi Sweep",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-09.wav"
   },
   {
     "id": "ring-10",
-    "name": "Bubble",
+    "name": "Acoustic Guitar Strum",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-10.wav"
   },
   {
     "id": "ring-11",
-    "name": "Old Phone",
+    "name": "Funk Bass Groove",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-11.wav"
   },
   {
     "id": "ring-12",
-    "name": "Piano Drop",
+    "name": "Drum Beat",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-12.wav"
   },
   {
     "id": "ring-13",
-    "name": "Ascend",
+    "name": "Vibrating Buzz",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-13.wav"
   },
   {
     "id": "ring-14",
-    "name": "Guitar Pluck",
+    "name": "Morning Birds",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-14.wav"
   },
   {
     "id": "ring-15",
-    "name": "Suhas Signature",
+    "name": "Water Drops",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-15.wav"
   },
   {
     "id": "ring-16",
-    "name": "High Volume 01",
-    "category": "HIGH VOLUME",
+    "name": "Brass Fanfare",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-16.wav"
   },
   {
     "id": "ring-17",
-    "name": "High Volume 02",
-    "category": "HIGH VOLUME",
+    "name": "Soft Flute",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-17.wav"
   },
   {
     "id": "ring-18",
-    "name": "High Volume 03",
-    "category": "HIGH VOLUME",
+    "name": "Harp Glide",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-18.wav"
   },
   {
     "id": "ring-19",
-    "name": "High Volume 04",
-    "category": "HIGH VOLUME",
+    "name": "Kalimba Pluck",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-19.wav"
   },
   {
     "id": "ring-20",
-    "name": "High Volume 05",
-    "category": "HIGH VOLUME",
+    "name": "Alert Siren",
     "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-20.wav"
-  },
-  {
-    "id": "ring-21",
-    "name": "High Volume 06",
-    "category": "HIGH VOLUME",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-21.wav"
-  },
-  {
-    "id": "ring-22",
-    "name": "High Volume 07",
-    "category": "HIGH VOLUME",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-22.wav"
-  },
-  {
-    "id": "ring-23",
-    "name": "High Volume 08",
-    "category": "HIGH VOLUME",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-23.wav"
-  },
-  {
-    "id": "ring-24",
-    "name": "High Volume 09",
-    "category": "HIGH VOLUME",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-24.wav"
-  },
-  {
-    "id": "ring-25",
-    "name": "High Volume 10",
-    "category": "HIGH VOLUME",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-25.wav"
-  },
-  {
-    "id": "ring-26",
-    "name": "iPhone Style - Radiant",
-    "category": "IPHONE STYLE",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-26.wav"
-  },
-  {
-    "id": "ring-27",
-    "name": "iPhone Style - Marimba",
-    "category": "IPHONE STYLE",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-27.wav"
-  },
-  {
-    "id": "ring-28",
-    "name": "Nokia Style - Classic Pulse",
-    "category": "NOKIA STYLE",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-28.wav"
-  },
-  {
-    "id": "ring-29",
-    "name": "Nokia Style - Digital Pulse",
-    "category": "NOKIA STYLE",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-29.wav"
-  },
-  {
-    "id": "ring-30",
-    "name": "Soft - Gentle Bell",
-    "category": "SOFT",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-30.wav"
-  },
-  {
-    "id": "ring-31",
-    "name": "Soft - Calm Chime",
-    "category": "SOFT",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-31.wav"
-  },
-  {
-    "id": "ring-32",
-    "name": "Soft - Evening Glow",
-    "category": "SOFT",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-32.wav"
-  },
-  {
-    "id": "ring-33",
-    "name": "Music - Bright Melody",
-    "category": "MUSIC",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-33.wav"
-  },
-  {
-    "id": "ring-34",
-    "name": "Music - Piano Flow",
-    "category": "MUSIC",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-34.wav"
-  },
-  {
-    "id": "ring-35",
-    "name": "Music - Sunrise Theme",
-    "category": "MUSIC",
-    "url": "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-35.wav"
   }
 ]

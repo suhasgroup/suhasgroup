@@ -331,7 +331,7 @@ public class MainActivity extends Activity {
       });
     }
   }
-  private static final String[] SERVER_RING_NAMES={"Classic Ring","Digital Beep","Marimba","Soft Bell","Crystal Chime","Pulse","Morning Melody","Sunrise","Echo","Bubble","Old Phone","Piano Drop","Ascend","Guitar Pluck","Suhas Signature","HIGH VOLUME | High Volume 01","HIGH VOLUME | High Volume 02","HIGH VOLUME | High Volume 03","HIGH VOLUME | High Volume 04","HIGH VOLUME | High Volume 05","HIGH VOLUME | High Volume 06","HIGH VOLUME | High Volume 07","HIGH VOLUME | High Volume 08","HIGH VOLUME | High Volume 09","HIGH VOLUME | High Volume 10","IPHONE STYLE | iPhone Style - Radiant","IPHONE STYLE | iPhone Style - Marimba","NOKIA STYLE | Nokia Style - Classic Pulse","NOKIA STYLE | Nokia Style - Digital Pulse","SOFT | Soft - Gentle Bell","SOFT | Soft - Calm Chime","SOFT | Soft - Evening Glow","MUSIC | Music - Bright Melody","MUSIC | Music - Piano Flow","MUSIC | Music - Sunrise Theme"};
+  private static final String[] SERVER_RING_NAMES={"Classic Telephone","Digital Beeps","Marimba Run","Xylophone Sparkle","Glass Wind Chimes","Temple Gong","Synth Pulse","Arcade Chip","Sci-Fi Sweep","Acoustic Guitar Strum","Funk Bass Groove","Drum Beat","Vibrating Buzz","Morning Birds","Water Drops","Brass Fanfare","Soft Flute","Harp Glide","Kalimba Pluck","Alert Siren"};
   private static String ringUrl(int i){return "https://suhasgroup.pages.dev/suhasmess/ringtones/ring-"+String.format(java.util.Locale.US,"%02d",i+1)+".wav";}
   private void showCallerRingtonePicker(){
     if(!isMessenger())return;

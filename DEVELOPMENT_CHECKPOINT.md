@@ -1441,3 +1441,7 @@ Date: 2026-11-10
 ## 2026-12-05 — R2 media storage (Supabase-failover groundwork)
 - R2 bucket `suhasgroup` bound to Pages as `MEDIA` (set by deploy workflow). `functions/sapi/media/[[path]].js`: public GET with Range, PUT only for the logged-in user's own `<uid>/…` path.
 - Next: Net/Messenger data API on D1 + client auto-failover (Supabase → Cloudflare), call signalling, push.
+
+## 2026-12-06 — Messenger ringtones replaced with 20 distinct styles (v2.0.0)
+- `suhasmess/ringtones/ring-01..20.wav` (4 s, 44.1 kHz mono, original synthesised tones, no duplicates): telephone bell, digital beeps, marimba, xylophone, glass chimes, gong, synth pulse, arcade chip, sci-fi sweep, guitar strum, funk bass, drum beat, vibration buzz, birds, water drops, brass fanfare, flute, harp, kalimba, siren. Old ring-01..35 removed.
+- `SERVER_RING_NAMES` in MainActivity updated to the same 20 names/order; version 2.0.0 (code 20). Mic fix (MODIFY_AUDIO_SETTINGS) shipped in 1.9.0.
