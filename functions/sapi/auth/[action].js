@@ -82,6 +82,7 @@ export async function onRequest({ request, env, params }) {
     if (!email || !password) return json({ error: "missing_fields" }, 400);
     let row = await DB.prepare("select * from legacy_users where email=?").bind(email).first();
     let r = await authenticate(sec, email, password);
+    const dbg = { legacy: !!row, imported: row ? !!row.imported : null, auth1: r.status, auth1_code: r.data && r.data.code };
     if (!r.ok && row && row.password_hash && !row.imported) {
       // First sign-in of an existing member: bring their account (with the same password hash) into WorkOS.
       const parts = (row.full_name || "").split(" ");
@@ -89,12 +90,14 @@ export async function onRequest({ request, env, params }) {
         email, password_hash: row.password_hash, password_hash_type: "bcrypt", email_verified: true,
         first_name: parts[0] || undefined, last_name: parts.slice(1).join(" ") || undefined, external_id: row.net_id,
       });
+      dbg.create = c.status; dbg.create_code = c.data && (c.data.code || c.data.message);
       if (c.ok || c.status === 409 || c.status === 422) {
         await DB.prepare("update legacy_users set imported=1, workos_id=coalesce(?,workos_id) where email=?").bind(c.data && c.data.id || null, email).run();
         r = await authenticate(sec, email, password);
+        dbg.auth2 = r.status; dbg.auth2_code = r.data && r.data.code;
       }
     }
-    if (!r.ok) return json({ error: "invalid_credentials" }, 401);
+    if (!r.ok) return json(body.debug === true ? { error: "invalid_credentials", dbg } : { error: "invalid_credentials" }, 401);
     if (!row) {
       const id = crypto.randomUUID();
       await DB.prepare("insert into legacy_users(email,net_id,messenger_id,full_name,created_at,workos_id,imported) values(?,?,?,?,datetime('now'),?,1)")
