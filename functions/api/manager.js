@@ -11,6 +11,7 @@ const headers = (origin) => ({
 });
 const json = (body, status = 200, origin) => new Response(JSON.stringify(body), { status, headers: headers(origin) });
 const EMPLOYEES = [
+  ["employee-executive","SUHAS Employee Executive","Coordinates specialist employees, assigns tasks and escalates owner approvals"],
   ["personal-assistant","Personal Assistant","Personal productivity, inbox review, research and reminders"],
   ["ecom-operations","E-COM Operations Employee","Marketplace products, sellers, orders and operations"],
   ["customer-support","Customer Support Employee","Customer questions, order context and support drafts"],
