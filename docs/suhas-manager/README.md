@@ -1,78 +1,117 @@
-# SUHAS MANAGER — Unified AI Control Center
+# SUHAS MANAGER — Owner's Unified AI Control Center
 
-## Product hierarchy
-1. **SUHAS MANAGER** — the owner's main dashboard and highest control authority.
-2. **SUHAS EMPLOYEE EXECUTIVE** — the AI workforce director reporting to the owner; assigns work, coordinates employees, monitors performance, and escalates approvals.
-3. **ALL SUHAS EMPLOYEES** — specialist AI employees reporting through the Executive.
-4. **EMPLOYEE-ASSIGNED SERVICES** — each employee can access only the SUHAS apps, sites, systems, and external platforms explicitly assigned to its role.
+## Organization and authority
 
-SUHAS MANAGER is a module inside the existing SUHAS experience, not a separate installable app or PWA. SUHAS MAX remains the single installable app. E-COM is one service/module managed from SUHAS MANAGER, not a second control center.
+```text
+SUHAS MANAGER
+Managing Director / Owner (human, final authority)
+        |
+        v
+SENIOR SUHAS EXECUTIVE
+Chief AI Executive / Workforce Director
+        |
+        v
+ALL SUHAS EXECUTIVE EMPLOYEES
+Specialist AI employees
+        |
+        v
+ASSIGNED SITES, APPS, SYSTEMS AND APPROVED EXTERNAL SERVICES
+```
 
-## Owner dashboard
-The owner dashboard provides:
-- Overview of employees, tasks, service connections, alerts, and system health.
-- Create, assign, pause, resume, and disable AI employees.
-- Set each employee's role, service access, data permissions, and operating limits.
-- Review task queues, results, activity history, reports, and audit logs.
-- Approve or reject sensitive actions before they happen.
-- Disconnect integrations and revoke employee permissions.
+- **SUHAS MANAGER** is the Managing Director's control center. The human owner is at the top and retains final authority over the organization, data, permissions, integrations, and consequential actions.
+- **SENIOR SUHAS EXECUTIVE** is the chief AI executive and operational lead. It works directly with the owner, understands instructions, investigates, plans, coordinates, delegates, monitors, verifies, and reports.
+- **ALL SUHAS EXECUTIVE EMPLOYEES** are specialist AI workers. They report to the Senior SUHAS Executive for routine work and act only within their assigned role, service scope, and permissions.
+- **ASSIGNED SITES AND SYSTEMS** are the work destinations available to each employee. Access is individually assigned and off by default.
 
-The owner retains final authority. The Employee Executive cannot override owner settings or grant itself additional permissions.
+SUHAS MANAGER is a module inside the existing SUHAS experience, not a separate installable app or PWA. SUHAS MAX remains the only installable app. E-COM and all other services remain modules/services managed through the unified control center.
 
-## SUHAS Employee Executive
-The Executive coordinates the workforce. It breaks approved requests into tasks, assigns them to suitable specialist employees, tracks progress, handles dependencies, and brings decisions requiring owner approval back to the dashboard. It must not silently expand an employee's permissions.
+## Owner experience — SUHAS MANAGER
 
-## Specialist AI employees
-Initial employee roles:
-- **Personal Assistant** — calendar and approved inbox review, summaries, reminders, research, and draft preparation.
-- **E-COM Operations Employee** — products, seller operations, orders, stock, and marketplace reports.
-- **Customer Support Employee** — customer questions, order context, and support drafts.
-- **Social Media & Communications Employee** — approved social content, inbox triage, campaign preparation, and engagement reports.
-- **Careers & HR Employee** — job posts, applications, candidate organization, and recruitment communications.
-- **Group Operations Employee** — Group services, internal reports, workflows, and operational reminders.
-- **Marketing & Business Development Employee** — market research, campaign planning, and lead organization.
-- **Finance & Accounts Employee** — approved financial records and reporting; no payment or transfer authority by default.
-- **IT & Technical Employee** — system health, issue triage, documentation, and approved maintenance tasks.
+The owner dashboard should be a premium, responsive, mobile-friendly command center using the SUHAS deep-blue and metallic-silver visual identity. It should make the authority chain and pending decisions immediately clear.
 
-More employees can be added under the same hierarchy without creating separate apps or control centers.
+Primary dashboard areas:
+- **Executive Overview:** workforce status, active tasks, pending owner approvals, service connection health, alerts, and verified system status. Never display fabricated activity or health metrics.
+- **Senior SUHAS Executive:** direct instruction and conversation area; investigation findings, recommended plan, delegated task breakdown, progress monitoring, and final verified report.
+- **Employees:** directory of specialist employees with role, assigned services, permission summary, current state, workload, last activity, and controls to create, assign, pause, resume, or disable.
+- **Sites & Integrations:** SUHAS services and external platforms, each showing actual connection state, account, granted scopes, supported actions, limitations, and disconnect/revoke controls.
+- **Tasks & Approvals:** task queue, plan details, assigned employee, target system, risk level, requested action, approval decision, execution state, and result.
+- **Reports & Audit:** verified outcomes, errors, activity history, approval records, and an auditable timeline.
 
-## Service and platform coverage
-Employees may be assigned work across:
+The owner must be able to issue instructions, inspect the Senior Executive's plan, approve or reject actions, pause employees, revoke permissions, disconnect integrations, and review every result. The Senior Executive cannot override owner decisions, approve its own restricted actions, or grant itself or employees new permissions.
+
+## Senior SUHAS Executive — operating responsibilities
+
+The Senior SUHAS Executive:
+1. Receives the owner's instruction and clarifies only when essential information is missing.
+2. Investigates the relevant systems and checks available permissions, integration status, and operational constraints.
+3. Presents a clear plan, affected systems, assigned employees, expected changes, and risks.
+4. Waits for the owner's explicit approval whenever the action requires approval.
+5. After approval, delegates tasks to the appropriate specialist employees.
+6. Monitors execution, handles coordination and dependencies, and gathers employee reports.
+7. Verifies results against the requested outcome and reports completion, partial completion, blockers, and evidence to the owner.
+
+Read-only, low-risk analysis may run automatically within granted scope. Approval must be obtained before sending emails/messages, publishing content, changing customer/order/candidate records, issuing refunds, making payments, deleting data, or performing other external, sensitive, or irreversible actions. A plan is not permission to execute.
+
+## Specialist AI employee structure
+
+All employees report to the **Senior SUHAS Executive**. Initial specialist roles may include:
+- **Operations Executive** — cross-service operational checks, task coordination support, and internal reporting.
+- **E-COM Executive** — marketplace products, seller operations, order and stock review, and reports.
+- **Marketing Executive** — market research, campaign planning, and lead organization.
+- **Social Media Executive** — approved content preparation, inbox triage, campaign support, and engagement reports.
+- **Customer Support Executive** — customer questions, order context, and response drafts.
+- **HR & Careers Executive** — job posts, applications, candidate organization, and recruitment communication drafts.
+- **IT & Technical Executive** — system health checks, issue triage, technical research, and approved maintenance.
+- **Finance Executive** — authorized financial record review and reporting; no payment or transfer authority by default.
+- **Research Executive** — research, comparison, and evidence-backed recommendations.
+
+Additional specialist employees can be created under the same hierarchy. Each employee must have a defined role, assigned services, allowed actions, data scope, operating limits, and escalation rules.
+
+## Assigned sites, apps and services
+
+Depending on role and explicit permissions, employees may be assigned:
 - **SUHAS services:** SUHAS Group and its apps/sites, SUHAS E-COM, SUHAS Net, SUHAS Messenger, Jobs/Careers, and future SUHAS systems.
-- **Communication and social platforms:** WhatsApp, LinkedIn, Facebook, Facebook Messenger, imo, YouTube, and other platforms where supported.
-- **Productivity and web:** Gmail, Google services, websites, and browser-based workflows such as Google Chrome.
+- **Communication and social platforms:** WhatsApp, LinkedIn, Facebook, Facebook Messenger, imo, YouTube, and other supported platforms.
+- **Productivity and web:** Gmail, Google services, websites, and permitted browser workflows such as Google Chrome.
 
-These are target integration categories, not a claim that every connection is already available. Each platform must be checked individually for official API access, account authorization, app review, supported actions, and any fees or usage limits. Use official APIs or permitted browser workflows only. Do not scrape, bypass login/security controls, defeat platform restrictions, or automate unsupported actions. If a platform does not offer an approved integration, show it as unavailable/manual rather than pretending it is connected. No paid service or charge without the owner's approval.
+These are target integration categories, not a claim that every connection is available or active. Check each platform for official API availability, account authorization, app review, supported actions, and fees or usage limits. Use official APIs or permitted browser workflows only. Never scrape, bypass login/security controls, or defeat platform restrictions. If a platform or action is unsupported, show it as unavailable/manual. No paid service or charge without the owner's explicit approval.
 
-## Employee-to-service permission model
-- Assign platforms and individual actions to employees by role; access is off by default until explicitly granted.
-- Scope access to the minimum data and actions needed for each task.
-- Keep each SUHAS service's existing identity, data, and permissions appropriately separated.
-- Show connection status and required permissions for every integration.
-- Require owner approval for sending emails/messages, publishing content, changing customer/order/candidate records, refunds, payments, deleting data, or other external/irreversible actions.
-- Maintain a task record and audit trail: requester, assigned employee, connected service, requested action, approval, result, and timestamp.
-- Provide immediate pause/disable and integration-disconnect controls.
+## Permission and approval rules
 
-## Initial account and Gmail scope
-The initial Gmail connection target is `suhasmax.in@gmail.com`. Begin with `gmail.readonly` only: read and summarize messages and prepare drafts for review. Do not send, modify, or delete email. Do not request Gmail send/modify/delete scopes without separate explicit owner approval. Outlook and other accounts can be assessed later.
+- Access is off by default. The owner explicitly assigns each employee its services, data scope, and allowed actions.
+- Apply least-privilege permissions and keep each SUHAS service's identity and existing data appropriately separated.
+- Display real connection status and granted scopes; distinguish connected, not connected, needs authorization, unavailable, and error states.
+- Require owner approval for sending emails/messages, publishing content, modifying customer/order/candidate records, refunds, payments, deletion, and other sensitive or irreversible actions.
+- Approval must identify the exact action, employee, target account/service, data affected, and expected result. Approval applies only to that presented action.
+- Employees cannot approve their own restricted actions or silently expand their access.
+- Keep an audit trail containing requester, plan, employee, service, action, approval decision, timestamps, execution result, and verification evidence.
+- Provide owner-controlled pause/disable, permission revocation, and integration disconnection.
+
+## Initial Gmail scope
+
+The initial Gmail connection target is `suhasmax.in@gmail.com`. Start with `gmail.readonly` only: read and summarize messages and prepare drafts for owner review. Do not send, modify, or delete email. Do not request additional Gmail scopes without separate explicit owner approval.
 
 ## Technical and security boundaries
+
 - GitHub is the source of truth. Keep implementation on the approved feature branch until reviewed.
 - Preserve the current Group app, E-COM storefront, authentication, and all existing customer, seller, product, and order records.
-- Use the Cloudflare D1 binding `SUHAS_MANAGER_DB` for new Manager-owned records only. Do not repurpose or modify the existing auth database or E-COM database.
+- Use Cloudflare D1 binding `SUHAS_MANAGER_DB` for new Manager-owned records only. Do not repurpose or modify the existing auth database or E-COM database.
 - Keep OAuth tokens and secrets server-side and encrypted. Never place secrets in browser code, Git history, logs, or chat.
 - Use only the approved stack: OpenAI, Cloud AI/SUHAS AI, GitHub, Supabase where already required, and Cloudflare. Prefer free tiers; do not incur charges or exceed free limits without approval.
 - Keep the existing Cloudflare Pages deployment path intact. Do not migrate hosting, add a separate app/PWA, merge to main, or deploy production without approval.
 
 ## Delivery sequence
-1. Audit existing routes, authentication, E-COM admin permissions, integrations, and deployment outputs.
-2. Build the owner dashboard and Employee Executive hierarchy behind verified owner authentication.
-3. Add Manager-only D1 schema for employees, role permissions, tasks, approvals, integration records, and audit history.
-4. Complete Gmail OAuth with read-only scope and a first Personal Assistant workflow.
-5. Add the task assignment, execution, approval, pause, and audit mechanisms.
-6. Add SUHAS service employees using existing authorized server-side APIs without changing legacy data.
-7. Assess WhatsApp, LinkedIn, Facebook/Messenger, imo, YouTube, Google, and browser workflows one by one; implement only official/permitted, authorized, cost-approved integrations.
-8. Test on a preview/staging path. Production release remains a separate owner-approved step.
 
-## Not yet implemented
-This document records the product hierarchy, target scope, and safeguards. It does not claim that the dashboard, Employee Executive, AI employees, OAuth callback, platform integrations, or automations are already live.
+1. Audit existing routes, authentication, owner identity verification, E-COM admin permissions, integrations, and deployment outputs.
+2. Finalize a secure owner-only entry to SUHAS MANAGER without treating an ordinary seller account as the owner.
+3. Design and build the owner dashboard, Senior SUHAS Executive workspace, employee directory, service assignment, task queue, approval center, and audit views.
+4. Add Manager-only D1 schema for employees, role permissions, tasks, approvals, integration records, and audit history.
+5. Complete Gmail OAuth with read-only scope and a first Personal Assistant workflow.
+6. Implement task planning, delegation, execution, approval gates, pause/revoke controls, and result verification.
+7. Add SUHAS service employees using existing authorized server-side APIs without changing legacy data.
+8. Assess WhatsApp, LinkedIn, Facebook/Messenger, imo, YouTube, Google, and browser workflows one by one; implement only official/permitted, authorized, cost-approved integrations.
+9. Test on a preview/staging path. Production release remains a separate owner-approved step.
+
+## Current implementation status
+
+This document defines the approved organizational model and design requirements. It does not claim that the dashboard, Senior SUHAS Executive, AI employees, OAuth callback, platform integrations, or automations are already live. Existing work remains on the feature branch until reviewed; no production deployment is authorized by this document.
