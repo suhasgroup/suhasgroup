@@ -1,50 +1,78 @@
-# SUHAS MANAGER — Unified Control Center
+# SUHAS MANAGER — Unified AI Control Center
 
-## Product rule
-SUHAS MANAGER is the single operating and automation control center for SUHAS services. It is a module inside the existing SUHAS experience, not a separate installable app. E-COM is one module managed from SUHAS MANAGER, not a second control center.
+## Product hierarchy
+1. **SUHAS MANAGER** — the owner's main dashboard and highest control authority.
+2. **SUHAS EMPLOYEE EXECUTIVE** — the AI workforce director reporting to the owner; assigns work, coordinates employees, monitors performance, and escalates approvals.
+3. **ALL SUHAS EMPLOYEES** — specialist AI employees reporting through the Executive.
+4. **EMPLOYEE-ASSIGNED SERVICES** — each employee can access only the SUHAS apps, sites, systems, and external platforms explicitly assigned to its role.
 
-## Scope
-- Central dashboard, activity feed, notifications, approvals, audit history, and service health.
-- AI Employees: Personal Assistant, E-COM Operations, Customer Support, Social & Communications, Careers/HR, and Group Operations.
-- One shared orchestration layer with role-scoped tools and data permissions.
-- Existing Group, E-COM, Net, Messenger, Jobs/Careers and other services remain independently permissioned and retain their existing data.
-- Gmail connection starts with the approved account `suhasmax.in@gmail.com` and read-only access. Outlook can be added later.
-- External messaging/social integrations must use official supported APIs and the user's approved app credentials. Do not scrape, bypass platform restrictions, or claim an integration is available until permissions and API access are verified.
+SUHAS MANAGER is a module inside the existing SUHAS experience, not a separate installable app or PWA. SUHAS MAX remains the single installable app. E-COM is one service/module managed from SUHAS MANAGER, not a second control center.
 
-## AI Employee operating model
-Every employee has:
-1. A named role and a narrowly scoped list of tools.
-2. A task queue and visible task status (queued, running, waiting for approval, completed, failed).
-3. An audit record showing trigger, action, connected service, and result.
-4. Human approval gates for sending messages/emails, publishing posts, changing customer/order data, issuing refunds, deleting data, or other external/irreversible actions.
-5. A pause/disable control and per-integration permission settings.
+## Owner dashboard
+The owner dashboard provides:
+- Overview of employees, tasks, service connections, alerts, and system health.
+- Create, assign, pause, resume, and disable AI employees.
+- Set each employee's role, service access, data permissions, and operating limits.
+- Review task queues, results, activity history, reports, and audit logs.
+- Approve or reject sensitive actions before they happen.
+- Disconnect integrations and revoke employee permissions.
 
-Initial employees:
-- **Personal Assistant** — read and summarize Gmail, identify important/pending messages, prepare reply drafts. No send/delete permission initially.
-- **E-COM Operations** — review orders, seller applications, inventory and operational alerts. Changes to orders, refunds, seller status, and customer communication require approval.
-- **Customer Support** — prepare answers from approved SUHAS knowledge and customer/order context; sending replies requires approval.
-- **Social & Communications** — prepare content and review engagement through official connected APIs; publishing and messaging require approval.
-- **Careers & HR** — organize job posts, applications and candidate communications; external messages and candidate decisions require approval.
-- **Group Operations** — consolidate reports and operational reminders from explicitly connected services.
+The owner retains final authority. The Employee Executive cannot override owner settings or grant itself additional permissions.
 
-## Technical boundaries
-- GitHub is the source of truth. All changes remain on a feature branch until reviewed.
-- Preserve the current E-COM storefront, Group app, authentication, and all existing customer, seller, product, and order records.
-- Use the already-created Cloudflare D1 database binding `SUHAS_MANAGER_DB` for new Manager-owned records only. Do not repurpose or modify the existing auth database or E-COM database.
-- Keep OAuth access/refresh tokens server-side and encrypted. Never put secrets in browser code, Git history, logs, or chat.
-- Start Gmail with `gmail.readonly`; do not request `gmail.send`, `gmail.modify`, or delete scopes without separate explicit approval.
+## SUHAS Employee Executive
+The Executive coordinates the workforce. It breaks approved requests into tasks, assigns them to suitable specialist employees, tracks progress, handles dependencies, and brings decisions requiring owner approval back to the dashboard. It must not silently expand an employee's permissions.
+
+## Specialist AI employees
+Initial employee roles:
+- **Personal Assistant** — calendar and approved inbox review, summaries, reminders, research, and draft preparation.
+- **E-COM Operations Employee** — products, seller operations, orders, stock, and marketplace reports.
+- **Customer Support Employee** — customer questions, order context, and support drafts.
+- **Social Media & Communications Employee** — approved social content, inbox triage, campaign preparation, and engagement reports.
+- **Careers & HR Employee** — job posts, applications, candidate organization, and recruitment communications.
+- **Group Operations Employee** — Group services, internal reports, workflows, and operational reminders.
+- **Marketing & Business Development Employee** — market research, campaign planning, and lead organization.
+- **Finance & Accounts Employee** — approved financial records and reporting; no payment or transfer authority by default.
+- **IT & Technical Employee** — system health, issue triage, documentation, and approved maintenance tasks.
+
+More employees can be added under the same hierarchy without creating separate apps or control centers.
+
+## Service and platform coverage
+Employees may be assigned work across:
+- **SUHAS services:** SUHAS Group and its apps/sites, SUHAS E-COM, SUHAS Net, SUHAS Messenger, Jobs/Careers, and future SUHAS systems.
+- **Communication and social platforms:** WhatsApp, LinkedIn, Facebook, Facebook Messenger, imo, YouTube, and other platforms where supported.
+- **Productivity and web:** Gmail, Google services, websites, and browser-based workflows such as Google Chrome.
+
+These are target integration categories, not a claim that every connection is already available. Each platform must be checked individually for official API access, account authorization, app review, supported actions, and any fees or usage limits. Use official APIs or permitted browser workflows only. Do not scrape, bypass login/security controls, defeat platform restrictions, or automate unsupported actions. If a platform does not offer an approved integration, show it as unavailable/manual rather than pretending it is connected. No paid service or charge without the owner's approval.
+
+## Employee-to-service permission model
+- Assign platforms and individual actions to employees by role; access is off by default until explicitly granted.
+- Scope access to the minimum data and actions needed for each task.
+- Keep each SUHAS service's existing identity, data, and permissions appropriately separated.
+- Show connection status and required permissions for every integration.
+- Require owner approval for sending emails/messages, publishing content, changing customer/order/candidate records, refunds, payments, deleting data, or other external/irreversible actions.
+- Maintain a task record and audit trail: requester, assigned employee, connected service, requested action, approval, result, and timestamp.
+- Provide immediate pause/disable and integration-disconnect controls.
+
+## Initial account and Gmail scope
+The initial Gmail connection target is `suhasmax.in@gmail.com`. Begin with `gmail.readonly` only: read and summarize messages and prepare drafts for review. Do not send, modify, or delete email. Do not request Gmail send/modify/delete scopes without separate explicit owner approval. Outlook and other accounts can be assessed later.
+
+## Technical and security boundaries
+- GitHub is the source of truth. Keep implementation on the approved feature branch until reviewed.
+- Preserve the current Group app, E-COM storefront, authentication, and all existing customer, seller, product, and order records.
+- Use the Cloudflare D1 binding `SUHAS_MANAGER_DB` for new Manager-owned records only. Do not repurpose or modify the existing auth database or E-COM database.
+- Keep OAuth tokens and secrets server-side and encrypted. Never place secrets in browser code, Git history, logs, or chat.
 - Use only the approved stack: OpenAI, Cloud AI/SUHAS AI, GitHub, Supabase where already required, and Cloudflare. Prefer free tiers; do not incur charges or exceed free limits without approval.
 - Keep the existing Cloudflare Pages deployment path intact. Do not migrate hosting, add a separate app/PWA, merge to main, or deploy production without approval.
 
 ## Delivery sequence
-1. Map existing app routes, authentication, E-COM admin permissions, and deployment outputs.
-2. Implement the Manager shell and module navigation behind verified admin authentication.
-3. Add Manager-only D1 schema and audit/approval records.
-4. Complete Gmail OAuth and read-only inbox summaries.
-5. Add the first Personal Assistant task queue and approval workflow.
-6. Add E-COM operational tools using existing authorized server-side APIs without changing legacy data.
-7. Add further employees and official social/messaging integrations only after each platform's API permissions and cost are verified.
-8. Test on a preview/staging path; production release remains a user-approved step.
+1. Audit existing routes, authentication, E-COM admin permissions, integrations, and deployment outputs.
+2. Build the owner dashboard and Employee Executive hierarchy behind verified owner authentication.
+3. Add Manager-only D1 schema for employees, role permissions, tasks, approvals, integration records, and audit history.
+4. Complete Gmail OAuth with read-only scope and a first Personal Assistant workflow.
+5. Add the task assignment, execution, approval, pause, and audit mechanisms.
+6. Add SUHAS service employees using existing authorized server-side APIs without changing legacy data.
+7. Assess WhatsApp, LinkedIn, Facebook/Messenger, imo, YouTube, Google, and browser workflows one by one; implement only official/permitted, authorized, cost-approved integrations.
+8. Test on a preview/staging path. Production release remains a separate owner-approved step.
 
 ## Not yet implemented
-This document records the approved product direction and safeguards. It does not claim that the dashboard, AI employees, OAuth callback, integrations, or automations are already live.
+This document records the product hierarchy, target scope, and safeguards. It does not claim that the dashboard, Employee Executive, AI employees, OAuth callback, platform integrations, or automations are already live.
