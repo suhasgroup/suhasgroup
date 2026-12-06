@@ -567,23 +567,32 @@ async function flipCam(){if(!call||!call.local)return;try{call.facing=call.facin
 function nativeCallAudioMode(enabled){
  try{const bridge=window.SuhasNative;if(!bridge)return;if(enabled&&typeof bridge.beginCallAudioMode==='function')bridge.beginCallAudioMode();if(!enabled&&typeof bridge.endCallAudioMode==='function')bridge.endCallAudioMode()}catch(e){console.warn('Native call audio mode:',e)}
 }
+const liveStreams=new Set();
+function releaseStaleStreams(){try{liveStreams.forEach(st=>{try{st.getTracks().forEach(t=>t.stop())}catch(e){}});liveStreams.clear()}catch(e){}}
+const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
 async function media(video){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Calls need a secure (https) browser with microphone access.');
+ // A microphone left open by an earlier failed call makes every next call fail with NotReadableError, so free it first.
+ if(!call)releaseStaleStreams();
  const videoTrack=video?{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}:false;
  const attempts=[
   {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:videoTrack},
   {audio:true,video:videoTrack}
  ];
  let lastError=null;
- for(const constraints of attempts){
-  try{
-   const stream=await navigator.mediaDevices.getUserMedia(constraints);
-   if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());throw new Error('No microphone audio track was created.')}
-   nativeCallAudioMode(true);
-   return stream;
-  }catch(e){
-   lastError=e;
-   if(e&&['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e.name))break;
+ for(let round=0;round<3;round++){
+  if(round>0){if(!call)releaseStaleStreams();await sleepMs(500*round)}
+  for(const constraints of attempts){
+   try{
+    const stream=await navigator.mediaDevices.getUserMedia(constraints);
+    if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());throw new Error('No microphone audio track was created.')}
+    liveStreams.add(stream);
+    nativeCallAudioMode(true);
+    return stream;
+   }catch(e){
+    lastError=e;
+    if(e&&['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e.name)){round=99;break}
+   }
   }
  }
  nativeCallAudioMode(false);
@@ -633,11 +642,11 @@ async function resumePendingCall(){
 }
 M.startCall=async function(other,video,conv){
  if(call)return toast('You are already in a call.',true);
- let c=null;
+ let c=null,local=null;
  try{
   prewarmIce();chOut(other);
   // Request camera/microphone immediately from the user's tap, before any network wait.
-  const local=await media(video);await profs([other]);
+  local=await media(video);await profs([other]);
   if(call){local.getTracks().forEach(t=>t.stop());nativeCallAudioMode(false);return}
   c=call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};
   seen.add(c.id);callUi();drawCall();tone(true);
@@ -649,7 +658,7 @@ M.startCall=async function(other,video,conv){
   sendCallPush(c.id).then(push=>{if(call===c&&!push.sent)toast('Calling… the other user has not enabled background notifications on this device.')}).catch(err=>console.warn('Background call push failed:',err));
   await c.pcReady;
   c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-out')endCall('end',true)},45000);
- }catch(e){toast(e.message||'Could not start the call',true);if(c&&call===c)signal(c.peer,'end',{callId:c.id});cleanup()}};
+ }catch(e){toast(e.message||'Could not start the call',true);if(c&&call===c)signal(c.peer,'end',{callId:c.id});try{local&&local.getTracks().forEach(t=>t.stop())}catch(_){}cleanup()}};
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accepting)return;c.accepting=true;tone(false);
  try{c.local=await media(c.video);if(call!==c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}nativeCallAudioMode(false);return}await mkPc(c);if(call!==c){nativeCallAudioMode(false);return}updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id})}
  catch(e){nativeCallAudioMode(false);if(call===c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}try{c.pc&&c.pc.close()}catch(_){}c.local=null;c.pc=null;c.state='ringing-in';c.accepting=false;drawCall();tone(true)}toast((e&&e.message)||'Could not answer. Check microphone/camera permission and try again.',true);return}
@@ -674,7 +683,7 @@ function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='r
  updateCallStatus(c.id,timeout?'expired':kind==='reject'?'rejected':c.state==='live'?'completed':'cancelled');
  if(c.outgoing){const secs=c.secs||0;logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):timeout?(c.video?'📹 Missed video call':'📞 Missed audio call'):(c.video?'📹 Cancelled video call':'📞 Cancelled audio call'))}
  cleanup()}
-function cleanup(){const c=call;tone(false);nativeCallAudioMode(false);if(c){seen.add(c.id);clearTimeout(c.to);clearTimeout(c.ct);clearTimeout(c.dt);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
+function cleanup(){const c=call;tone(false);nativeCallAudioMode(false);releaseStaleStreams();if(c){seen.add(c.id);clearTimeout(c.to);clearTimeout(c.ct);clearTimeout(c.dt);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
  const p=e.data;if(sb&&me&&p&&p.type==='SUHAS_CALL_INVITE'&&p.callId&&p.from)onSignal('invite',p).catch(err=>console.warn('Push invite handling failed:',err));
 });
