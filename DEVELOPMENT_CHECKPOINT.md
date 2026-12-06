@@ -1445,3 +1445,8 @@ Date: 2026-11-10
 ## 2026-12-06 — Messenger ringtones replaced with 20 distinct styles (v2.0.0)
 - `suhasmess/ringtones/ring-01..20.wav` (4 s, 44.1 kHz mono, original synthesised tones, no duplicates): telephone bell, digital beeps, marimba, xylophone, glass chimes, gong, synth pulse, arcade chip, sci-fi sweep, guitar strum, funk bass, drum beat, vibration buzz, birds, water drops, brass fanfare, flute, harp, kalimba, siren. Old ring-01..35 removed.
 - `SERVER_RING_NAMES` in MainActivity updated to the same 20 names/order; version 2.0.0 (code 20). Mic fix (MODIFY_AUDIO_SETTINGS) shipped in 1.9.0.
+
+## 2026-12-06 — Only the updated native Net and Messenger apps are published
+- Web copies (social*.html, messenger.html, messenger-classic.html) show an "use the Android app" page in browsers (assets/native-only.js); native WebViews (UA SuhasGroupApp) are unaffected.
+- The older duplicate Suhas Net installer (android-suhasnet-native, same package) is no longer published: removed from release uploads/Pages copy; asset deleted from native-apps-latest.
+- Official Suhas Net APK (private SuhasNet repo build) is served from R2 at /sapi/media/apk/Suhas-Net.apk; upload needs the `x-upload-key` (D1 secrets.apk_upload_key, GitHub secret APK_UPLOAD_KEY in the SuhasNet repo).

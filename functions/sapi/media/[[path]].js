@@ -24,6 +24,17 @@ export async function onRequest({ request, env, params }) {
   const path = (Array.isArray(params.path) ? params.path.join("/") : params.path || "").replace(/\.\./g, "");
   if (!path) return new Response("not_found", { status: 404, headers: CORS });
 
+  if (request.method === "PUT" && path.startsWith("apk/")) {
+    // Official app installers: only the build pipeline (holding the upload key) may publish them.
+    const row = await env.DB.prepare("SELECT v FROM secrets WHERE k='apk_upload_key'").first();
+    const given = request.headers.get("x-upload-key") || "";
+    if (!row || !row.v || given.length !== row.v.length || [...given].reduce((a, c, i) => a | (c.charCodeAt(0) ^ row.v.charCodeAt(i)), 0) !== 0)
+      return new Response("unauthorized", { status: 401, headers: CORS });
+    if (!/^apk\/[A-Za-z0-9._-]+\.apk$/.test(path)) return new Response("bad_path", { status: 400, headers: CORS });
+    await bucket.put(path, request.body, { httpMetadata: { contentType: "application/vnd.android.package-archive", contentDisposition: 'attachment; filename="' + path.slice(4) + '"', cacheControl: "no-cache" } });
+    return new Response(JSON.stringify({ url: "/sapi/media/" + path }), { status: 201, headers: { ...CORS, "Content-Type": "application/json" } });
+  }
+
   if (request.method === "PUT") {
     const uid = await userFromToken(env.DB, (request.headers.get("authorization") || "").replace(/^Bearer /i, ""));
     if (!uid) return new Response("unauthorized", { status: 401, headers: CORS });
@@ -42,7 +53,7 @@ export async function onRequest({ request, env, params }) {
     if (!obj) return new Response("not_found", { status: 404, headers: CORS });
     const h = new Headers(CORS);
     obj.writeHttpMetadata(h);
-    h.set("Accept-Ranges", "bytes"); h.set("Cache-Control", "public, max-age=31536000, immutable"); h.set("ETag", obj.httpEtag);
+    h.set("Accept-Ranges", "bytes"); h.set("Cache-Control", path.startsWith("apk/") ? "no-cache" : "public, max-age=31536000, immutable"); h.set("ETag", obj.httpEtag);
     if (m && obj.range) {
       const off = obj.range.offset ?? (obj.size - obj.range.suffix), len = obj.range.length ?? obj.range.suffix ?? obj.size - off;
       h.set("Content-Range", `bytes ${off}-${off + len - 1}/${obj.size}`); h.set("Content-Length", String(len));

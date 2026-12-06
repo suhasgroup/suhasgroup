@@ -55,16 +55,16 @@ jobs:
           else
             gh release create native-apps-latest --title "SUHAS Native Apps" --notes-file /tmp/native-release-notes.md --target main
           fi
-          gh release upload native-apps-latest /tmp/native-apks/suhasnet/SuhasNet.apk /tmp/native-apks/suhasmess/SuhasMessenger.apk --clobber
+          gh release upload native-apps-latest /tmp/native-apks/suhasmess/SuhasMessenger.apk --clobber
+          # Retire the older duplicate Suhas Net installer.
+          gh release delete-asset native-apps-latest SuhasNet.apk --yes || true
 
       - name: Build SUHAS GROUP website and add native APKs
         run: |
           set -euo pipefail
           bash scripts/build-sites.sh /tmp/suhas-group-site
-          mkdir -p /tmp/suhas-group-site/suhasnet/download /tmp/suhas-group-site/suhasmess/download
-          install -m 0644 /tmp/native-apks/suhasnet/SuhasNet.apk /tmp/suhas-group-site/suhasnet/download/SuhasNet.apk
+          mkdir -p /tmp/suhas-group-site/suhasmess/download
           install -m 0644 /tmp/native-apks/suhasmess/SuhasMessenger.apk /tmp/suhas-group-site/suhasmess/download/SuhasMessenger.apk
-          test -s /tmp/suhas-group-site/suhasnet/download/SuhasNet.apk
           test -s /tmp/suhas-group-site/suhasmess/download/SuhasMessenger.apk
 
       - name: Read SUHAS GROUP Cloudflare Pages production branch
@@ -93,9 +93,8 @@ jobs:
           set -euo pipefail
           for url in \
             https://suhasgroup.pages.dev/suhasnet/download/ \
-            https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk \
             https://suhasgroup.pages.dev/suhasmess/download/ \
             https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk; do
             curl --fail --silent --show-error --location --output /dev/null "$url"
           done
-          echo "Both public download pages and APK files are reachable."
+          echo "Public download pages and the Messenger APK are reachable."
