@@ -14,7 +14,7 @@
 <link rel="canonical" href="https://suhasgroup.pages.dev/download">
 <meta property="og:type" content="website"><meta property="og:site_name" content="SUHAS GROUP"><meta property="og:title" content="Download SUHAS GROUP App – Android APK, iPhone & PC | Suhas Net, Suhas Messenger"><meta property="og:description" content="Install the official SUHAS GROUP app (Suhas Net, Suhas Messenger, Suhas AI) on Android, iPhone, Windows or Mac. Free Android APK and web install."><meta property="og:url" content="https://suhasgroup.pages.dev/download"><meta property="og:image" content="https://suhasgroup.pages.dev/assets/logo.png">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="Download SUHAS GROUP App – Android APK, iPhone & PC | Suhas Net, Suhas Messenger"><meta name="twitter:description" content="Install the official SUHAS GROUP app (Suhas Net, Suhas Messenger, Suhas AI) on Android, iPhone, Windows or Mac. Free Android APK and web install."><meta name="twitter:image" content="https://suhasgroup.pages.dev/assets/logo.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SUHAS GROUP", "alternateName": ["Suhas Group app", "Suhas apps"], "description": "Official SUHAS GROUP app with Suhas Net, Suhas Messenger, jobs and Suhas AI.", "url": "https://suhasgroup.pages.dev/download", "applicationCategory": "BusinessApplication", "operatingSystem": "Android", "image": "https://suhasgroup.pages.dev/assets/logo.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@id": "https://suhasgroup.pages.dev/#org"}, "downloadUrl": "https://github.com/suhasgroup/suhasgroup/releases/latest/download/SUHAS-GROUP.apk", "softwareVersion": "1.0"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SUHAS GROUP", "alternateName": ["Suhas Group app", "Suhas apps"], "description": "Official SUHAS GROUP app with Suhas Net, Suhas Messenger, jobs and Suhas AI.", "url": "https://suhasgroup.pages.dev/download", "applicationCategory": "BusinessApplication", "operatingSystem": "Android", "image": "https://suhasgroup.pages.dev/assets/logo.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@id": "https://suhasgroup.pages.dev/#org"}, "downloadUrl": "https://suhasgroup.pages.dev/download", "softwareVersion": "1.0"}</script>
 <!--/seo-->
 <style>
 *{box-sizing:border-box}
@@ -25,6 +25,7 @@ h1{margin:18px 0 8px;font-size:30px;font-weight:900;color:#082b85}
 .sub{margin:0;line-height:1.55;color:#4c5870;font-size:15px}
 .install{display:block;width:100%;margin:24px 0 8px;padding:16px;border:0;border-radius:15px;background:linear-gradient(#2588ff,#0757df);color:#fff;font-size:19px;font-weight:900;box-shadow:0 5px 0 #0640a5;cursor:pointer;text-decoration:none;font-family:inherit}
 .install:active{transform:translateY(3px);box-shadow:0 2px 0 #0640a5}
+.install.alt{margin:10px 0 0;padding:13px;font-size:16px;background:#fff;color:#0757df;border:2px solid #2588ff;box-shadow:none}
 .status{min-height:20px;margin:6px 0 0;font-size:13px;line-height:1.5;color:#35507c}
 </style>
 </head>
@@ -32,23 +33,23 @@ h1{margin:18px 0 8px;font-size:30px;font-weight:900;color:#082b85}
 <img class="logo" src="/assets/logo.png" alt="SUHAS GROUP logo" width="140" height="140">
 <h1>SUHAS GROUP</h1>
 <p class="sub">Worldwide social network &amp; recruiting platform.<br>Multi-category skills apps in one place.</p>
-<a class="install" id="install" href="https://github.com/suhasgroup/suhasgroup/releases/latest/download/SUHAS-GROUP.apk" rel="noopener">Download | Install App</a>
-<p class="status" id="status" role="status" aria-live="polite"></p>
+<button class="install" id="install" type="button">Install Web App</button>
+<p class="status" id="status" role="status" aria-live="polite">Recommended: works on Android, iPhone, Windows and Mac. No APK needed.</p>
+<p class="sub" style="margin-top:18px;font-size:14px">Android apps:</p>
+<a class="install alt" href="/suhasnet/download/" rel="noopener">Suhas Net (Android)</a>
+<a class="install alt" href="/suhasmess/download/" rel="noopener">Suhas Messenger (Android)</a>
 </main>
 <script>
 (function(){
  var ua=navigator.userAgent||'',btn=document.getElementById('install'),st=document.getElementById('status'),pe=null;
  var isAndroid=/android/i.test(ua),isIOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/SuhasGroupApp/i.test(ua);
- if(standalone){btn.textContent='App installed';btn.removeAttribute('href');btn.style.opacity='.6';return}
- if(!isAndroid){
-  btn.removeAttribute('href');btn.setAttribute('role','button');
-  addEventListener('beforeinstallprompt',function(e){e.preventDefault();pe=e});
-  btn.addEventListener('click',function(){
-   if(pe){var ev=pe;pe=null;ev.prompt();return}
-   st.textContent=isIOS?'Tap Share, then "Add to Home Screen".':'Use your browser menu: Install app / Add to Home screen.';
-  });
- }
+ if(standalone){btn.textContent='App installed';btn.disabled=true;btn.style.opacity='.6';return}
+ addEventListener('beforeinstallprompt',function(e){e.preventDefault();pe=e});
+ btn.addEventListener('click',function(){
+  if(pe){var ev=pe;pe=null;ev.prompt();return}
+  st.textContent=isIOS?'Tap Share, then "Add to Home Screen".':isAndroid?'Open the browser menu (⋮), then tap "Install app" or "Add to Home screen".':'Use your browser menu: Install app / Add to Home screen.';
+ });
  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})}
 })();
 </script>
