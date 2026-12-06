@@ -26,9 +26,14 @@ async function signJwt(secret, payload) {
 }
 async function sha256(s) { return b64u(await crypto.subtle.digest("SHA-256", enc.encode(s))); }
 
-async function workos(sec, path, body) {
+async function workosGet(sec, path) {
+  const r = await fetch("https://api.workos.com" + path, { headers: { Authorization: "Bearer " + sec.workos_api_key } });
+  let data = null; try { data = await r.json(); } catch (_) {}
+  return { ok: r.ok, status: r.status, data };
+}
+async function workos(sec, path, body, method) {
   const r = await fetch("https://api.workos.com" + path, {
-    method: "POST",
+    method: method || "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + sec.workos_api_key },
     body: JSON.stringify(body),
   });
@@ -82,19 +87,31 @@ export async function onRequest({ request, env, params }) {
     if (!email || !password) return json({ error: "missing_fields" }, 400);
     let row = await DB.prepare("select * from legacy_users where email=?").bind(email).first();
     let r = await authenticate(sec, email, password);
-    const dbg = { legacy: !!row, imported: row ? !!row.imported : null, auth1: r.status, auth1_code: r.data && r.data.code };
-    if (!r.ok && row && row.password_hash && !row.imported) {
-      // First sign-in of an existing member: bring their account (with the same password hash) into WorkOS.
+    const dbg = { legacy: !!row, imported: row ? !!row.imported : null, auth1: r.status, auth1_code: r.data && r.data.code, tries: [] };
+    if (!r.ok && r.status !== 403 && row) {
+      // Existing member: the Suhas Net and Suhas Messenger passwords may differ, so try each saved hash in turn.
+      const hashes = [row.password_hash, row.messenger_hash].filter((h, i, a) => h && a.indexOf(h) === i);
       const parts = (row.full_name || "").split(" ");
-      const c = await workos(sec, "/user_management/users", {
-        email, password_hash: row.password_hash, password_hash_type: "bcrypt", email_verified: true,
-        first_name: parts[0] || undefined, last_name: parts.slice(1).join(" ") || undefined, external_id: row.net_id,
-      });
-      dbg.create = c.status; dbg.create_code = c.data && (c.data.code || c.data.message);
-      if (c.ok || c.status === 409 || c.status === 422) {
-        await DB.prepare("update legacy_users set imported=1, workos_id=coalesce(?,workos_id) where email=?").bind(c.data && c.data.id || null, email).run();
+      for (const h of hashes) {
+        let wid = row.workos_id;
+        if (!wid) {
+          const f = await workosGet(sec, "/user_management/users?email=" + encodeURIComponent(email));
+          wid = f.data && f.data.data && f.data.data[0] && f.data.data[0].id || null;
+        }
+        let c;
+        if (wid) c = await workos(sec, "/user_management/users/" + wid, { password_hash: h, password_hash_type: "bcrypt", email_verified: true }, "PUT");
+        else c = await workos(sec, "/user_management/users", {
+          email, password_hash: h, password_hash_type: "bcrypt", email_verified: true,
+          first_name: parts[0] || undefined, last_name: parts.slice(1).join(" ") || undefined, external_id: row.net_id,
+        });
+        dbg.tries.push(c.status);
+        if (!c.ok) continue;
+        if (!wid && c.data && c.data.id) wid = c.data.id;
+        await DB.prepare("update legacy_users set imported=1, workos_id=coalesce(?,workos_id) where email=?").bind(wid || null, email).run();
+        row.workos_id = wid || row.workos_id;
         r = await authenticate(sec, email, password);
-        dbg.auth2 = r.status; dbg.auth2_code = r.data && r.data.code;
+        dbg.tries.push(r.status);
+        if (r.ok) break;
       }
     }
     if (!r.ok) return json(body.debug === true ? { error: "invalid_credentials", dbg } : { error: "invalid_credentials" }, 401);
