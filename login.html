@@ -139,7 +139,20 @@ document.getElementById('login-form').addEventListener('submit',async function(e
  var btn=document.getElementById('sub');btn.disabled=true;btn.textContent='Logging in...';
  var email=document.getElementById('email').value.trim().toLowerCase();
  try{
-  var r=await sb.auth.signInWithPassword({email:email,password:document.getElementById('password').value});
+  var pw=document.getElementById('password').value;
+  var r;try{r=await sb.auth.signInWithPassword({email:email,password:pw});}catch(x){r={error:{message:'network',status:0}};}
+  if(r.error&&(!r.error.status||r.error.status>=500||r.error.status===402||r.error.status===429||/fetch|network|quota|restrict/i.test(r.error.message||''))){
+   // Chat/data server unavailable: verify the account on the always-on login (WorkOS) and keep retrying in the background.
+   var ok=false,bad=false;
+   try{var w=await fetch('/sapi/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pw})});ok=w.ok;bad=w.status===401;}catch(x){}
+   if(ok){
+    showMsg('msg','Account verified. The server is busy right now, connecting automatically…',true);
+    (function retry(){setTimeout(async function(){try{var q=await sb.auth.signInWithPassword({email:email,password:pw});if(!q.error&&q.data&&q.data.session){location.reload();return;}}catch(x){}retry();},45000);})();
+    return;
+   }
+   if(bad){showMsg('msg','Email or password is incorrect. Please try again.',false);btn.disabled=false;btn.textContent='Login';return;}
+   showMsg('msg','The server is temporarily unavailable. Please try again in a few minutes.',false);btn.disabled=false;btn.textContent='Login';return;
+  }
   if(r.error){
    var attempts=attemptState(email)+1;saveAttempt(email,attempts);updateForgot();
    showMsg('msg',attempts>=3?'Email or password is incorrect. You can now use “Forgot password?” to reset your password.':'Email or password is incorrect. Please try again.',false);
