@@ -21,7 +21,7 @@ public final class CallPrefs {
   public static String vibPattern(Context c) { return sp(c).getString("vib_pattern", "classic"); }
   public static int vibStrength(Context c) { return sp(c).getInt("vib_strength", 100); }
   public static int ringSecs(Context c) { return sp(c).getInt("ring_secs", 45); }
-  public static boolean followSilent(Context c) { return sp(c).getBoolean("follow_silent", true); }
+  public static boolean followSilent(Context c) { return false; }
   public static boolean wakeScreen(Context c) { return sp(c).getBoolean("wake_screen", true); }
   public static boolean msgSound(Context c) { return sp(c).getBoolean("msg_sound", true); }
   public static boolean msgVibrate(Context c) { return sp(c).getBoolean("msg_vibrate", true); }
