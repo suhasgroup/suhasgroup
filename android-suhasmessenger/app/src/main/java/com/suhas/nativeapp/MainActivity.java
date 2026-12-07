@@ -320,6 +320,41 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void beginCallAudioMode(){setMessengerCallAudioMode(true);}
     @JavascriptInterface public void endCallAudioMode(){setMessengerCallAudioMode(false);}
     @JavascriptInterface public void selectCallerRingtone(){runOnUiThread(()->showCallerRingtonePicker());}
+    @JavascriptInterface public String getCallSettings(){return CallPrefs.toJson(MainActivity.this).toString();}
+    @JavascriptInterface public boolean setCallSetting(String key,String value){return CallPrefs.set(MainActivity.this,key,value);}
+    @JavascriptInterface public void resetCallSettings(){CallPrefs.reset(MainActivity.this);}
+    @JavascriptInterface public void testCallAlert(){
+      runOnUiThread(()->{try{
+        Intent ring=new Intent(MainActivity.this,CallRingService.class).setAction(CallRingService.ACTION_START)
+          .putExtra("test",true).putExtra("caller_name","Test call").putExtra("call_type","audio");
+        if(Build.VERSION.SDK_INT>=26)startForegroundService(ring);else startService(ring);
+      }catch(Exception e){Toast.makeText(MainActivity.this,"Could not start the test alert.",Toast.LENGTH_LONG).show();}});
+    }
+    @JavascriptInterface public void stopCallAlert(){runOnUiThread(()->CallRingService.stop(MainActivity.this));}
+    @JavascriptInterface public String getCallHealth(){
+      try{
+        org.json.JSONObject o=new org.json.JSONObject();
+        android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
+        android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+        o.put("notifications",nm!=null&&nm.areNotificationsEnabled());
+        o.put("full_screen",Build.VERSION.SDK_INT<34||(nm!=null&&nm.canUseFullScreenIntent()));
+        o.put("battery",pm!=null&&pm.isIgnoringBatteryOptimizations(getPackageName()));
+        o.put("microphone",checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED);
+        o.put("camera",checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED);
+        return o.toString();
+      }catch(Exception e){return "{}";}
+    }
+    @JavascriptInterface public void openSystemSetting(String which){
+      runOnUiThread(()->{try{
+        Intent i;
+        if("battery".equals(which)){i=new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:"+getPackageName()));}
+        else if("full_screen".equals(which)&&Build.VERSION.SDK_INT>=34){i=new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,Uri.parse("package:"+getPackageName()));}
+        else if("notifications".equals(which)){i=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());}
+        else if("sound".equals(which)){i=new Intent(android.provider.Settings.ACTION_SOUND_SETTINGS);}
+        else {i=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));}
+        startActivity(i);
+      }catch(Exception e){try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}catch(Exception ignored){}}});
+    }
     @JavascriptInterface public String getCallerRingtoneName(){return getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_name","Default device ringtone");}
     @JavascriptInterface public void openNetProfile(String uid){
       if(uid==null||!uid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))return;

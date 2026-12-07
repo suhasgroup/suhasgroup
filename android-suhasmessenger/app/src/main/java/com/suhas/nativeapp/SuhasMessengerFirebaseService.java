@@ -51,7 +51,7 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
     if (peer != null) launch.putExtra("peer_id", peer);
     PendingIntent pending = PendingIntent.getActivity(this, (int)System.currentTimeMillis(), launch,
       PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
-    NotificationCompat.Builder notification = new NotificationCompat.Builder(this, MESSAGE_CHANNEL)
+    NotificationCompat.Builder notification = new NotificationCompat.Builder(this, messageChannelId())
       .setSmallIcon(com.suhas.nativeapp.R.mipmap.ic_launcher)
       .setContentTitle(title).setContentText(body).setStyle(new NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(pending);
@@ -125,7 +125,7 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
     open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
     PendingIntent pending=PendingIntent.getActivity(this,880043,open,
       PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-    NotificationCompat.Builder b=new NotificationCompat.Builder(this,MESSAGE_CHANNEL)
+    NotificationCompat.Builder b=new NotificationCompat.Builder(this,messageChannelId())
       .setSmallIcon(com.suhas.nativeapp.R.mipmap.ic_launcher)
       .setContentTitle("Missed "+type+" call")
       .setContentText("You missed a call from "+caller)
@@ -194,13 +194,20 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
   private boolean isUuid(String value){return value!=null&&value.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");}
   private long parseExpiry(String value){try{String normalized=value.replaceAll("\\.\\d+(?=[+-]\\d{2}:?\\d{2}$|Z$)","");SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",Locale.US);return f.parse(normalized).getTime();}catch(Exception e){return 0;}}
 
-  private void ensureMessageChannel() {
+  private String messageChannelId() {
+    return MESSAGE_CHANNEL+"_"+(CallPrefs.msgSound(this)?"s":"x")+(CallPrefs.msgVibrate(this)?"v":"x");
+  }
+  private String ensureMessageChannel() {
+    String id=messageChannelId();
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      NotificationChannel channel=new NotificationChannel(MESSAGE_CHANNEL,"Messages",NotificationManager.IMPORTANCE_HIGH);
+      NotificationChannel channel=new NotificationChannel(id,"Messages",NotificationManager.IMPORTANCE_HIGH);
       channel.setDescription("Suhas Messenger messages and missed-call alerts");
+      if(!CallPrefs.msgSound(this))channel.setSound(null,null);
+      channel.enableVibration(CallPrefs.msgVibrate(this));
       NotificationManager manager=getSystemService(NotificationManager.class);
       if(manager!=null)manager.createNotificationChannel(channel);
     }
+    return id;
   }
   private String ensureCallChannel() {
     String saved=getSharedPreferences("suhas_call_settings",MODE_PRIVATE).getString("ringtone_uri","");

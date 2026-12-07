@@ -383,8 +383,7 @@ function setRow(icon,title,sub,attr,tag){const inner=`<span class="ico">${ic(ico
 function renderSettings(b){const silent=localStorage.getItem('sm-silent')==='1',p=PC[me]||{};
  b.innerHTML=`<div class="sm-me">${av(me)}<div><b>${esc(p.full_name||'Suhas Net Member')}</b><span class="p">${esc(p.headline||p.position||'Suhas Messenger')}</span></div></div>
  <div class="sm-grp"><h3>Notifications &amp; calls</h3>
-  <label class="sm-st"><span class="ico">${ic('bell')}</span><span class="tx"><b>Silent mode</b><small>Turn off the call ringtone on this device.</small></span><span class="sm-sw"><input id="sm-silent-switch" type="checkbox" ${silent?'checked':''}><i></i></span></label>
-  ${setRow('music','Caller Ringtone','Select one of 15 built-in ringtones or choose an audio file from this device.','id="sm-caller-ringtone"')}
+  ${setRow('phone','Call settings','Alert style, ringtone, volume, vibration, lock screen and more.','id="sm-call-settings"')}
   ${setRow('bell','Enable notifications','Get message and call alerts in the background.','id="sm-enable-notifications"')}
   ${setRow('mic','Call permissions','Allow microphone, camera and notifications.','id="sm-perm"')}
  </div>
@@ -398,11 +397,107 @@ function renderSettings(b){const silent=localStorage.getItem('sm-silent')==='1',
  </div>
  <div class="sm-foot">SUHAS MESSENGER · One account, one conversation history across Suhas Net</div>`;
  const g=id=>b.querySelector(id);
- g('#sm-silent-switch').addEventListener('change',e=>{localStorage.setItem('sm-silent',e.target.checked?'1':'0');toast(e.target.checked?'Silent mode enabled':'Ringtone enabled')});
- g('#sm-caller-ringtone').addEventListener('click',()=>{const n=window.SuhasNative;if(n&&typeof n.selectCallerRingtone==='function'){n.selectCallerRingtone();return}toast('Caller ringtone selection is available in the SUHAS Messenger Native Android app.',true)});
+ g('#sm-call-settings').addEventListener('click',()=>openCallSettings());
  g('#sm-enable-notifications').addEventListener('click',async()=>{try{await enablePushNotifications()}catch(e){toast(e.message||'Could not enable notifications.',true)}});
  g('#sm-perm').addEventListener('click',()=>showCallPermissions());
  g('#sm-restore-hidden').addEventListener('click',()=>{localStorage.removeItem('sm-hidden');refreshList();toast('Hidden chats restored')})}
+// ---------------- call settings ----------------
+function injectCallSettingsCss(){if(document.getElementById('sm-cs-css'))return;const s=document.createElement('style');s.id='sm-cs-css';s.textContent=`
+.sm-cs{position:fixed;inset:0;z-index:99990;background:#f0f2f5;display:flex;flex-direction:column;font:15px/1.4 Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#050505}
+.sm-cs-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-bottom:1px solid #e4e6eb;flex:none}
+.sm-cs-hd b{font-size:18px;font-weight:700}.sm-cs-hd button{border:0;background:#f0f2f5;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#050505}
+.sm-cs-hd .ic{width:20px;height:20px}
+.sm-cs-bd{flex:1;overflow:auto;padding:12px 0 40px;-webkit-overflow-scrolling:touch}
+.sm-cs h3{margin:16px 16px 6px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#65676b;font-weight:700}
+.sm-cs .grp{background:#fff;border-top:1px solid #e4e6eb;border-bottom:1px solid #e4e6eb}
+.sm-cs .rw{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #f0f2f5;width:100%;text-align:left;border-left:0;border-right:0;border-top:0;background:#fff;font:inherit;color:inherit}
+.sm-cs .rw:last-child{border-bottom:0}.sm-cs .rw .tx{flex:1;min-width:0}.sm-cs .rw .tx b{display:block;font-weight:600;font-size:15px}.sm-cs .rw .tx small{display:block;color:#65676b;font-size:12.5px;line-height:1.35}
+.sm-cs .rd{width:22px;height:22px;border-radius:50%;border:2px solid #b0b3b8;flex:none;display:grid;place-items:center}.sm-cs .rw.on .rd{border-color:#0084ff}.sm-cs .rw.on .rd::after{content:"";width:11px;height:11px;border-radius:50%;background:#0084ff}
+.sm-cs .sl{padding:10px 16px 14px;background:#fff;border-bottom:1px solid #f0f2f5}.sm-cs .sl:last-child{border-bottom:0}
+.sm-cs .sl .top{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}.sm-cs .sl .top span{color:#0084ff;font-weight:700}
+.sm-cs input[type=range]{width:100%;accent-color:#0084ff}
+.sm-cs .chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;background:#fff}
+.sm-cs .chips button{border:1px solid #d0d3d8;background:#fff;border-radius:18px;padding:7px 14px;font:inherit;font-weight:600;font-size:14px;color:#050505}
+.sm-cs .chips button.on{background:#e7f3ff;border-color:#0084ff;color:#0a6cff}
+.sm-cs .sw{position:relative;width:46px;height:26px;flex:none}.sm-cs .sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:2}
+.sm-cs .sw i{position:absolute;inset:0;border-radius:13px;background:#c4c7cc;transition:.15s}.sm-cs .sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px #0003}
+.sm-cs .sw input:checked+i{background:#0084ff}.sm-cs .sw input:checked+i::after{left:23px}
+.sm-cs .st{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:12px;flex:none}.sm-cs .st.ok{background:#e3f6e8;color:#1c7c36}.sm-cs .st.fix{background:#fde8ec;color:#c4122f}
+.sm-cs .btns{display:flex;gap:10px;padding:14px 16px;background:#fff}.sm-cs .btns button{flex:1;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:700}
+.sm-cs .btns .pri{background:#0084ff;color:#fff}.sm-cs .btns .sec{background:#e4e6eb;color:#050505}.sm-cs .btns .dng{background:#fde8ec;color:#c4122f}
+.sm-cs .note{padding:10px 16px;color:#65676b;font-size:12.5px}
+@media (prefers-color-scheme:dark){.sm-cs{background:#18191a;color:#e4e6eb}.sm-cs-hd,.sm-cs .grp,.sm-cs .rw,.sm-cs .sl,.sm-cs .chips,.sm-cs .btns{background:#242526;border-color:#3a3b3c}.sm-cs-hd button{background:#3a3b3c;color:#e4e6eb}.sm-cs .chips button{background:#242526;color:#e4e6eb;border-color:#4e4f50}.sm-cs .rw .tx small,.sm-cs h3,.sm-cs .note{color:#b0b3b8}.sm-cs .btns .sec{background:#3a3b3c;color:#e4e6eb}}
+`;document.head.appendChild(s)}
+function openCallSettings(){
+ injectCallSettingsCss();const N=window.SuhasNative;
+ const native=!!(N&&typeof N.getCallSettings==='function');
+ let cfg={alert_mode:'ring_vibrate',volume:-1,gradual:false,ring_first_secs:10,vib_pattern:'classic',vib_strength:100,ring_secs:45,follow_silent:true,wake_screen:true,msg_sound:true,msg_vibrate:true,ringtone_name:'Default device ringtone'};
+ let health={};
+ const load=()=>{if(!native)return;try{cfg=Object.assign(cfg,JSON.parse(N.getCallSettings()))}catch(e){}try{health=JSON.parse(N.getCallHealth())}catch(e){health={}}};
+ const set=(k,v)=>{cfg[k]=v;if(native){try{if(!N.setCallSetting(k,String(v)))toast('Could not save this setting.',true)}catch(e){toast('Could not save this setting.',true)}}};
+ const old=document.getElementById('sm-cs');if(old)old.remove();
+ const d=document.createElement('div');d.id='sm-cs';d.className='sm-cs';document.body.appendChild(d);
+ const modes=[['ring','Only ringtone','Plays the ringtone. No vibration.'],['ring_vibrate','Ringtone + vibration','Plays the ringtone and vibrates together.'],['vibrate','Only vibration','Vibrates silently. No ringtone.'],['ring_then_vibrate','First ringtone, then vibration','Rings first, then keeps vibrating quietly.']];
+ const pats=[['classic','Classic'],['short','Short pulses'],['long','Long'],['heartbeat','Heartbeat'],['pulse','Fast pulse']];
+ const VP={classic:[0,800,600,800,600,1200,900],short:[0,300,250,300,250,300,900],long:[0,1500,700],heartbeat:[0,120,140,120,900],pulse:[0,500,200,500,200,500,200,500,1200]};
+ const swRow=(id,t,sub,on)=>`<label class="rw"><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="sw"><input id="${id}" type="checkbox" ${on?'checked':''}><i></i></span></label>`;
+ const hRow=(k,t,sub)=>{const ok=health[k]!==false;return`<button class="rw" data-fix="${k}"><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="st ${ok?'ok':'fix'}">${ok?'Good':'Fix'}</span></button>`};
+ function render(){load();const m=cfg.alert_mode,ringy=m!=='vibrate',vibey=m!=='ring';
+  const vol=cfg.volume<0?100:cfg.volume;
+  d.innerHTML=`<div class="sm-cs-hd"><button data-x aria-label="Back">${ic('back')}</button><b>Call settings</b></div><div class="sm-cs-bd">
+  ${native?'':'<div class="note">Open this page in the SUHAS Messenger Android app (latest version) to change device call alerts.</div>'}
+  <h3>Incoming call alert</h3><div class="grp">${modes.map(([v,t,s])=>`<button class="rw ${m===v?'on':''}" data-mode="${v}"><span class="rd"></span><span class="tx"><b>${t}</b><small>${s}</small></span></button>`).join('')}
+   ${m==='ring_then_vibrate'?`<div class="sl"><div class="top">Ring for first<span id="v-rf">${cfg.ring_first_secs} sec</span></div><input id="s-rf" type="range" min="3" max="30" step="1" value="${cfg.ring_first_secs}"></div>`:''}</div>
+  ${ringy?`<h3>Ringtone</h3><div class="grp">
+   <button class="rw" id="b-tone"><span class="tx"><b>Caller ringtone</b><small>${esc(cfg.ringtone_name||'Default device ringtone')}</small></span>${ic('chev')}</button>
+   <div class="sl"><div class="top">Ringtone volume<span id="v-vol">${cfg.volume<0?'Phone volume':vol+'%'}</span></div><input id="s-vol" type="range" min="5" max="100" step="5" value="${vol}" ${cfg.volume<0?'disabled':''}></div>
+   ${swRow('c-sysvol','Use phone ringtone volume','Follow the volume set with your phone volume keys.',cfg.volume<0)}
+   ${swRow('c-grad','Increase volume gradually','Starts quietly and gets louder while ringing.',cfg.gradual)}</div>`:''}
+  ${vibey?`<h3>Vibration</h3><div class="grp"><div class="chips">${pats.map(([v,t])=>`<button data-vp="${v}" class="${cfg.vib_pattern===v?'on':''}">${t}</button>`).join('')}</div>
+   <div class="sl"><div class="top">Vibration strength<span id="v-vs">${cfg.vib_strength}%</span></div><input id="s-vs" type="range" min="20" max="100" step="10" value="${cfg.vib_strength}"></div></div>`:''}
+  <h3>Ringing</h3><div class="grp"><div class="chips">${[15,30,45].map(s=>`<button data-rs="${s}" class="${cfg.ring_secs===s?'on':''}">Ring ${s} sec</button>`).join('')}</div>
+   ${swRow('c-follow','Follow phone silent mode','Silent: no ring or vibration. Vibrate mode: vibration only.',cfg.follow_silent)}
+   ${swRow('c-wake','Wake screen &amp; show over lock screen','Turn the screen on for incoming calls, like WhatsApp.',cfg.wake_screen)}
+   ${swRow('c-inapp','Ringtone while app is open','Play the in-app ringtone when you are inside Messenger.',localStorage.getItem('sm-silent')!=='1')}</div>
+  <h3>Messages</h3><div class="grp">${swRow('c-msnd','Message sound','Play a sound for new message notifications.',cfg.msg_sound)}${swRow('c-mvib','Message vibration','Vibrate for new message notifications.',cfg.msg_vibrate)}
+   <button class="rw" data-sys="notifications"><span class="tx"><b>Notification settings</b><small>Open Android notification categories for Messenger.</small></span>${ic('chev')}</button></div>
+  <h3>Make calls ring when screen is off</h3><div class="grp">
+   ${hRow('notifications','Notifications allowed','Required to show incoming calls.')}
+   ${hRow('full_screen','Full-screen call alerts','Lets calls appear over the lock screen.')}
+   ${hRow('battery','Battery: unrestricted','Stops Android from delaying calls in the background.')}
+   ${hRow('microphone','Microphone','Needed to talk in calls.')}${hRow('camera','Camera','Needed for video calls.')}
+   <button class="rw" data-sys="app"><span class="tx"><b>App info &amp; permissions</b><small>Autostart, background activity and more.</small></span>${ic('chev')}</button>
+   <button class="rw" data-sys="sound"><span class="tx"><b>Phone sound settings</b><small>Ringer, volume and Do Not Disturb.</small></span>${ic('chev')}</button></div>
+  <h3>Test</h3><div class="grp"><div class="btns"><button class="pri" id="b-test">Test call alert</button><button class="sec" id="b-stop">Stop</button></div>
+   <div class="btns"><button class="dng" id="b-reset">Reset to default</button></div></div>
+  <div class="note">Settings are saved on this device and apply to the next incoming call.</div></div>`;
+  wire()}
+ function wire(){
+  d.querySelector('[data-x]').onclick=()=>{try{N&&N.stopCallAlert&&N.stopCallAlert()}catch(e){}d.remove()};
+  d.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{set('alert_mode',b.dataset.mode);render()});
+  const rf=d.querySelector('#s-rf');if(rf){rf.oninput=()=>d.querySelector('#v-rf').textContent=rf.value+' sec';rf.onchange=()=>set('ring_first_secs',rf.value)}
+  const vol=d.querySelector('#s-vol');if(vol){vol.oninput=()=>d.querySelector('#v-vol').textContent=vol.value+'%';vol.onchange=()=>set('volume',vol.value)}
+  const sv=d.querySelector('#c-sysvol');if(sv)sv.onchange=()=>{set('volume',sv.checked?-1:80);render()};
+  const gr=d.querySelector('#c-grad');if(gr)gr.onchange=()=>set('gradual',gr.checked);
+  d.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>{set('vib_pattern',b.dataset.vp);try{navigator.vibrate&&navigator.vibrate(VP[b.dataset.vp].slice(0,5))}catch(e){}render()});
+  const vs=d.querySelector('#s-vs');if(vs){vs.oninput=()=>d.querySelector('#v-vs').textContent=vs.value+'%';vs.onchange=()=>set('vib_strength',vs.value)}
+  d.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{set('ring_secs',b.dataset.rs);render()});
+  d.querySelector('#c-follow').onchange=e=>set('follow_silent',e.target.checked);
+  d.querySelector('#c-wake').onchange=e=>set('wake_screen',e.target.checked);
+  d.querySelector('#c-inapp').onchange=e=>localStorage.setItem('sm-silent',e.target.checked?'0':'1');
+  d.querySelector('#c-msnd').onchange=e=>set('msg_sound',e.target.checked);
+  d.querySelector('#c-mvib').onchange=e=>set('msg_vibrate',e.target.checked);
+  const tone=d.querySelector('#b-tone');if(tone)tone.onclick=()=>{if(native&&N.selectCallerRingtone){N.selectCallerRingtone();setTimeout(render,1500);setTimeout(render,6000)}else toast('Update the Android app to choose ringtones.',true)};
+  d.querySelectorAll('[data-sys]').forEach(b=>b.onclick=()=>{if(native&&N.openSystemSetting)N.openSystemSetting(b.dataset.sys);else toast('Available in the Android app.',true)});
+  d.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>{const k=b.dataset.fix;if(!native){toast('Available in the Android app.',true);return}
+   if(k==='microphone'||k==='camera'){try{if(typeof showCallPermissions==='function'){showCallPermissions();return}}catch(e){}}
+   N.openSystemSetting(k==='full_screen'?'full_screen':k==='battery'?'battery':k==='notifications'?'notifications':'app');setTimeout(render,2500)});
+  d.querySelector('#b-test').onclick=()=>{if(native&&N.testCallAlert){N.testCallAlert();toast('Test alert started (8 seconds)')}else toast('Update the Android app to test call alerts.',true)};
+  d.querySelector('#b-stop').onclick=()=>{try{N&&N.stopCallAlert&&N.stopCallAlert()}catch(e){}};
+  d.querySelector('#b-reset').onclick=()=>{if(!confirm('Reset all call settings to default?'))return;try{N&&N.resetCallSettings&&N.resetCallSettings()}catch(e){}localStorage.removeItem('sm-silent');render();toast('Call settings reset')};
+ }
+ document.addEventListener('visibilitychange',function f(){if(!document.getElementById('sm-cs')){document.removeEventListener('visibilitychange',f);return}if(!document.hidden)render()});
+ render()}
 function showCalls(){setTab('calls')}
 function showSettings(){setTab('settings')}
 // ---------------- mount ----------------
@@ -426,7 +521,7 @@ function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.
   else if(d.e){const i=$('#sm-in',root);i.value+=d.e;i.dispatchEvent(new Event('input'));i.focus()}
   else if('attach' in d)$('#sm-file',root).click();
   else if('tmenu' in d){const c=convs.find(x=>x.id===active);popMenu(t,[{l:ic('user')+'View profile',fn:()=>openNetProfile(c.o)},{l:ic('phone')+'Audio call',fn:()=>M.startCall(c.o,false,c.id)},{l:ic('video')+'Video call',fn:()=>M.startCall(c.o,true,c.id)},{l:ic('bell')+(muted(c.id)?'Unmute':'Mute')+' notifications',fn:()=>{toggleMute(c.id);toast(muted(c.id)?'Muted':'Unmuted')}},{l:ic('eye')+'Hide this chat on this device',fn:()=>{hide(c.id);closeThread();refreshList()}}])}
-  else if('lmenu' in d)popMenu(t,[{l:ic('edit')+'New message',fn:newChat},{l:ic('mic')+'Call permissions',fn:showCallPermissions},{l:ic('bell')+'Enable notifications &amp; ringtone',fn:askNotify},{l:ic('eye')+'Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:ic('gear')+'Settings &amp; privacy',fn:showSettings},{l:ic('phone')+'Audio / video calls',fn:showCalls},{l:ic('home')+'Suhas Net',href:'social-legacy.html#/home'},{l:ic('user')+'Log out',fn:async()=>{if(window.SuhasNative&&typeof window.SuhasNative.logout==='function'){window.SuhasNative.logout();return}const r=await sb.auth.signOut();if(r.error){toast(r.error.message,true);return}location.replace('login.html')}}])};
+  else if('lmenu' in d)popMenu(t,[{l:ic('edit')+'New message',fn:newChat},{l:ic('phone')+'Call settings',fn:openCallSettings},{l:ic('mic')+'Call permissions',fn:showCallPermissions},{l:ic('bell')+'Enable notifications &amp; ringtone',fn:askNotify},{l:ic('eye')+'Show hidden chats',fn:()=>{localStorage.removeItem('sm-hidden');refreshList()}},{l:ic('gear')+'Settings &amp; privacy',fn:showSettings},{l:ic('phone')+'Audio / video calls',fn:showCalls},{l:ic('home')+'Suhas Net',href:'social-legacy.html#/home'},{l:ic('user')+'Log out',fn:async()=>{if(window.SuhasNative&&typeof window.SuhasNative.logout==='function'){window.SuhasNative.logout();return}const r=await sb.auth.signOut();if(r.error){toast(r.error.message,true);return}location.replace('login.html')}}])};
  const ld=async()=>{await loadConvs();renderTab();let mic='prompt',pushReady=false;try{if(navigator.permissions&&navigator.permissions.query)mic=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}try{if('serviceWorker' in navigator&&'PushManager' in window){const reg=await navigator.serviceWorker.getRegistration('/');pushReady=!!(reg&&await reg.pushManager.getSubscription())}}catch(e){}if(!IN_APP&&!opts.embed&&(!('Notification' in window)||Notification.permission!=='granted'||mic!=='granted'||!pushReady))await showCallPermissions()};
  return ld()}
 const hidSet=()=>{try{return JSON.parse(localStorage.getItem('sm-hidden')||'[]')}catch(e){return[]}};

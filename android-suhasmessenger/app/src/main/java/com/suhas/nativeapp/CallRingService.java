@@ -44,11 +44,16 @@ public class CallRingService extends Service {
 
   @Override public int onStartCommand(Intent intent, int flags, int startId) {
     if (intent == null || ACTION_STOP.equals(intent.getAction())) { shutdown(); return START_NOT_STICKY; }
+    handler.removeCallbacksAndMessages(null); stopPlayer();
+    try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) { }
     String callId = intent.getStringExtra("call_id");
     String callerId = intent.getStringExtra("caller_id");
     String caller = intent.getStringExtra("caller_name");
     String type = intent.getStringExtra("call_type");
+    boolean test = intent.getBooleanExtra("test", false);
     long ttl = Math.max(5000, intent.getLongExtra("ttl_ms", 45000));
+    ttl = Math.min(ttl, CallPrefs.ringSecs(this) * 1000L);
+    if (test) { ttl = 8000; callId = "test"; callerId = "test"; }
     if (caller == null) caller = "SUHAS member";
     boolean video = "video".equals(type);
 
@@ -56,8 +61,7 @@ public class CallRingService extends Service {
       .appendQueryParameter("type", video ? "video" : "audio")
       .appendQueryParameter("incomingCall", callId).build();
     Intent open = new Intent(this, MainActivity.class);
-    open.setAction(Intent.ACTION_VIEW);
-    open.setData(deepLink);
+    if (!test) { open.setAction(Intent.ACTION_VIEW); open.setData(deepLink); }
     open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     PendingIntent answer = PendingIntent.getActivity(this, 880042, open,
       PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -73,7 +77,7 @@ public class CallRingService extends Service {
       .setCategory(NotificationCompat.CATEGORY_CALL)
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-      .setFullScreenIntent(answer, true)
+      .setFullScreenIntent(answer, !test)
       .setContentIntent(answer)
       .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)
       .setTimeoutAfter(ttl)
@@ -89,9 +93,8 @@ public class CallRingService extends Service {
       try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID, n); } catch (Exception ignored) { }
     }
 
-    wakeScreen(ttl);
+    if (CallPrefs.wakeScreen(this) && !test) wakeScreen(ttl);
     startRinging();
-    handler.removeCallbacks(stopper);
     handler.postDelayed(stopper, ttl);
     return START_NOT_STICKY;
   }
@@ -107,13 +110,26 @@ public class CallRingService extends Service {
     } catch (Exception ignored) { }
   }
 
+  private float targetVolume() {
+    int v = CallPrefs.volume(this);
+    return v < 0 ? 1f : Math.max(0.05f, v / 100f);
+  }
+
   private void startRinging() {
     AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-    int mode = am == null ? AudioManager.RINGER_MODE_NORMAL : am.getRingerMode();
-    if (mode != AudioManager.RINGER_MODE_SILENT) startVibration();
-    if (mode != AudioManager.RINGER_MODE_NORMAL) return;
+    int ringer = am == null ? AudioManager.RINGER_MODE_NORMAL : am.getRingerMode();
+    String mode = CallPrefs.mode(this);
+    boolean follow = CallPrefs.followSilent(this);
+    boolean wantSound = !CallPrefs.MODE_VIBRATE.equals(mode);
+    boolean wantVibe = !CallPrefs.MODE_RING.equals(mode);
+    if (follow) {
+      if (ringer == AudioManager.RINGER_MODE_SILENT) { wantSound = false; wantVibe = false; }
+      else if (ringer == AudioManager.RINGER_MODE_VIBRATE) { wantSound = false; wantVibe = true; }
+    }
+    if (wantVibe) startVibration();
+    if (!wantSound) return;
     try {
-      String saved = getSharedPreferences("suhas_call_settings", MODE_PRIVATE).getString("ringtone_uri", "");
+      String saved = CallPrefs.sp(this).getString("ringtone_uri", "");
       Uri uri = saved.isEmpty() ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE) : Uri.parse(saved);
       stopPlayer();
       player = new MediaPlayer();
@@ -122,20 +138,47 @@ public class CallRingService extends Service {
       try { player.setDataSource(this, uri); }
       catch (Exception e) { player.reset(); player.setDataSource(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)); }
       player.setLooping(true);
-      player.setOnPreparedListener(MediaPlayer::start);
+      final float target = targetVolume();
+      final boolean gradual = CallPrefs.gradual(this);
+      player.setOnPreparedListener(mp -> {
+        float start = gradual ? Math.min(0.1f, target) : target;
+        mp.setVolume(start, start);
+        mp.start();
+        if (gradual) rampVolume(start, target);
+      });
       player.prepareAsync();
+      if (CallPrefs.MODE_RING_THEN_VIBRATE.equals(mode)) {
+        // Ring first, then keep only vibrating.
+        handler.postDelayed(() -> { stopPlayer(); if (vibrator == null) startVibration(); }, CallPrefs.ringFirstSecs(this) * 1000L);
+      }
     } catch (Exception e) { android.util.Log.w("SuhasMessenger", "ring failed", e); }
+  }
+
+  private void rampVolume(final float from, final float to) {
+    final int steps = 16;
+    for (int i = 1; i <= steps; i++) {
+      final float v = from + (to - from) * i / steps;
+      handler.postDelayed(() -> { try { if (player != null) player.setVolume(v, v); } catch (Exception ignored) { } }, i * 500L);
+    }
   }
 
   private void startVibration() {
     try {
       vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
       if (vibrator == null || !vibrator.hasVibrator()) return;
-      long[] pattern = {0, 800, 600, 800, 600, 1200, 900};
-      if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0),
-        new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-      else vibrator.vibrate(pattern, 0);
+      long[] pattern = CallPrefs.pattern(CallPrefs.vibPattern(this));
+      AudioAttributes attrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+      if (Build.VERSION.SDK_INT >= 26) {
+        VibrationEffect fx;
+        if (vibrator.hasAmplitudeControl()) {
+          int amp = Math.max(1, Math.min(255, CallPrefs.vibStrength(this) * 255 / 100));
+          int[] amps = new int[pattern.length];
+          for (int i = 0; i < pattern.length; i++) amps[i] = (i % 2 == 1) ? amp : 0;
+          fx = VibrationEffect.createWaveform(pattern, amps, 0);
+        } else fx = VibrationEffect.createWaveform(pattern, 0);
+        vibrator.vibrate(fx, attrs);
+      } else vibrator.vibrate(pattern, 0);
     } catch (Exception ignored) { }
   }
 
@@ -145,7 +188,7 @@ public class CallRingService extends Service {
   }
 
   private void shutdown() {
-    handler.removeCallbacks(stopper);
+    handler.removeCallbacksAndMessages(null);
     stopPlayer();
     try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) { }
     try { if (wake != null && wake.isHeld()) wake.release(); } catch (Exception ignored) { }
@@ -155,7 +198,7 @@ public class CallRingService extends Service {
   }
 
   @Override public void onDestroy() {
-    handler.removeCallbacks(stopper);
+    handler.removeCallbacksAndMessages(null);
     stopPlayer();
     try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) { }
     try { if (wake != null && wake.isHeld()) wake.release(); } catch (Exception ignored) { }

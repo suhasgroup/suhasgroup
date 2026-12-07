@@ -1450,3 +1450,6 @@ Date: 2026-11-10
 - Web copies (social*.html, messenger.html, messenger-classic.html) show an "use the Android app" page in browsers (assets/native-only.js); native WebViews (UA SuhasGroupApp) are unaffected.
 - The older duplicate Suhas Net installer (android-suhasnet-native, same package) is no longer published: removed from release uploads/Pages copy; asset deleted from native-apps-latest.
 - Official Suhas Net APK (private SuhasNet repo build) is served from R2 at /sapi/media/apk/Suhas-Net.apk; upload needs the `x-upload-key` (D1 secrets.apk_upload_key, GitHub secret APK_UPLOAD_KEY in the SuhasNet repo).
+
+## 2026-12-07 Messenger 2.2.0
+- Call settings screen (alert style, ringtone, volume, gradual volume, vibration pattern/strength, ring duration, silent-mode follow, lock-screen wake, message sound/vibration, reliability checklist, test, reset). Native store: CallPrefs.java; ringing: CallRingService.java; UI: openCallSettings() in assets/suhas-messenger.js.
