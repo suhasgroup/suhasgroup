@@ -27,28 +27,13 @@ public final class UpdateDownloadReceiver extends BroadcastReceiver {
       return;
     }
 
-    try {
-      DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
-      if (manager == null) throw new IllegalStateException("Android Download Manager is unavailable.");
-
-      DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl));
-      request.setTitle((appName == null ? "SUHAS" : appName) + " update");
-      request.setDescription("After download, tap the Android download notification to install.");
-      request.setMimeType("application/vnd.android.package-archive");
-      request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-      request.setAllowedOverMetered(true);
-      request.setAllowedOverRoaming(false);
-      request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, apkName);
-      manager.enqueue(request);
-
-      if (versionCode > 0) {
-        context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
-          .edit().putInt("notified_" + packageName, versionCode).apply();
-      }
-      NotificationManagerCompat.from(context).cancel(packageName.hashCode());
-      Toast.makeText(context, "Update download started.", Toast.LENGTH_SHORT).show();
-    } catch (Exception error) {
-      Toast.makeText(context, "Could not start the update download. Please try again.", Toast.LENGTH_LONG).show();
+    long id = UpdateInstaller.startDownload(context, apkUrl, apkName, appName, versionCode);
+    if (id < 0) { Toast.makeText(context, "Could not start the update download. Please try again.", Toast.LENGTH_LONG).show(); return; }
+    if (versionCode > 0) {
+      context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
+        .edit().putInt("notified_" + packageName, versionCode).apply();
     }
+    NotificationManagerCompat.from(context).cancel(packageName.hashCode());
+    Toast.makeText(context, "Downloading update…", Toast.LENGTH_SHORT).show();
   }
 }

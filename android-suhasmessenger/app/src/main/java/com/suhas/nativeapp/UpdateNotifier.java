@@ -6,6 +6,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.widget.Toast;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.work.Constraints;
@@ -188,18 +189,88 @@ public final class UpdateNotifier {
         final String app = BuildConfig.APP_NAME;
         activity.runOnUiThread(() -> {
           if (activity.isFinishing()) return;
-          new android.app.AlertDialog.Builder(activity)
-            .setTitle("Update available")
-            .setMessage("A new version of " + app + (l.versionName.isEmpty() ? "" : " (" + l.versionName + ")") + " is ready. Update now to get the latest calling and settings features.")
-            .setPositiveButton("Update now", (d, w) -> {
-              Intent i = new Intent(activity, UpdateDownloadReceiver.class).setAction("com.suhas.nativeapp.DOWNLOAD_UPDATE")
-                .putExtra("apk_url", l.apkUrl).putExtra("apk_name", l.apkName.replace(".apk", "-v" + l.versionCode + ".apk"))
-                .putExtra("app_name", app).putExtra("version_code", l.versionCode);
-              activity.sendBroadcast(i);
-            })
-            .setNegativeButton("Later", null).show();
+          showSheet(activity, l, app);
         });
       } catch (Exception ignored) { }
     }).start();
+  }
+
+  private static int dp(Context c, int v) { return (int) (v * c.getResources().getDisplayMetrics().density + .5f); }
+
+  /** Branded bottom sheet, shown at the bottom of the screen. */
+  static void showSheet(final android.app.Activity a, final Latest l, final String app) {
+    final android.app.Dialog d = new android.app.Dialog(a);
+    d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+    android.widget.LinearLayout box = new android.widget.LinearLayout(a);
+    box.setOrientation(android.widget.LinearLayout.VERTICAL);
+    box.setPadding(dp(a, 22), dp(a, 14), dp(a, 22), dp(a, 22));
+    android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+    bg.setColor(android.graphics.Color.WHITE);
+    float r = dp(a, 24); bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+    box.setBackground(bg);
+    android.view.View handle = new android.view.View(a);
+    android.graphics.drawable.GradientDrawable hb = new android.graphics.drawable.GradientDrawable();
+    hb.setColor(0xFFD0D5DD); hb.setCornerRadius(dp(a, 3));
+    handle.setBackground(hb);
+    android.widget.LinearLayout.LayoutParams hp = new android.widget.LinearLayout.LayoutParams(dp(a, 44), dp(a, 5));
+    hp.gravity = android.view.Gravity.CENTER_HORIZONTAL; hp.bottomMargin = dp(a, 16);
+    box.addView(handle, hp);
+    android.widget.LinearLayout head = new android.widget.LinearLayout(a);
+    head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    android.widget.TextView badge = new android.widget.TextView(a);
+    badge.setText("↑"); badge.setTextColor(android.graphics.Color.WHITE); badge.setTextSize(24); badge.setTypeface(null, android.graphics.Typeface.BOLD);
+    badge.setGravity(android.view.Gravity.CENTER);
+    android.graphics.drawable.GradientDrawable bb = new android.graphics.drawable.GradientDrawable();
+    bb.setShape(android.graphics.drawable.GradientDrawable.OVAL); bb.setColor(0xFF0A66C2);
+    badge.setBackground(bb);
+    head.addView(badge, new android.widget.LinearLayout.LayoutParams(dp(a, 52), dp(a, 52)));
+    android.widget.LinearLayout tx = new android.widget.LinearLayout(a);
+    tx.setOrientation(android.widget.LinearLayout.VERTICAL); tx.setPadding(dp(a, 14), 0, 0, 0);
+    android.widget.TextView t1 = new android.widget.TextView(a);
+    t1.setText("Software updated"); t1.setTextSize(20); t1.setTypeface(null, android.graphics.Typeface.BOLD); t1.setTextColor(0xFF101828);
+    android.widget.TextView t2 = new android.widget.TextView(a);
+    t2.setText(app + (l.versionName.isEmpty() ? "" : "  ·  v" + l.versionName)); t2.setTextSize(13); t2.setTextColor(0xFF667085);
+    tx.addView(t1); tx.addView(t2);
+    head.addView(tx);
+    box.addView(head);
+    android.widget.TextView msg = new android.widget.TextView(a);
+    msg.setText("A new version is ready with improved calls, call settings and lock-screen ringing. Tap Install now, then confirm Install. Your chats and login stay as they are.");
+    msg.setTextSize(14.5f); msg.setTextColor(0xFF344054); msg.setLineSpacing(0, 1.15f);
+    msg.setPadding(0, dp(a, 14), 0, dp(a, 16));
+    box.addView(msg);
+    final android.widget.Button go = new android.widget.Button(a);
+    go.setText("Install now"); go.setAllCaps(false); go.setTextColor(android.graphics.Color.WHITE); go.setTextSize(16); go.setTypeface(null, android.graphics.Typeface.BOLD);
+    android.graphics.drawable.GradientDrawable gb = new android.graphics.drawable.GradientDrawable();
+    gb.setColor(0xFF0A66C2); gb.setCornerRadius(dp(a, 14)); go.setBackground(gb);
+    box.addView(go, new android.widget.LinearLayout.LayoutParams(-1, dp(a, 52)));
+    android.widget.Button later = new android.widget.Button(a);
+    later.setText("Later"); later.setAllCaps(false); later.setTextColor(0xFF475467); later.setBackgroundColor(0);
+    later.setOnClickListener(v -> d.dismiss());
+    box.addView(later, new android.widget.LinearLayout.LayoutParams(-1, dp(a, 46)));
+    go.setOnClickListener(v -> {
+      go.setEnabled(false); go.setText("Downloading…");
+      final long id = UpdateInstaller.startDownload(a, l.apkUrl, l.apkName.replace(".apk", "-v" + l.versionCode + ".apk"), app, l.versionCode);
+      if (id < 0) { go.setEnabled(true); go.setText("Install now"); Toast.makeText(a, "Could not start the download. Try again.", Toast.LENGTH_LONG).show(); return; }
+      final android.content.BroadcastReceiver done = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+          if (i.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return;
+          try { a.unregisterReceiver(this); } catch (Exception ignored) { }
+          d.dismiss();
+          UpdateInstaller.install(a, id);
+        }
+      };
+      android.content.IntentFilter f = new android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+      if (Build.VERSION.SDK_INT >= 33) a.registerReceiver(done, f, Context.RECEIVER_EXPORTED); else a.registerReceiver(done, f);
+    });
+    d.setContentView(box);
+    android.view.Window w = d.getWindow();
+    if (w != null) {
+      w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+      w.setLayout(-1, -2);
+      w.setGravity(android.view.Gravity.BOTTOM);
+      w.setWindowAnimations(android.R.style.Animation_InputMethod);
+      w.setDimAmount(0.45f);
+    }
+    d.show();
   }
 }
