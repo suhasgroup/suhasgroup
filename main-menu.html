@@ -216,17 +216,23 @@ body{position:fixed;inset:0}
 /* Main Menu PWA: explicit root-scope registration and browser install prompt. */
 (function(){
  var btn=document.getElementById('sg-main-menu-install');
- if(!btn) return;
+ if(!btn)return;
  var deferred=null;
  function isInstalled(){return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
  if(isInstalled()){btn.hidden=true;return;}
- window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;btn.textContent='Install SUHAS GROUP App';btn.hidden=false;});
+ btn.textContent='Install Now';
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;btn.textContent='Install Now';btn.hidden=false;});
  window.addEventListener('appinstalled',function(){deferred=null;btn.hidden=true;});
  btn.addEventListener('click',async function(){
-  if(deferred){var promptEvent=deferred;deferred=null;await promptEvent.prompt();try{await promptEvent.userChoice;}catch(e){}return;}
+  if(deferred){
+   var promptEvent=deferred;deferred=null;
+   try{await promptEvent.prompt();var choice=await promptEvent.userChoice;if(choice&&choice.outcome==='accepted')btn.hidden=true;}
+   catch(error){console.warn('SUHAS GROUP install prompt:',error);}
+   return;
+  }
   var ua=navigator.userAgent||'';
-  if(/android/i.test(ua)) alert('Chrome menu (⋮) খুলে Install app অথবা Add to Home screen নির্বাচন করুন।');
-  else if(/iphone|ipad|ipod/i.test(ua)) alert('Share menu খুলে Add to Home Screen নির্বাচন করুন।');
+  if(/android/i.test(ua)) alert('Install prompt এখনো প্রস্তুত নয়। Chrome-এর ⋮ মেনু খুলে Install app নির্বাচন করুন।');
+  else if(/iphone|ipad|ipod/i.test(ua)) alert('Safari/Browser Share menu খুলে Add to Home Screen নির্বাচন করুন।');
   else alert('Browser menu থেকে Install SUHAS GROUP নির্বাচন করুন, যদি অপশনটি থাকে।');
  });
  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
