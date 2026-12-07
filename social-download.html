@@ -1,32 +1,3 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Suhas Net – Open in the app</title>
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#0a66c2">
-<style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f3f2ef;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1d2226;padding:16px}
-.c{background:#fff;max-width:420px;width:100%;border-radius:12px;box-shadow:0 2px 14px rgba(0,0,0,.1);padding:32px 24px;text-align:center}
-.c img{width:84px;height:84px;border-radius:50%}h1{font-size:22px;margin:16px 0 8px}p{color:#56687a;line-height:1.5;margin:0 0 20px;font-size:15px}
-a.b{display:block;background:#0a66c2;color:#fff;text-decoration:none;font-weight:600;padding:14px;border-radius:28px}a.b:hover{background:#004182}
-.s{font-size:12.5px;color:#7a8794;margin-top:16px}
-</style>
-</head>
-<body>
-<div class="c">
-<img src="assets/suhas-net-icon-192.png" alt="Suhas Net" onerror="this.style.display='none'">
-<h1>Suhas Net is now an Android app</h1>
-<p>Suhas Net has moved to our new app. Your account, posts, videos and chats are all there, with calls that ring even on the lock screen.</p>
-<a class="b" id="dl" href="#">Download Suhas Net for Android</a>
-<div class="s" id="v">Open this page on your Android phone, download, and install. Sign in with your existing email and password.</div>
-</div>
-<script>
-var FALLBACK="https://pokxiylebwzoxunccuwm.supabase.co/storage/v1/object/public/apk/Suhas-Net-4.apk";
-var dl=document.getElementById('dl');dl.href=FALLBACK;
-fetch("https://pokxiylebwzoxunccuwm.supabase.co/rest/v1/net_app_version?id=eq.1&select=apk_url,version_name",{headers:{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBva3hpeWxlYnd6b3h1bmNjdXdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2MDI2MDAsImV4cCI6MjExMDE3ODYwMH0.vmV5UzCIuF41tqrvyFN-OGeAnwxMlqdNTrFGrh7Gkuc",Authorization:"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBva3hpeWxlYnd6b3h1bmNjdXdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2MDI2MDAsImV4cCI6MjExMDE3ODYwMH0.vmV5UzCIuF41tqrvyFN-OGeAnwxMlqdNTrFGrh7Gkuc"}})
-.then(function(r){return r.json()}).then(function(a){if(a&&a[0]&&a[0].apk_url){dl.href=a[0].apk_url;document.getElementById('v').textContent='Version '+a[0].version_name+' · Sign in with your existing email and password.'}}).catch(function(){});
-</script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#101a35"><title>Download SUHAS Net Android App</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#101a35;font-family:system-ui,Arial,sans-serif;color:#fff}.c{width:min(100%,420px);padding:30px 24px;text-align:center;border-radius:22px;background:#192746;box-shadow:0 12px 40px #0005}img{width:84px;height:84px;border-radius:20px}h1{font-size:23px;margin:16px 0 8px}p{color:#cbd5e1;line-height:1.55}.b{display:block;margin-top:20px;padding:15px;border-radius:28px;background:#e5bd54;color:#17243c;text-decoration:none;font-weight:800}.s{font-size:12px;color:#aebbd0;margin-top:16px}</style></head><body><main class="c"><img src="assets/suhas-net-icon-192.png" alt="Suhas Net"><h1>SUHAS Net Android App</h1><p>Download the latest official native Android version. Open the downloaded APK and confirm installation.</p><a class="b" href="https://github.com/suhasgroup/SuhasNet/releases/download/latest/Suhas-Net.apk">Download / Install SUHAS Net</a><div class="s">Android will ask you to confirm installation.</div></main></body></html>
