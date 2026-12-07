@@ -120,5 +120,21 @@ body{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-
  });
 })();
 </script>
+<script>
+/* Ensure the public landing page registers the same versioned PWA worker as the rest of SUHAS GROUP. */
+(function(){
+ if(!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+ window.addEventListener('load', async function(){
+  try{
+   var response=await fetch('/release.json',{cache:'no-store'});
+   if(!response.ok) throw new Error('Release metadata unavailable');
+   var release=await response.json();
+   if(!release.version) throw new Error('Release version missing');
+   var workerUrl='/sw.js?v='+encodeURIComponent(release.version);
+   await navigator.serviceWorker.register(workerUrl,{scope:'/',updateViaCache:'none'});
+  }catch(error){console.warn('SUHAS GROUP PWA registration:',error);}
+ });
+})();
+</script>
 </body>
 </html>
