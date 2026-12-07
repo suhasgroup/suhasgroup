@@ -36,7 +36,7 @@ public final class UpdateCompleteReceiver extends BroadcastReceiver {
         .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(tap)
         .addAction(android.R.drawable.stat_sys_download_done, "Install now", tap);
       NotificationManagerCompat.from(c).notify(880051, b.build());
-      try { c.startActivity(UpdateInstaller.installIntent(apk)); } catch (Exception ignored) { } // works when the app is in front
+      try { UpdateInstaller.install(c, id); } catch (Exception ignored) { } // opens the installer when the app is in front
     } catch (SecurityException | IllegalStateException ignored) { }
   }
 }

@@ -39,6 +39,10 @@ public final class UpdateInstaller {
   /** Opens the installer. Returns false if Android still needs the "install unknown apps" permission. */
   public static boolean install(Context c, long id) {
     try {
+      android.content.SharedPreferences sp = c.getSharedPreferences(STATE, Context.MODE_PRIVATE);
+      long now = System.currentTimeMillis();
+      if (sp.getLong("install_id", -1) == id && now - sp.getLong("install_at", 0) < 15000) return true; // already opened
+      sp.edit().putLong("install_id", id).putLong("install_at", now).apply();
       DownloadManager dm = (DownloadManager) c.getSystemService(Context.DOWNLOAD_SERVICE);
       Uri apk = dm.getUriForDownloadedFile(id);
       if (apk == null) return false;

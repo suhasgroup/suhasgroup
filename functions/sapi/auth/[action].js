@@ -65,23 +65,6 @@ export async function onRequest({ request, env, params }) {
   const email = String(body.email || "").trim().toLowerCase();
   const action = params.action;
 
-  if (action === "diag") {
-    // Safe self-check (no secrets, no emails): shows whether login backup is wired correctly.
-    const out = { db: true, has: {}, hashes: {}, legacy: 0, imported: 0 };
-    for (const k of ["workos_api_key", "workos_client_id", "jwt_secret"]) out.has[k] = !!sec[k];
-    const rows = (await DB.prepare("select substr(password_hash,1,4) p, count(*) c, sum(imported) i from legacy_users group by p").all()).results || [];
-    for (const r of rows) { out.hashes[r.p || "none"] = r.c; out.legacy += r.c; out.imported += r.i || 0; }
-    try {
-      const w = await fetch("https://api.workos.com/user_management/users?limit=1", { headers: { Authorization: "Bearer " + sec.workos_api_key } });
-      out.workos_list_status = w.status;
-      const m = await fetch("https://api.workos.com/user_management/authenticate", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ client_id: sec.workos_client_id, client_secret: sec.workos_api_key, grant_type: "password", email: "diag@invalid.test", password: "x" }) });
-      out.workos_auth_probe_status = m.status; // 400/401/404 = key+client accepted, 401 with invalid_client = wrong key/client
-      try { out.workos_auth_probe_code = (await m.json()).code || null; } catch (_) {}
-    } catch (e) { out.workos_error = String(e && e.message || e); }
-    return json(out);
-  }
-
   if (action === "login") {
     const password = String(body.password || "");
     if (!email || !password) return json({ error: "missing_fields" }, 400);
@@ -114,7 +97,7 @@ export async function onRequest({ request, env, params }) {
         if (r.ok) break;
       }
     }
-    if (!r.ok) return json(body.debug === true ? { error: "invalid_credentials", dbg } : { error: "invalid_credentials" }, 401);
+    if (!r.ok) return json({ error: "invalid_credentials" }, 401);
     if (!row) {
       const id = crypto.randomUUID();
       await DB.prepare("insert into legacy_users(email,net_id,messenger_id,full_name,created_at,workos_id,imported) values(?,?,?,?,datetime('now'),?,1)")
