@@ -87,13 +87,13 @@ public class CallRingService extends Service {
 
     try {
       if (Build.VERSION.SDK_INT >= 29)
-        startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
+        startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
       else startForeground(NOTIFICATION_ID, n);
     } catch (Exception e) {
       try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID, n); } catch (Exception ignored) { }
     }
 
-    if (CallPrefs.wakeScreen(this) && !test) wakeScreen(ttl);
+    if (!test) wakeScreen(ttl);
     startRinging();
     handler.postDelayed(stopper, ttl);
     return START_NOT_STICKY;
@@ -118,14 +118,10 @@ public class CallRingService extends Service {
   private void startRinging() {
     AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
     int ringer = am == null ? AudioManager.RINGER_MODE_NORMAL : am.getRingerMode();
-    String mode = CallPrefs.mode(this);
-    boolean follow = CallPrefs.followSilent(this);
-    boolean wantSound = !CallPrefs.MODE_VIBRATE.equals(mode);
-    boolean wantVibe = !CallPrefs.MODE_RING.equals(mode);
-    if (follow) {
-      if (ringer == AudioManager.RINGER_MODE_SILENT) { wantSound = false; wantVibe = false; }
-      else if (ringer == AudioManager.RINGER_MODE_VIBRATE) { wantSound = false; wantVibe = true; }
-    }
+    // Incoming calls must alert with sound and vibration together.
+    // Do not let an old alert-mode preference silently disable one of the two.
+    boolean wantSound = true;
+    boolean wantVibe = true;
     if (wantVibe) startVibration();
     if (!wantSound) return;
     try {
@@ -147,10 +143,6 @@ public class CallRingService extends Service {
         if (gradual) rampVolume(start, target);
       });
       player.prepareAsync();
-      if (CallPrefs.MODE_RING_THEN_VIBRATE.equals(mode)) {
-        // Ring first, then keep only vibrating.
-        handler.postDelayed(() -> { stopPlayer(); if (vibrator == null) startVibration(); }, CallPrefs.ringFirstSecs(this) * 1000L);
-      }
     } catch (Exception e) { android.util.Log.w("SuhasMessenger", "ring failed", e); }
   }
 
