@@ -55,21 +55,26 @@ jobs:
           else
             gh release create native-apps-latest --title "SUHAS Native Apps" --notes-file /tmp/native-release-notes.md --target main
           fi
+          gh release upload native-apps-latest /tmp/native-apks/suhasnet/SuhasNet.apk --clobber
           gh release upload native-apps-latest /tmp/native-apks/suhasmess/SuhasMessenger.apk --clobber
-          # Retire the older duplicate Suhas Net installer.
-          gh release delete-asset native-apps-latest SuhasNet.apk --yes || true
 
       - name: Build SUHAS GROUP website and add native APKs
         run: |
           set -euo pipefail
           bash scripts/build-sites.sh /tmp/suhas-group-site
-          mkdir -p /tmp/suhas-group-site/suhasmess/download
+          mkdir -p /tmp/suhas-group-site/suhasnet/download /tmp/suhas-group-site/suhasmess/download
+          install -m 0644 /tmp/native-apks/suhasnet/SuhasNet.apk /tmp/suhas-group-site/suhasnet/download/SuhasNet.apk
           install -m 0644 /tmp/native-apks/suhasmess/SuhasMessenger.apk /tmp/suhas-group-site/suhasmess/download/SuhasMessenger.apk
+          cp suhasnet/download/index.html /tmp/suhas-group-site/suhasnet/download/index.html
+          cp suhasmess/download/index.html /tmp/suhas-group-site/suhasmess/download/index.html
+          test -s /tmp/suhas-group-site/suhasnet/download/SuhasNet.apk
           test -s /tmp/suhas-group-site/suhasmess/download/SuhasMessenger.apk
+          NV=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasnet-native/app/build.gradle | head -1 | grep -oE '[0-9]+')
+          NN=$(grep -E "versionName[[:space:]]+'" android-suhasnet-native/app/build.gradle | head -1 | sed -E "s/.*'([^']+)'.*/\\1/")
           MV=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
-          MN=$(grep -E "versionName[[:space:]]+'" android-suhasmessenger/app/build.gradle | head -1 | sed -E "s/.*'([^']+)'.*/\1/")
-          printf '{"versionCode":%s,"versionName":"%s","apk_url":"https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk"}\n' "$MV" "$MN" > /tmp/suhas-group-site/suhasmess/download/version.json
-          cat /tmp/suhas-group-site/suhasmess/download/version.json
+          MN=$(grep -E "versionName[[:space:]]+'" android-suhasmessenger/app/build.gradle | head -1 | sed -E "s/.*'([^']+)'.*/\\1/")
+          printf '{"versionCode":%s,"versionName":"%s","apk_url":"https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk"}\\n' "$NV" "$NN" > /tmp/suhas-group-site/suhasnet/download/version.json
+          printf '{"versionCode":%s,"versionName":"%s","apk_url":"https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk"}\\n' "$MV" "$MN" > /tmp/suhas-group-site/suhasmess/download/version.json
 
       - name: Read SUHAS GROUP Cloudflare Pages production branch
         id: pages
@@ -97,6 +102,7 @@ jobs:
           set -euo pipefail
           for url in \
             https://suhasgroup.pages.dev/suhasnet/download/ \
+            https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk \
             https://suhasgroup.pages.dev/suhasmess/download/ \
             https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk; do
             curl --fail --silent --show-error --location --output /dev/null "$url"
