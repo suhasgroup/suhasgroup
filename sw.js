@@ -119,6 +119,20 @@ self.addEventListener('fetch', function(e){
     return;
   }
 
+  // The PWA manifest must be network-first so installed clients never keep an obsolete install configuration.
+  if (requestUrl.pathname === '/manifest.json') {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(async function(response) {
+      if (response && response.ok) {
+        var manifestCache = await caches.open(CACHE);
+        await manifestCache.put(e.request, response.clone());
+      }
+      return response;
+    }).catch(async function() {
+      return cachedOrOffline(e.request, { ignoreSearch: true });
+    }));
+    return;
+  }
+
   // Messenger-only release metadata must always be fresh; it must not use the shared app cache.
   if (requestUrl.pathname === '/messenger-release.json') {
     e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(async function(){
