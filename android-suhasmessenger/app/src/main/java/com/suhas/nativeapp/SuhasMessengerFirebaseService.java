@@ -78,6 +78,18 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
       showMissedCall(caller,type,callerId);
       return;
     }
+    Intent ring=new Intent(this,CallRingService.class).setAction(CallRingService.ACTION_START)
+      .putExtra("call_id",callId).putExtra("caller_id",callerId).putExtra("caller_name",caller)
+      .putExtra("call_type",type).putExtra("ttl_ms",expires-System.currentTimeMillis());
+    try {
+      if(Build.VERSION.SDK_INT>=26)startForegroundService(ring); else startService(ring);
+    } catch(Exception e) {
+      android.util.Log.w("SuhasMessenger","ring service failed, using notification",e);
+      postFallbackCallNotification(callId,callerId,caller,type,expires);
+    }
+  }
+
+  private void postFallbackCallNotification(String callId,String callerId,String caller,String type,long expires) {
     String callChannel=ensureCallChannel();
     Uri deepLink=Uri.parse("suhasmessenger://call/"+callerId)
       .buildUpon().appendQueryParameter("type",type)

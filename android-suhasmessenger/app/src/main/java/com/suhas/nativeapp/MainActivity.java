@@ -251,6 +251,7 @@ public class MainActivity extends Activity {
       getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
       android.app.NotificationManager notifications=getSystemService(android.app.NotificationManager.class);
       if(notifications!=null)notifications.cancel(880041);
+      CallRingService.stop(this);
     }else{
       if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(false);setTurnScreenOn(false);}
       getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);

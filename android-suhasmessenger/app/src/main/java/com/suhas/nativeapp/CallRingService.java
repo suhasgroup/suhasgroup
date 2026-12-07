@@ -1,0 +1,177 @@
+package com.suhas.nativeapp;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import androidx.core.app.NotificationCompat;
+
+/** Foreground service that rings (looping ringtone + vibration) and wakes the screen for an incoming call. */
+public class CallRingService extends Service {
+  public static final String ACTION_START = "com.suhas.nativeapp.RING_START";
+  public static final String ACTION_STOP = "com.suhas.nativeapp.RING_STOP";
+  public static final int NOTIFICATION_ID = 880041;
+  private static final String RING_CHANNEL = "suhas_messenger_ring_v2";
+
+  private MediaPlayer player;
+  private Vibrator vibrator;
+  private PowerManager.WakeLock wake;
+  private final Handler handler = new Handler(Looper.getMainLooper());
+  private final Runnable stopper = this::shutdown;
+
+  public static void stop(Context c) {
+    try { c.stopService(new Intent(c, CallRingService.class)); } catch (Exception ignored) { }
+    try { ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).cancel(NOTIFICATION_ID); } catch (Exception ignored) { }
+  }
+
+  @Override public IBinder onBind(Intent i) { return null; }
+
+  @Override public int onStartCommand(Intent intent, int flags, int startId) {
+    if (intent == null || ACTION_STOP.equals(intent.getAction())) { shutdown(); return START_NOT_STICKY; }
+    String callId = intent.getStringExtra("call_id");
+    String callerId = intent.getStringExtra("caller_id");
+    String caller = intent.getStringExtra("caller_name");
+    String type = intent.getStringExtra("call_type");
+    long ttl = Math.max(5000, intent.getLongExtra("ttl_ms", 45000));
+    if (caller == null) caller = "SUHAS member";
+    boolean video = "video".equals(type);
+
+    Uri deepLink = Uri.parse("suhasmessenger://call/" + callerId).buildUpon()
+      .appendQueryParameter("type", video ? "video" : "audio")
+      .appendQueryParameter("incomingCall", callId).build();
+    Intent open = new Intent(this, MainActivity.class);
+    open.setAction(Intent.ACTION_VIEW);
+    open.setData(deepLink);
+    open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    PendingIntent answer = PendingIntent.getActivity(this, 880042, open,
+      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    Intent stopIntent = new Intent(this, CallRingService.class).setAction(ACTION_STOP);
+    PendingIntent dismiss = PendingIntent.getService(this, 880044, stopIntent,
+      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+    ensureChannel();
+    Notification n = new NotificationCompat.Builder(this, RING_CHANNEL)
+      .setSmallIcon(R.mipmap.ic_launcher)
+      .setContentTitle(video ? "Incoming video call" : "Incoming audio call")
+      .setContentText(caller + " is calling you")
+      .setCategory(NotificationCompat.CATEGORY_CALL)
+      .setPriority(NotificationCompat.PRIORITY_MAX)
+      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+      .setFullScreenIntent(answer, true)
+      .setContentIntent(answer)
+      .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)
+      .setTimeoutAfter(ttl)
+      .addAction(new NotificationCompat.Action.Builder(android.R.drawable.sym_action_call, "Answer", answer).build())
+      .addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismiss).build())
+      .build();
+
+    try {
+      if (Build.VERSION.SDK_INT >= 29)
+        startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
+      else startForeground(NOTIFICATION_ID, n);
+    } catch (Exception e) {
+      try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID, n); } catch (Exception ignored) { }
+    }
+
+    wakeScreen(ttl);
+    startRinging();
+    handler.removeCallbacks(stopper);
+    handler.postDelayed(stopper, ttl);
+    return START_NOT_STICKY;
+  }
+
+  private void wakeScreen(long ttl) {
+    try {
+      PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+      if (pm == null) return;
+      if (wake != null && wake.isHeld()) wake.release();
+      wake = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
+        "suhasmessenger:incomingcall");
+      wake.acquire(Math.min(ttl, 60000));
+    } catch (Exception ignored) { }
+  }
+
+  private void startRinging() {
+    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+    int mode = am == null ? AudioManager.RINGER_MODE_NORMAL : am.getRingerMode();
+    if (mode != AudioManager.RINGER_MODE_SILENT) startVibration();
+    if (mode != AudioManager.RINGER_MODE_NORMAL) return;
+    try {
+      String saved = getSharedPreferences("suhas_call_settings", MODE_PRIVATE).getString("ringtone_uri", "");
+      Uri uri = saved.isEmpty() ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE) : Uri.parse(saved);
+      stopPlayer();
+      player = new MediaPlayer();
+      player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+      try { player.setDataSource(this, uri); }
+      catch (Exception e) { player.reset(); player.setDataSource(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)); }
+      player.setLooping(true);
+      player.setOnPreparedListener(MediaPlayer::start);
+      player.prepareAsync();
+    } catch (Exception e) { android.util.Log.w("SuhasMessenger", "ring failed", e); }
+  }
+
+  private void startVibration() {
+    try {
+      vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+      if (vibrator == null || !vibrator.hasVibrator()) return;
+      long[] pattern = {0, 800, 600, 800, 600, 1200, 900};
+      if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0),
+        new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+      else vibrator.vibrate(pattern, 0);
+    } catch (Exception ignored) { }
+  }
+
+  private void stopPlayer() {
+    try { if (player != null) { player.stop(); player.release(); } } catch (Exception ignored) { }
+    player = null;
+  }
+
+  private void shutdown() {
+    handler.removeCallbacks(stopper);
+    stopPlayer();
+    try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) { }
+    try { if (wake != null && wake.isHeld()) wake.release(); } catch (Exception ignored) { }
+    try { stopForeground(true); } catch (Exception ignored) { }
+    try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(NOTIFICATION_ID); } catch (Exception ignored) { }
+    stopSelf();
+  }
+
+  @Override public void onDestroy() {
+    handler.removeCallbacks(stopper);
+    stopPlayer();
+    try { if (vibrator != null) vibrator.cancel(); } catch (Exception ignored) { }
+    try { if (wake != null && wake.isHeld()) wake.release(); } catch (Exception ignored) { }
+    super.onDestroy();
+  }
+
+  private void ensureChannel() {
+    if (Build.VERSION.SDK_INT < 26) return;
+    NotificationManager nm = getSystemService(NotificationManager.class);
+    if (nm == null) return;
+    NotificationChannel ch = new NotificationChannel(RING_CHANNEL, "Incoming calls (ringing)", NotificationManager.IMPORTANCE_HIGH);
+    ch.setDescription("Rings and vibrates for incoming Suhas Messenger calls");
+    ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+    ch.setSound(null, null);       // sound/vibration are played by the service so they loop
+    ch.enableVibration(false);
+    ch.setBypassDnd(true);
+    nm.createNotificationChannel(ch);
+  }
+}
