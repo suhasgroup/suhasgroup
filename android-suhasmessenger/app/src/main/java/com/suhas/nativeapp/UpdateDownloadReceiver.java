@@ -20,7 +20,8 @@ public final class UpdateDownloadReceiver extends BroadcastReceiver {
     int versionCode = intent.getIntExtra("version_code", 0);
 
     if (apkUrl == null ||
-        !apkUrl.startsWith("https://github.com/suhasgroup/suhasgroup/releases/download/") ||
+        !(apkUrl.startsWith("https://github.com/suhasgroup/suhasgroup/releases/download/") ||
+          apkUrl.startsWith("https://suhasgroup.pages.dev/")) ||
         apkName == null || !apkName.endsWith(".apk")) {
       Toast.makeText(context, "Update link is invalid. Please try again later.", Toast.LENGTH_LONG).show();
       return;

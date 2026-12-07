@@ -66,6 +66,10 @@ jobs:
           mkdir -p /tmp/suhas-group-site/suhasmess/download
           install -m 0644 /tmp/native-apks/suhasmess/SuhasMessenger.apk /tmp/suhas-group-site/suhasmess/download/SuhasMessenger.apk
           test -s /tmp/suhas-group-site/suhasmess/download/SuhasMessenger.apk
+          MV=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
+          MN=$(grep -E "versionName[[:space:]]+'" android-suhasmessenger/app/build.gradle | head -1 | sed -E "s/.*'([^']+)'.*/\1/")
+          printf '{"versionCode":%s,"versionName":"%s","apk_url":"https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk"}\n' "$MV" "$MN" > /tmp/suhas-group-site/suhasmess/download/version.json
+          cat /tmp/suhas-group-site/suhasmess/download/version.json
 
       - name: Read SUHAS GROUP Cloudflare Pages production branch
         id: pages

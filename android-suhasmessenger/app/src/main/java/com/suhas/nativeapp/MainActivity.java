@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
     getWindow().setNavigationBarColor(Color.WHITE);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     UpdateNotifier.start(this,isMessenger()?"suhasmessenger-latest":"suhasnet-latest",appName());
+    UpdateNotifier.promptIfNewer(this);
     requestStartupPermissions();
     refreshNativeFcmToken();
     try{
