@@ -110,13 +110,25 @@ body{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-
 <script>
 (function(){
  var promptEvent=null,button=document.getElementById('install-app');
- window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();promptEvent=event;});
+ if(!button)return;
+ function isInstalled(){return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
+ if(isInstalled()){button.hidden=true;return;}
+ button.textContent='Install Now';
+ window.addEventListener('beforeinstallprompt',function(event){
+  event.preventDefault();promptEvent=event;button.textContent='Install Now';button.disabled=false;
+ });
+ window.addEventListener('appinstalled',function(){promptEvent=null;button.hidden=true;});
  button.addEventListener('click',async function(){
-  if(promptEvent){var event=promptEvent;promptEvent=null;await event.prompt();return;}
+  if(promptEvent){
+   var event=promptEvent;promptEvent=null;
+   try{await event.prompt();var choice=await event.userChoice;if(choice&&choice.outcome==='accepted'){button.textContent='Installed';button.hidden=true;}else{button.textContent='Install Now';}}
+   catch(error){button.textContent='Install Now';console.warn('SUHAS GROUP install prompt:',error);}
+   return;
+  }
   var ua=navigator.userAgent||'';
-  if(/android/i.test(ua)) alert('Chrome menu (⋮) থেকে Install app অথবা Add to Home screen নির্বাচন করুন।');
-  else if(/iphone|ipad|ipod/i.test(ua)) alert('Share menu থেকে Add to Home Screen নির্বাচন করুন।');
-  else alert('Browser menu থেকে Install App নির্বাচন করুন, যদি অপশনটি থাকে।');
+  if(/android/i.test(ua)) alert('Install prompt এখনো প্রস্তুত নয়। Chrome-এর ⋮ মেনু খুলে Install app নির্বাচন করুন। Add to Home screen দেখালে Chrome-এর Install app অপশনটি থাকলে সেটি ব্যবহার করুন।');
+  else if(/iphone|ipad|ipod/i.test(ua)) alert('Safari/Browser Share menu থেকে Add to Home Screen নির্বাচন করুন।');
+  else alert('Browser menu থেকে Install SUHAS GROUP নির্বাচন করুন, যদি অপশনটি থাকে।');
  });
 })();
 </script>
