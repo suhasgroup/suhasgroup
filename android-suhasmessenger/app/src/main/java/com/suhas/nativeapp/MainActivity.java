@@ -112,7 +112,11 @@ public class MainActivity extends Activity {
   // so audio/video calls do not trigger a permission dialog at call time.
   private void requestStartupPermissions(){
     android.content.SharedPreferences prefs=getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE);
-    if(prefs.getBoolean("asked_v2",false)){requestFullScreenCallAccess();return;}
+    if(prefs.getBoolean("asked_v2",false)){
+      requestFullScreenCallAccess();
+      requestBatteryExemptionOnce();
+      return;
+    }
     ArrayList<String> missing=new ArrayList<>();
     if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
       missing.add(Manifest.permission.CAMERA);
@@ -125,16 +129,28 @@ public class MainActivity extends Activity {
       missing.add(Manifest.permission.BLUETOOTH_CONNECT);
     if(Build.VERSION.SDK_INT>=33){if(checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.READ_MEDIA_AUDIO);}
     else if(checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.READ_EXTERNAL_STORAGE);
-    prefs.edit().putBoolean("asked_v2",true).apply();
-    if(!missing.isEmpty())requestPermissions(missing.toArray(new String[0]),704);
-    else requestFullScreenCallAccess();
+    if(!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]),704);
+    else {
+      prefs.edit().putBoolean("asked_v2",true).apply();
+      requestFullScreenCallAccess();
+      requestBatteryExemptionOnce();
+    }
   }
 
-  private void requestBatteryExemption(){
+  private void requestBatteryExemptionOnce(){
+    if(!isMessenger())return;
+    android.content.SharedPreferences prefs=getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE);
+    if(prefs.getBoolean("battery_prompted_v1",false))return;
+    android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+    if(pm==null||pm.isIgnoringBatteryOptimizations(getPackageName()))return;
+    prefs.edit().putBoolean("battery_prompted_v1",true).apply();
     try{
-      android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
-      if(pm!=null&&!pm.isIgnoringBatteryOptimizations(getPackageName()))
-        startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:"+getPackageName())));
+      new AlertDialog.Builder(this).setTitle("Allow incoming calls in the background")
+        .setMessage("To receive SUHAS Messenger calls while the screen is off, allow the app to run without battery restrictions.")
+        .setPositiveButton("Allow",(d,w)->{
+          try{startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:"+getPackageName())));}
+          catch(Exception e){try{startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}catch(Exception ignored){}}
+        }).setNegativeButton("Later",null).show();
     }catch(Exception ignored){}
   }
   private void requestFullScreenCallAccess(){
@@ -539,7 +555,10 @@ public class MainActivity extends Activity {
     }catch(Exception e){Toast.makeText(this,"Could not save this ringtone. Choose another audio file.",Toast.LENGTH_LONG).show();}
   }
 
-  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==704){requestFullScreenCallAccess();requestBatteryExemption();}if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
+  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==704){
+      getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE).edit().putBoolean("asked_v2",true).apply();
+      requestFullScreenCallAccess();requestBatteryExemptionOnce();
+    }if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
   @Override protected void onActivityResult(int code,int result,Intent data){
     super.onActivityResult(code,result,data);
     if(code==CALLER_RINGTONE_FILE_REQUEST&&result==RESULT_OK&&data!=null&&data.getData()!=null){
