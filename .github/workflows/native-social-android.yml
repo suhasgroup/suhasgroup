@@ -143,5 +143,7 @@ jobs:
             gh release create native-apps-latest dist/SuhasMessenger.apk --title "SUHAS Native Apps" --notes "$NOTES" --target "$GITHUB_SHA"
           fi
           gh release upload native-apps-latest dist/SuhasMessenger.apk --clobber
-          # The older duplicate "Suhas Net" installer is retired; the official Suhas Net app is distributed from /suhasnet/download/.
-          gh release delete-asset native-apps-latest SuhasNet.apk --yes || true
+          NET_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasnet-native/app/build.gradle | head -1 | grep -oE '[0-9]+')
+          MESSENGER_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
+          NOTES="SuhasNet versionCode: ${NET_VERSION_CODE}; SuhasMessenger versionCode: ${MESSENGER_VERSION_CODE}"
+          gh release upload native-apps-latest dist/SuhasNet.apk --clobber
