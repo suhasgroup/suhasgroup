@@ -5,7 +5,7 @@
   "description": "SUHAS GROUP — Careers, Social, Messenger and SUHAS AI.",
   "lang": "en",
   "dir": "ltr",
-  "start_url": "/",
+  "start_url": "/main-menu",
   "scope": "/",
   "display": "standalone",
   "display_override": [
