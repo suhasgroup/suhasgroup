@@ -1,4 +1,5 @@
 name: Native SuhasNet and SuhasMessenger Signed Android APKs
+# Keep both native projects building together for their paired install pages.
 
 on:
   push:
