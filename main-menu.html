@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b2855"><title>Main Menu | SUHAS GROUP</title><link rel="stylesheet" href="assets/styles.css"><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b2855"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/assets/icon-192.png"><title>Main Menu | SUHAS GROUP</title><link rel="stylesheet" href="assets/styles.css"><style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;width:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#06152f;color:#fff}
 body{overflow-x:hidden}
@@ -190,6 +190,12 @@ body{position:fixed;inset:0}
 @media(max-width:600px){
   .ambient-showcase{height:clamp(170px,29svh,260px);flex:0 1 260px;min-height:160px}
 }
+
+/* PWA install control for direct Main Menu visitors */
+#sg-main-menu-install{position:fixed;z-index:100;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:190px;max-width:calc(100vw - 32px);padding:13px 22px;border:1px solid #ffe6a1;border-radius:14px;background:linear-gradient(180deg,#ffe59b,#e9b944 55%,#bd8120);color:#211600;font:900 14px/1.2 Inter,Arial,sans-serif;box-shadow:0 4px 0 #805414,0 10px 24px #0007,inset 0 1px 0 #fff9;cursor:pointer}
+#sg-main-menu-install[hidden]{display:none!important}
+#sg-main-menu-install:active{transform:translate(-50%,2px)}
+@media(prefers-reduced-motion:reduce){#sg-main-menu-install{transition:none}}
 </style></head><body><main class="menu-wrap"><div class="welcome-stars"></div><section class="welcome-stage" aria-label="Welcome to SUHAS GROUP"><div class="welcome-orbit"></div><div class="logo-halo"><img src="assets/logo.png" alt="SUHAS GROUP logo"></div><div class="welcome-kicker">A world of opportunities</div><h1 class="welcome-title"><span>Welcome to</span>SUHAS GROUP</h1><div class="welcome-divider"></div><p class="welcome-subtitle">One vision. One community. Endless possibilities.<br>We are delighted to have you with us.</p><div class="welcome-values"><span>Careers</span><span>Quality</span><span>Design</span><span>Innovation</span></div>
 <section class="ambient-showcase" id="suhas-ambient-showcase" aria-label="SUHAS GROUP visual showcase">
   <video id="suhas-ambient-video" class="ambient-video" muted playsinline autoplay preload="none" aria-label="SUHAS GROUP cinematic showcase"></video>
@@ -205,4 +211,32 @@ body{position:fixed;inset:0}
   <div class="ambient-caption" aria-live="polite"><span>SUHAS GROUP</span><b id="ambient-caption-title">A world of opportunities</b></div>
 </section>
 <section class="onboarding-scene" id="new-member-onboarding" aria-label="New member welcome animation"><div class="handshake-stage">
-<div class="handshake-glow"></div><div class="suhas-balloons"><span class="suhas-balloon"><img src="assets/logo.png" alt="SUHAS"></span><span class="suhas-balloon gold">SUHAS</span><span class="suhas-balloon"><img src="assets/logo.png" alt="SUHAS"></span><span class="suhas-balloon gold">GROUP</span></div></div><div class="welcome-cta-wrap"><a class="create-profile-cta" href="profile.html?setup=1"><span class="cta-icon">✦</span><span><strong>Create SUHAS Profile</strong></span><span class="cta-arrow">→</span></a></div></section></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/config.js"></script><script src="assets/auth.js?v=20261111-welcome-onboarding"></script><script src="assets/script.js?v=20261111-welcome-onboarding"></script><script src="assets/welcome-onboarding.js?v=6"></script><script src="assets/update-manager.js" defer></script></body>
+<div class="handshake-glow"></div><div class="suhas-balloons"><span class="suhas-balloon"><img src="assets/logo.png" alt="SUHAS"></span><span class="suhas-balloon gold">SUHAS</span><span class="suhas-balloon"><img src="assets/logo.png" alt="SUHAS"></span><span class="suhas-balloon gold">GROUP</span></div></div><div class="welcome-cta-wrap"><a class="create-profile-cta" href="profile.html?setup=1"><span class="cta-icon">✦</span><span><strong>Create SUHAS Profile</strong></span><span class="cta-arrow">→</span></a></div></section></section></main><button id="sg-main-menu-install" type="button">Install SUHAS GROUP App</button><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/config.js"></script><script src="assets/auth.js?v=20261111-welcome-onboarding"></script><script src="assets/script.js?v=20261111-welcome-onboarding"></script><script src="assets/welcome-onboarding.js?v=6"></script><script src="assets/update-manager.js" defer></script>
+<script>
+/* Main Menu PWA: explicit root-scope registration and browser install prompt. */
+(function(){
+ var btn=document.getElementById('sg-main-menu-install');
+ if(!btn) return;
+ var deferred=null;
+ function isInstalled(){return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
+ if(isInstalled()){btn.hidden=true;return;}
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;btn.textContent='Install SUHAS GROUP App';btn.hidden=false;});
+ window.addEventListener('appinstalled',function(){deferred=null;btn.hidden=true;});
+ btn.addEventListener('click',async function(){
+  if(deferred){var promptEvent=deferred;deferred=null;await promptEvent.prompt();try{await promptEvent.userChoice;}catch(e){}return;}
+  var ua=navigator.userAgent||'';
+  if(/android/i.test(ua)) alert('Chrome menu (⋮) খুলে Install app অথবা Add to Home screen নির্বাচন করুন।');
+  else if(/iphone|ipad|ipod/i.test(ua)) alert('Share menu খুলে Add to Home Screen নির্বাচন করুন।');
+  else alert('Browser menu থেকে Install SUHAS GROUP নির্বাচন করুন, যদি অপশনটি থাকে।');
+ });
+ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load',function(){
+   fetch('/release.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('release unavailable');return r.json();}).then(function(info){
+    var version=encodeURIComponent(info.version||'current');
+    return navigator.serviceWorker.register('/sw.js?v='+version,{scope:'/',updateViaCache:'none'});
+   }).catch(function(err){console.warn('SUHAS GROUP PWA setup:',err);});
+  });
+ }
+})();
+</script>
+</body>
