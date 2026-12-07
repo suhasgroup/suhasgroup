@@ -134,16 +134,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test -s dist/SuhasNet.apk
           test -s dist/SuhasMessenger.apk
-          MESSENGER_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
-          NOTES="SuhasMessenger versionCode: ${MESSENGER_VERSION_CODE}"
+          NOTES="Signed SUHAS NET and SUHAS Messenger Android APKs"
           if gh release view native-apps-latest >/dev/null 2>&1; then
             gh release edit native-apps-latest --title "SUHAS Native Apps" --notes "$NOTES"
           else
             gh release create native-apps-latest dist/SuhasMessenger.apk --title "SUHAS Native Apps" --notes "$NOTES" --target "$GITHUB_SHA"
           fi
           gh release upload native-apps-latest dist/SuhasMessenger.apk --clobber
-          NET_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasnet-native/app/build.gradle | head -1 | grep -oE '[0-9]+')
-          MESSENGER_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
-          NOTES="SuhasNet versionCode: ${NET_VERSION_CODE}; SuhasMessenger versionCode: ${MESSENGER_VERSION_CODE}"
           gh release upload native-apps-latest dist/SuhasNet.apk --clobber
