@@ -66,14 +66,9 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
     String caller=data.getOrDefault("caller_name","SUHAS member");
     long expires=parseExpiry(data.get("expires_at"));
     if (expires<=0) return;
-    JSONObject invite=fetchInvite(callId);
-    if (invite!=null) {
-      String status=invite.optString("status","");
-      if ("no_session".equals(status)) return;
-      expires=parseExpiry(invite.optString("expires_at",data.get("expires_at")));
-      if (!"ringing".equals(status) && !"expired".equals(status)) return;
-      if ("expired".equals(status)) expires=0;
-    }
+    // Start the ringing foreground service immediately. A network/session lookup
+    // before startForeground can time out while the phone is dozing and lose the call.
+    // The authenticated invite is created server-side and its expiry is in high-priority FCM.
     if (expires<=System.currentTimeMillis()) {
       showMissedCall(caller,type,callerId);
       return;
