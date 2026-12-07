@@ -403,14 +403,15 @@ function renderSettings(b){const silent=localStorage.getItem('sm-silent')==='1',
  g('#sm-restore-hidden').addEventListener('click',()=>{localStorage.removeItem('sm-hidden');refreshList();toast('Hidden chats restored')})}
 // ---------------- call settings ----------------
 function injectCallSettingsCss(){if(document.getElementById('sm-cs-css'))return;const s=document.createElement('style');s.id='sm-cs-css';s.textContent=`
-.sm-cs{position:fixed;inset:0;z-index:99990;background:#f0f2f5;display:flex;flex-direction:column;font:15px/1.4 Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#050505}
-.sm-cs-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-bottom:1px solid #e4e6eb;flex:none}
-.sm-cs-hd b{font-size:18px;font-weight:700}.sm-cs-hd button{border:0;background:#f0f2f5;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#050505}
+.sm-cs,.sm-cs *,.sm-cs *::before,.sm-cs *::after{box-sizing:border-box}.sm-cs svg.ic{width:18px;height:18px;flex:none;color:#9aa0a6;display:block}.sm-cs .rw{min-width:0}.sm-cs .rw .tx{overflow-wrap:anywhere}
+.sm-cs{position:fixed;inset:0;z-index:99990;background:#eef1f5;display:flex;flex-direction:column;overflow:hidden;font:15px/1.4 Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#050505}
+.sm-cs-hd{display:flex;align-items:center;gap:10px;padding:max(env(safe-area-inset-top,0px),34px) 14px 10px;background:#fff;border-bottom:1px solid #e4e6eb;flex:none;box-shadow:0 1px 3px #0000000d}
+.sm-cs-hd b{font-size:18px;font-weight:700}.sm-cs-hd button{border:0;background:#f0f2f5;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#050505;flex:none;padding:0}.sm-cs-hd button svg.ic{color:#050505;width:20px;height:20px}
 .sm-cs-hd .ic{width:20px;height:20px}
-.sm-cs-bd{flex:1;overflow:auto;padding:12px 0 40px;-webkit-overflow-scrolling:touch}
-.sm-cs h3{margin:16px 16px 6px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#65676b;font-weight:700}
-.sm-cs .grp{background:#fff;border-top:1px solid #e4e6eb;border-bottom:1px solid #e4e6eb}
-.sm-cs .rw{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #f0f2f5;width:100%;text-align:left;border-left:0;border-right:0;border-top:0;background:#fff;font:inherit;color:inherit}
+.sm-cs-bd{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 56px);-webkit-overflow-scrolling:touch}
+.sm-cs h3{margin:18px 6px 8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#65676b;font-weight:700}
+.sm-cs .grp{background:#fff;border:1px solid #e4e6eb;border-radius:14px;overflow:hidden}
+.sm-cs .rw{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid #f0f2f5;width:100%;margin:0;text-align:left;border-left:0;border-right:0;border-top:0;background:#fff;font:inherit;color:inherit}
 .sm-cs .rw:last-child{border-bottom:0}.sm-cs .rw .tx{flex:1;min-width:0}.sm-cs .rw .tx b{display:block;font-weight:600;font-size:15px}.sm-cs .rw .tx small{display:block;color:#65676b;font-size:12.5px;line-height:1.35}
 .sm-cs .rd{width:22px;height:22px;border-radius:50%;border:2px solid #b0b3b8;flex:none;display:grid;place-items:center}.sm-cs .rw.on .rd{border-color:#0084ff}.sm-cs .rw.on .rd::after{content:"";width:11px;height:11px;border-radius:50%;background:#0084ff}
 .sm-cs .sl{padding:10px 16px 14px;background:#fff;border-bottom:1px solid #f0f2f5}.sm-cs .sl:last-child{border-bottom:0}
@@ -425,8 +426,9 @@ function injectCallSettingsCss(){if(document.getElementById('sm-cs-css'))return;
 .sm-cs .st{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:12px;flex:none}.sm-cs .st.ok{background:#e3f6e8;color:#1c7c36}.sm-cs .st.fix{background:#fde8ec;color:#c4122f}
 .sm-cs .btns{display:flex;gap:10px;padding:14px 16px;background:#fff}.sm-cs .btns button{flex:1;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:700}
 .sm-cs .btns .pri{background:#0084ff;color:#fff}.sm-cs .btns .sec{background:#e4e6eb;color:#050505}.sm-cs .btns .dng{background:#fde8ec;color:#c4122f}
+.sm-cs .upd{margin:8px 0 4px;padding:14px;border-radius:14px;background:#fff4e5;border:1px solid #ffd8a8;color:#7a4300;display:flex;flex-direction:column;gap:6px}.sm-cs .upd b{font-size:15px}.sm-cs .upd span{font-size:13px;line-height:1.4}.sm-cs .upd a{align-self:flex-start;margin-top:4px;background:#0a66c2;color:#fff;text-decoration:none;font-weight:700;padding:9px 14px;border-radius:10px;font-size:14px}
 .sm-cs .note{padding:10px 16px;color:#65676b;font-size:12.5px}
-@media (prefers-color-scheme:dark){.sm-cs{background:#18191a;color:#e4e6eb}.sm-cs-hd,.sm-cs .grp,.sm-cs .rw,.sm-cs .sl,.sm-cs .chips,.sm-cs .btns{background:#242526;border-color:#3a3b3c}.sm-cs-hd button{background:#3a3b3c;color:#e4e6eb}.sm-cs .chips button{background:#242526;color:#e4e6eb;border-color:#4e4f50}.sm-cs .rw .tx small,.sm-cs h3,.sm-cs .note{color:#b0b3b8}.sm-cs .btns .sec{background:#3a3b3c;color:#e4e6eb}}
+@media (prefers-color-scheme:dark){.sm-cs-hd button svg.ic{color:#e4e6eb}.sm-cs{background:#18191a;color:#e4e6eb}.sm-cs-hd,.sm-cs .grp,.sm-cs .rw,.sm-cs .sl,.sm-cs .chips,.sm-cs .btns{background:#242526;border-color:#3a3b3c}.sm-cs-hd button{background:#3a3b3c;color:#e4e6eb}.sm-cs .chips button{background:#242526;color:#e4e6eb;border-color:#4e4f50}.sm-cs .rw .tx small,.sm-cs h3,.sm-cs .note{color:#b0b3b8}.sm-cs .btns .sec{background:#3a3b3c;color:#e4e6eb}}
 `;document.head.appendChild(s)}
 function openCallSettings(){
  injectCallSettingsCss();const N=window.SuhasNative;
@@ -442,10 +444,10 @@ function openCallSettings(){
  const VP={classic:[0,800,600,800,600,1200,900],short:[0,300,250,300,250,300,900],long:[0,1500,700],heartbeat:[0,120,140,120,900],pulse:[0,500,200,500,200,500,200,500,1200]};
  const swRow=(id,t,sub,on)=>`<label class="rw"><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="sw"><input id="${id}" type="checkbox" ${on?'checked':''}><i></i></span></label>`;
  const hRow=(k,t,sub)=>{const ok=health[k]!==false;return`<button class="rw" data-fix="${k}"><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="st ${ok?'ok':'fix'}">${ok?'Good':'Fix'}</span></button>`};
- function render(){load();const m=cfg.alert_mode,ringy=m!=='vibrate',vibey=m!=='ring';
+ function render(){const _sc=d.querySelector('.sm-cs-bd'),_st=_sc?_sc.scrollTop:0;load();const m=cfg.alert_mode,ringy=m!=='vibrate',vibey=m!=='ring';
   const vol=cfg.volume<0?100:cfg.volume;
   d.innerHTML=`<div class="sm-cs-hd"><button data-x aria-label="Back">${ic('back')}</button><b>Call settings</b></div><div class="sm-cs-bd">
-  ${native?'':'<div class="note">Open this page in the SUHAS Messenger Android app (latest version) to change device call alerts.</div>'}
+  ${native?'':'<div class="upd"><b>Update needed</b><span>This version of the app cannot save call alerts, test them or open phone settings. Install the latest Suhas Messenger to use these controls.</span><a href="/suhasmess/download/">Get the latest app</a></div>'}
   <h3>Incoming call alert</h3><div class="grp">${modes.map(([v,t,s])=>`<button class="rw ${m===v?'on':''}" data-mode="${v}"><span class="rd"></span><span class="tx"><b>${t}</b><small>${s}</small></span></button>`).join('')}
    ${m==='ring_then_vibrate'?`<div class="sl"><div class="top">Ring for first<span id="v-rf">${cfg.ring_first_secs} sec</span></div><input id="s-rf" type="range" min="3" max="30" step="1" value="${cfg.ring_first_secs}"></div>`:''}</div>
   ${ringy?`<h3>Ringtone</h3><div class="grp">
@@ -471,7 +473,7 @@ function openCallSettings(){
   <h3>Test</h3><div class="grp"><div class="btns"><button class="pri" id="b-test">Test call alert</button><button class="sec" id="b-stop">Stop</button></div>
    <div class="btns"><button class="dng" id="b-reset">Reset to default</button></div></div>
   <div class="note">Settings are saved on this device and apply to the next incoming call.</div></div>`;
-  wire()}
+  wire();const _nb=d.querySelector('.sm-cs-bd');if(_nb&&_st)_nb.scrollTop=_st}
  function wire(){
   d.querySelector('[data-x]').onclick=()=>{try{N&&N.stopCallAlert&&N.stopCallAlert()}catch(e){}d.remove()};
   d.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{set('alert_mode',b.dataset.mode);render()});
