@@ -138,12 +138,12 @@ public final class UpdateNotifier {
 
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
           .setSmallIcon(android.R.drawable.stat_sys_download_done)
-          .setContentTitle("Software Updated")
+          .setContentTitle("System updated")
           .setContentText("A new version of " + appName + " is ready to download.")
           .setPriority(NotificationCompat.PRIORITY_DEFAULT)
           .setAutoCancel(true)
           .setContentIntent(pending)
-          .addAction(android.R.drawable.stat_sys_download_done, "Install Now", pending);
+          .addAction(android.R.drawable.stat_sys_download_done, "Update now", pending);
 
         NotificationManagerCompat.from(context).notify(packageName.hashCode(), notification.build());
         return Result.success();
