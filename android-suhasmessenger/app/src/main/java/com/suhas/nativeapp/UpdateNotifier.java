@@ -104,12 +104,12 @@ public final class UpdateNotifier {
 
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
           .setSmallIcon(android.R.drawable.stat_sys_download_done)
-          .setContentTitle("Software Updated")
+          .setContentTitle("System updated")
           .setContentText("A new version of " + appName + " is ready to download.")
           .setPriority(NotificationCompat.PRIORITY_DEFAULT)
           .setAutoCancel(true)
           .setContentIntent(pending)
-          .addAction(android.R.drawable.stat_sys_download_done, "Install Now", pending);
+          .addAction(android.R.drawable.stat_sys_download_done, "Update now", pending);
 
         NotificationManagerCompat.from(context).notify(packageName.hashCode(), notification.build());
         return Result.success();
@@ -227,7 +227,7 @@ public final class UpdateNotifier {
     android.widget.LinearLayout tx = new android.widget.LinearLayout(a);
     tx.setOrientation(android.widget.LinearLayout.VERTICAL); tx.setPadding(dp(a, 14), 0, 0, 0);
     android.widget.TextView t1 = new android.widget.TextView(a);
-    t1.setText("Software updated"); t1.setTextSize(20); t1.setTypeface(null, android.graphics.Typeface.BOLD); t1.setTextColor(0xFF101828);
+    t1.setText("System updated"); t1.setTextSize(20); t1.setTypeface(null, android.graphics.Typeface.BOLD); t1.setTextColor(0xFF101828);
     android.widget.TextView t2 = new android.widget.TextView(a);
     t2.setText(app + (l.versionName.isEmpty() ? "" : "  ·  v" + l.versionName)); t2.setTextSize(13); t2.setTextColor(0xFF667085);
     tx.addView(t1); tx.addView(t2);
@@ -239,7 +239,7 @@ public final class UpdateNotifier {
     msg.setPadding(0, dp(a, 14), 0, dp(a, 16));
     box.addView(msg);
     final android.widget.Button go = new android.widget.Button(a);
-    go.setText("Install now"); go.setAllCaps(false); go.setTextColor(android.graphics.Color.WHITE); go.setTextSize(16); go.setTypeface(null, android.graphics.Typeface.BOLD);
+    go.setText("Update now"); go.setAllCaps(false); go.setTextColor(android.graphics.Color.WHITE); go.setTextSize(16); go.setTypeface(null, android.graphics.Typeface.BOLD);
     android.graphics.drawable.GradientDrawable gb = new android.graphics.drawable.GradientDrawable();
     gb.setColor(0xFF0A66C2); gb.setCornerRadius(dp(a, 14)); go.setBackground(gb);
     box.addView(go, new android.widget.LinearLayout.LayoutParams(-1, dp(a, 52)));
@@ -250,7 +250,7 @@ public final class UpdateNotifier {
     go.setOnClickListener(v -> {
       go.setEnabled(false); go.setText("Downloading…");
       final long id = UpdateInstaller.startDownload(a, l.apkUrl, l.apkName.replace(".apk", "-v" + l.versionCode + ".apk"), app, l.versionCode);
-      if (id < 0) { go.setEnabled(true); go.setText("Install now"); Toast.makeText(a, "Could not start the download. Try again.", Toast.LENGTH_LONG).show(); return; }
+      if (id < 0) { go.setEnabled(true); go.setText("Update now"); Toast.makeText(a, "Could not start the download. Try again.", Toast.LENGTH_LONG).show(); return; }
       final android.content.BroadcastReceiver done = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
           if (i.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return;
