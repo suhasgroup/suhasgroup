@@ -31,10 +31,10 @@ public final class UpdateCompleteReceiver extends BroadcastReceiver {
       }
       NotificationCompat.Builder b = new NotificationCompat.Builder(c, "suhas_update_ready")
         .setSmallIcon(android.R.drawable.stat_sys_download_done)
-        .setContentTitle("Software updated")
-        .setContentText("Tap Install now to finish updating " + BuildConfig.APP_NAME + ".")
+        .setContentTitle("System updated")
+        .setContentText("Tap Update now to install the latest " + BuildConfig.APP_NAME + " version.")
         .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(tap)
-        .addAction(android.R.drawable.stat_sys_download_done, "Install now", tap);
+        .addAction(android.R.drawable.stat_sys_download_done, "Update now", tap);
       NotificationManagerCompat.from(c).notify(880051, b.build());
       try { UpdateInstaller.install(c, id); } catch (Exception ignored) { } // opens the installer when the app is in front
     } catch (SecurityException | IllegalStateException ignored) { }

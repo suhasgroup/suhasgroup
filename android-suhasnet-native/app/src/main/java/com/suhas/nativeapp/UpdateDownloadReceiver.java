@@ -38,7 +38,9 @@ public final class UpdateDownloadReceiver extends BroadcastReceiver {
       request.setAllowedOverMetered(true);
       request.setAllowedOverRoaming(false);
       request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, apkName);
-      manager.enqueue(request);
+      long downloadId = manager.enqueue(request);
+      context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
+        .edit().putLong("download_id", downloadId).apply();
 
       if (versionCode > 0) {
         context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
