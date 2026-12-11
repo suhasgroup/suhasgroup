@@ -105,7 +105,6 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
       .setFullScreenIntent(answer,true)
       .setContentIntent(answer)
       .setOngoing(true).setAutoCancel(false)
-      .setTimeoutAfter(Math.max(1000,expires-System.currentTimeMillis()))
       .addAction(new NotificationCompat.Action.Builder(
         android.R.drawable.sym_action_call,"Answer",answer).build());
     try { NotificationManagerCompat.from(this).notify(CALL_NOTIFICATION_ID,b.build()); }
