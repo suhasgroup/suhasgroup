@@ -536,7 +536,7 @@ async function vSearch(q,v){
 // ---------- messaging (shared Suhas Messenger module) ----------
 function setBadge(k,n){['b-'+k,'b-'+k+'2'].forEach(i=>{const b=$(i);if(!b)return;b.textContent=n>99?'99+':n;b.style.display=n?'block':'none'})}
 async function unreadMsgs(){try{await window.SuhasMessenger.refresh()}catch(e){}}
-async function startMsg(other){try{location.hash='#/messaging/'+await window.SuhasMessenger.findConv(other)}catch(e){toast(e.message,true)}}
+async function startMsg(other){try{if(window.SuhasNative&&typeof window.SuhasNative.openMessengerChat==='function'){window.SuhasNative.openMessengerChat(other);return}location.hash='#/messaging/'+await window.SuhasMessenger.findConv(other)}catch(e){toast(e.message,true)}}
 async function startCallTo(other,video){try{if(window.SuhasNative&&typeof window.SuhasNative.openMessengerCall==='function'){window.SuhasNative.openMessengerCall(other,video?'video':'audio');return}const id=await window.SuhasMessenger.findConv(other);window.SuhasMessenger.startCall(other,video,id)}catch(e){toast(e.message,true)}}
 async function vMsg(arg,v){
  // Full-screen Messenger experience (own header, 3-dot menu and bottom navigation); Suhas Net chrome is hidden.

@@ -24,6 +24,7 @@
   <activity android:name="com.suhas.nativeapp.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:launchMode="singleTop">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
    <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="suhasmessenger" android:host="call"/></intent-filter>
+   <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="suhasmessenger" android:host="chat"/></intent-filter>
   </activity>
   <service android:name="com.suhas.nativeapp.CallRingService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
   <receiver android:name="com.suhas.nativeapp.UpdateDownloadReceiver" android:exported="false"/>
