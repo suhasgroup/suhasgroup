@@ -6,8 +6,8 @@ android {
   applicationId 'com.suhasNet.app'
   minSdk 24
   targetSdk 35
-  versionCode 8
-  versionName '2.3.3-native'
+  versionCode 9
+  versionName '2.3.4-native'
   buildConfigField "String", "APP_NAME", "\"Suhas Net\""
   buildConfigField "String", "APP_KIND", "\"net\""
   buildConfigField "String", "PEER_APP_ID", "\"com.suhasMessenger.app\""
