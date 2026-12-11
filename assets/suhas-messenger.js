@@ -614,13 +614,13 @@ M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
    if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(m.sender_id),{body:mediaKind(m.body)?'Sent an attachment':m.body,icon:photo(m.sender_id)})}catch(e){}}
    if(!document.hidden&&!(root&&document.body.contains(root)))toast('💬 '+nm(m.sender_id)+': '+(mediaKind(m.body)?'Sent an attachment':(m.body||'').slice(0,60)))}).subscribe();
  prewarmIce();
- await initCalls();loadConvs();await resumePendingCall();startCallWatch()};
+ await initCalls();loadConvs();if(pendingIncomingCallIntent){const id=pendingIncomingCallIntent;pendingIncomingCallIntent=null;await resumePendingCall(id)}else await resumePendingCall();startCallWatch()};
 M.mount=mount;M.open=open;
 M.findConv=async function(uid){const id=await findConv(uid);try{localStorage.setItem('sm-hidden',JSON.stringify(hidSet().filter(x=>x!==id)))}catch(e){}return id};
 M.popMenu=popMenu;M.modal=modal;M.closeModal=closeModal;
 M.refresh=refreshList;M.isOnline=id=>online.has(id);
 // ================= CALLS (WebRTC, signalling over Supabase Realtime broadcast + DB invites) =================
-let call=null,inCh=null,dbCh=null,outCh={},ring=null,icePromise=null,iceCache=null,iceAt=0,watchT=null;
+let call=null,inCh=null,dbCh=null,outCh={},ring=null,icePromise=null,iceCache=null,iceAt=0,watchT=null,pendingIncomingCallIntent=null;
 const seen=new Set();
 const IN_APP=/\bwv\b|SuhasGroupApp/i.test(navigator.userAgent||'');
 const MESSENGER_NATIVE=/SuhasMessengerNative/i.test(navigator.userAgent||'');
@@ -736,7 +736,7 @@ function updateCallStatus(callId,status){
   .then(({error})=>{if(error)console.warn('Call status update failed:',error.message)}).catch(()=>{});
 }
 async function resumePendingCall(requestedCallId){
- if(call)return;
+ if(call||!sb||!me)return;
  let query=sb.from('suhas_call_invites').select('call_id,caller_id,conversation_id,is_video,status,expires_at')
   .eq('recipient_id',me).eq('status','ringing').gt('expires_at',new Date().toISOString())
   .order('created_at',{ascending:false}).limit(1);
@@ -747,17 +747,17 @@ async function resumePendingCall(requestedCallId){
  if(data)await onSignal('invite',{from:data.caller_id,callId:data.call_id,video:!!data.is_video,conv:data.conversation_id});
  }
  // Android call intents are delivered into the existing WebView without reloading it.
- M.handleIncomingCallIntent=function(callId){if(!callId)return;resumePendingCall(callId).catch(e=>console.warn('Could not open incoming call:',e))};
+ M.handleIncomingCallIntent=function(callId){if(!callId)return;if(!sb||!me){pendingIncomingCallIntent=callId;return}resumePendingCall(callId).catch(e=>console.warn('Could not open incoming call:',e))};
  M.startCall=async function(other,video,conv){
  if(call)return toast('You are already in a call.',true);
  let c=null,local=null;
  try{
   prewarmIce();chOut(other);
-  // Request camera/microphone immediately from the user's tap, before any network wait.
-  local=await media(video);await profs([other]);
-  if(call){local.getTracks().forEach(t=>t.stop());nativeCallAudioMode(false);return}
-  c=call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,speaker:false,camOff:false,facing:'user',q:[]};
+  c=call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local:null,remote:null,muted:false,speaker:false,camOff:false,facing:'user',q:[]};
   seen.add(c.id);callUi();drawCall();tone(true,'outgoing');
+  // Show outgoing UI immediately while requesting microphone/camera.
+  local=await media(video);if(call!==c){local.getTracks().forEach(t=>t.stop());nativeCallAudioMode(false);return}c.local=local;
+  await profs([other]);if(call!==c)return;drawCall();
   // Ring the other phone right away; the DB row, relay setup and push run in parallel.
   const rowP=sb.from('suhas_call_invites').insert({call_id:c.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing',...(MESSENGER_NATIVE?{expires_at:new Date(Date.now()+24*60*60*1000).toISOString()}:{})});
   signal(other,'invite',{callId:c.id,video,conv});
@@ -774,7 +774,7 @@ async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accept
 async function onSignal(ev,p){
  if(ev==='invite'){if(!p.callId||!p.from||p.from===me)return;if(seen.has(p.callId))return;seen.add(p.callId);if(seen.size>200)seen.delete(seen.values().next().value);
   if(call){updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}
-  prewarmIce();call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,muted:false,speaker:false,q:[]};const c=call;await profs([p.from]);if(call!==c)return;callUi();drawCall();tone(true);
+  prewarmIce();call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,muted:false,speaker:false,q:[]};const c=call;callUi();drawCall();tone(true);profs([p.from]).then(()=>{if(call===c)drawCall()}).catch(e=>console.warn('Caller profile unavailable:',e));
   signal(p.from,'ringing',{callId:p.callId});
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
   if(!MESSENGER_NATIVE)c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-in')endCall('reject',true)},45000);return}
