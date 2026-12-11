@@ -810,7 +810,7 @@ function drawGroupCall(){
  const g=groupCall,d=document.getElementById('sm-group-call');if(!g||!d)return;
  const rows=[{id:me,local:true,stream:g.local},...Array.from(g.peers.entries()).map(([id,p])=>({id,stream:p.stream,status:p.status}))];
  const tiles=rows.map(p=>'<div style="position:relative;min-height:130px;border-radius:14px;overflow:hidden;background:#142b48;display:flex;align-items:center;justify-content:center;flex-direction:column">'+
- (g.video?'<video data-gvideo="'+p.id+'" autoplay playsinline '+(p.local?'muted':'')+' style="width:100%;height:100%;min-height:130px;object-fit:cover;position:absolute;inset:0"></video>':'<div style="font-size:34px;font-weight:800">'+esc((nm(p.id)||'?').slice(0,1).toUpperCase())+'</div>')+
+ (g.video?'<video data-gvideo="'+p.id+'" autoplay playsinline '+(p.local?'muted':'')+' style="width:100%;height:100%;min-height:130px;object-fit:cover;position:absolute;inset:0"></video>':'<div style="font-size:34px;font-weight:800">'+esc((nm(p.id)||'?').slice(0,1).toUpperCase())+'</div>'+(p.local?'':'<audio data-gaudio="'+p.id+'" autoplay playsinline></audio>'))+
  '<span style="position:absolute;bottom:8px;left:8px;background:#0009;border-radius:8px;padding:4px 7px;font-size:12px">'+esc(p.id===me?'You':nm(p.id))+'</span></div>').join('');
  d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 2px"><b style="font-size:18px">SUHAS Group Call</b><span style="font-size:12px;color:#b8c8dc">'+(g.video?'Video':'Audio')+' · '+rows.length+'/8</span></div>'+
  '<div id="sm-group-status" style="text-align:center;padding:8px;color:#b8c8dc">'+(g.state==='incoming'?'Incoming group call':g.state==='connecting'?'Connecting…':'Connected participants')+'</div>'+
@@ -818,7 +818,7 @@ function drawGroupCall(){
  '<div style="display:flex;justify-content:center;gap:12px;padding:18px 0 12px;flex-wrap:wrap">'+
  (g.state==='incoming'?'<button data-gaccept style="border:0;border-radius:24px;padding:14px 22px;background:#16a34a;color:#fff;font-weight:700">Accept</button><button data-gdecline style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">Decline</button>':
  '<button data-gmute style="border:0;border-radius:24px;padding:14px 18px;background:'+(g.muted?'#b45309':'#24476d')+';color:#fff">'+(g.muted?'Unmute':'Mute')+'</button><button data-gspeaker style="border:0;border-radius:24px;padding:14px 18px;background:#24476d;color:#fff">Speaker</button><button data-gend style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">'+(g.host?'End call':'Leave')+'</button>')+'</div>';
- rows.forEach(p=>{if(!p.stream)return;const v=d.querySelector('[data-gvideo="'+p.id+'"]');if(v){v.srcObject=p.stream;v.play&&v.play().catch(()=>{})}});
+ rows.forEach(p=>{if(!p.stream)return;const v=d.querySelector('[data-gvideo="'+p.id+'"]');if(v){v.srcObject=p.stream;v.play&&v.play().catch(()=>{})}const a=d.querySelector('[data-gaudio="'+p.id+'"]');if(a){a.srcObject=p.stream;a.play&&a.play().catch(()=>{})}});
 }
 async function startGroupCallPicker(){
  if(call||groupCall)return toast('End the current call before starting another.',true);
@@ -846,10 +846,11 @@ async function createGroupCall(invitees,video){
 }
 async function onGroupSignal(ev,p){
  if(ev==='group-invite'){
-  if(!p.callId||groupCall)return;
+  if(!p.callId)return;
   const chk=await sb.from('suhas_group_call_participants').select('call_id,status').eq('call_id',p.callId).eq('user_id',me).maybeSingle();
   if(chk.error||!chk.data||chk.data.status!=='invited')return;
   const callRow=await sb.from('suhas_group_calls').select('id,created_by,is_video,status').eq('id',p.callId).maybeSingle();if(callRow.error||!callRow.data||callRow.data.status==='ended')return;
+  if(call||groupCall){await sb.from('suhas_group_call_participants').update({status:'declined',updated_at:new Date().toISOString()}).eq('call_id',p.callId).eq('user_id',me);groupSignal(callRow.data.created_by,'group-decline',{callId:p.callId,from:me});return}
   const g={id:p.callId,host:callRow.data.created_by,video:!!callRow.data.is_video,host:false,state:'incoming',local:null,peers:new Map(),muted:false,speaker:false};groupCall=g;await profs([g.host]);groupOverlay();drawGroupCall();if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Incoming SUHAS group call',{body:g.video?'Video group call':'Audio group call',icon:photo(g.host),requireInteraction:true})}catch(e){}}return;
  }
  const g=groupCall;if(!g||p.callId!==g.id||!p.from||p.from===me)return;
