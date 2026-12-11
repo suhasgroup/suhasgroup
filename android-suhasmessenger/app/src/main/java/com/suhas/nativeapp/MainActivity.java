@@ -325,7 +325,15 @@ public class MainActivity extends Activity {
   }
   @Override protected void onNewIntent(Intent intent){
     super.onNewIntent(intent);setIntent(intent);readCallIntent(intent);
-    if(messengerWebView!=null)messengerWebView.loadUrl(messengerLaunchUrl());
+    if(messengerWebView==null)return;
+    if(!pendingIncomingCallId.isEmpty()){
+      // Avoid destroying an active WebRTC session by reloading the WebView for a call intent.
+      final String callId=pendingIncomingCallId;
+      messengerWebView.evaluateJavascript("(function(){return !!(window.SuhasMessenger&&window.SuhasMessenger.handleIncomingCallIntent)})()",ready->{
+        if("true".equals(ready))messengerWebView.evaluateJavascript("window.SuhasMessenger.handleIncomingCallIntent('"+callId+"')",null);
+        else messengerWebView.loadUrl(messengerLaunchUrl());
+      });
+    }else messengerWebView.loadUrl(messengerLaunchUrl());
   }
   private boolean routeMessengerUrl(Uri u){
     String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
