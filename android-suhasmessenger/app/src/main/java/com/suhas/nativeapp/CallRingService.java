@@ -137,8 +137,10 @@ public class CallRingService extends Service {
 
   private String cacheSelectedRingtone(Uri uri) {
     try {
+      String source = uri == null ? "" : uri.toString();
       String cached = CallPrefs.sp(this).getString("ringtone_file", "");
-      if (!cached.isEmpty() && new File(cached).isFile() && new File(cached).length() > 0) return cached;
+      String cachedSource = CallPrefs.sp(this).getString("ringtone_file_source", "");
+      if (!cached.isEmpty() && source.equals(cachedSource) && new File(cached).isFile() && new File(cached).length() > 0) return cached;
       if (uri == null) return "";
       File target = new File(getFilesDir(), "incoming-call-ringtone");
       File temp = new File(getFilesDir(), "incoming-call-ringtone.tmp");
@@ -149,8 +151,11 @@ public class CallRingService extends Service {
         while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
         out.flush();
       }
-      if (temp.length() <= 0 || (!temp.renameTo(target) && !target.isFile())) return "";
-      CallPrefs.sp(this).edit().putString("ringtone_file", target.getAbsolutePath()).apply();
+      if (temp.length() <= 0) return "";
+      if (target.exists() && !target.delete()) return "";
+      if (!temp.renameTo(target)) return "";
+      CallPrefs.sp(this).edit().putString("ringtone_file", target.getAbsolutePath())
+        .putString("ringtone_file_source", source).apply();
       return target.getAbsolutePath();
     } catch (Exception e) {
       android.util.Log.w("SuhasMessenger", "Could not cache selected ringtone for background playback", e);
