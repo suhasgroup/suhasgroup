@@ -763,7 +763,7 @@ M.startCall=async function(other,video,conv){
   const {error:rowError}=await rowP;if(rowError)throw rowError;
   sendCallPush(c.id).then(push=>{if(call===c&&!push.sent)toast('Calling… the other user has not enabled background notifications on this device.')}).catch(err=>console.warn('Background call push failed:',err));
   await c.pcReady;
-  c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-out')endCall('end',true)},45000);
+  c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-out'&&!MESSENGER_NATIVE)endCall('end',true)},45000);
  }catch(e){toast(e.message||'Could not start the call',true);if(c&&call===c)signal(c.peer,'end',{callId:c.id});try{local&&local.getTracks().forEach(t=>t.stop())}catch(_){}cleanup()}};
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accepting)return;c.accepting=true;tone(false);
  try{c.local=await media(c.video);if(call!==c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}nativeCallAudioMode(false);return}await mkPc(c);if(call!==c){nativeCallAudioMode(false);return}updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id});if(window.SuhasNative&&typeof window.SuhasNative.stopCallAlert==='function')window.SuhasNative.stopCallAlert()}
@@ -782,7 +782,7 @@ async function onSignal(ev,p){
  else if(ev==='offer'&&!c.outgoing){if(!c.pc)return;await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[];const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);signal(c.peer,'answer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
  else if(ev==='answer'&&c.outgoing){if(!c.pc)return;await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[]}
  else if(ev==='ice'){if(c.pc&&c.pc.remoteDescription)await c.pc.addIceCandidate(p.cand).catch(()=>{});else c.q.push(p.cand)}
- else if(ev==='reject'||ev==='busy'){updateCallStatus(c.id,ev==='busy'?'busy':'rejected');toast(ev==='busy'?nm(c.peer)+' is on another call':nm(c.peer)+' declined the call',true);logCall(c,(c.video?'📹 ':'📞 ')+(ev==='busy'?'Call — user busy':'Call declined'));cleanup()}
+ else if(ev==='reject'||ev==='busy'){updateCallStatus(c.id,ev==='busy'?'busy':'rejected');toast(ev==='busy'?nm(c.peer)+' is on another call':'Your call was rejected',true);logCall(c,(c.video?'📹 ':'📞 ')+(ev==='busy'?'Call — user busy':'Call declined'));cleanup()}
  else if(ev==='end'){updateCallStatus(c.id,'completed');const secs=c.secs||0;if(c.outgoing)logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):(c.video?'📹 Missed video call':'📞 Missed audio call'));toast('Call ended');cleanup()}}
 function connGuard(c){clearTimeout(c.ct);c.ct=setTimeout(()=>{if(call===c&&c.state==='connecting'){toast('Call could not connect. Check internet on both phones and try again.',true);endCall('end')}},30000)}
 function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='reject'?'reject':'end',{callId:c.id});
