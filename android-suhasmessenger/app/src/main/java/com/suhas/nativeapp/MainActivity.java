@@ -373,6 +373,18 @@ public class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=26)startForegroundService(ring);else startService(ring);
       }catch(Exception e){Toast.makeText(MainActivity.this,"Could not start the test alert.",Toast.LENGTH_LONG).show();}});
     }
+    @JavascriptInterface public void startIncomingCallAlert(String callId,String callerId,String callerName,String callType){
+      if(!isMessenger())return;
+      runOnUiThread(()->{
+        try{
+          Intent ring=new Intent(MainActivity.this,CallRingService.class).setAction(CallRingService.ACTION_START)
+            .putExtra("call_id",callId==null?"":callId).putExtra("caller_id",callerId==null?"":callerId)
+            .putExtra("caller_name",callerName==null?"SUHAS member":callerName)
+            .putExtra("call_type","video".equals(callType)?"video":"audio").putExtra("ttl_ms",45000L);
+          if(Build.VERSION.SDK_INT>=26)startForegroundService(ring);else startService(ring);
+        }catch(Exception e){android.util.Log.e("SuhasMessenger","Could not start native incoming-call ringtone",e);}
+      });
+    }
     @JavascriptInterface public void stopCallAlert(){runOnUiThread(()->CallRingService.stop(MainActivity.this));}
     @JavascriptInterface public String getCallHealth(){
       try{
