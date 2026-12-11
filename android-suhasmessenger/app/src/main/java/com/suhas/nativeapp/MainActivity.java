@@ -254,7 +254,14 @@ public class MainActivity extends Activity {
   private void readCallIntent(Intent intent){
     pendingPeer="";pendingCallType="";pendingIncomingCallId="";pendingPeerEmail="";
     Uri data=intent==null?null:intent.getData();
-    if(data==null||!"suhasmessenger".equalsIgnoreCase(data.getScheme())||!"call".equalsIgnoreCase(data.getHost()))return;
+    if(data==null||!"suhasmessenger".equalsIgnoreCase(data.getScheme()))return;
+    String host=data.getHost()==null?"":data.getHost().toLowerCase();
+    if("chat".equals(host)){
+      String chatUid=data.getLastPathSegment();
+      if(chatUid!=null&&chatUid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))pendingPeer=chatUid;
+      return;
+    }
+    if(!"call".equals(host))return;
     String em=data.getQueryParameter("email");
     if(em!=null&&em.matches("(?i)[^@\\s]+@[^@\\s]+\\.[^@\\s]+")){pendingPeerEmail=em;String t0=data.getQueryParameter("type");pendingCallType="video".equalsIgnoreCase(t0)?"video":"audio";}
     String uid=data.getLastPathSegment();

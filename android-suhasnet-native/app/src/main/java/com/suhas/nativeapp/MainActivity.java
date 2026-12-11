@@ -207,6 +207,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
     @JavascriptInterface public void refreshComplete(){runOnUiThread(()->finishNetRefresh());}
     @JavascriptInterface public void openMessengerCall(String uid,String type){if(!validHandoffUid(uid))return;String mode="video".equalsIgnoreCase(type)?"video":"audio";runOnUiThread(()->{Intent open=new Intent(Intent.ACTION_VIEW,Uri.parse("suhasmessenger://call/"+uid+"?type="+mode));open.setPackage(BuildConfig.PEER_APP_ID);try{startActivity(open);}catch(ActivityNotFoundException e){Toast.makeText(MainActivity.this,"Install or update SUHAS Messenger Native to place calls.",Toast.LENGTH_LONG).show();}});}
+    @JavascriptInterface public void openMessengerChat(String uid){if(!validHandoffUid(uid))return;runOnUiThread(()->{Intent open=new Intent(Intent.ACTION_VIEW,Uri.parse("suhasmessenger://chat/"+uid));open.setPackage(BuildConfig.PEER_APP_ID);try{startActivity(open);}catch(ActivityNotFoundException e){Toast.makeText(MainActivity.this,"Install SUHAS Messenger to message this person.",Toast.LENGTH_LONG).show();}});}
   }
   @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(!isMessenger()&&messengerWebView!=null)messengerWebView.loadUrl(netLaunchUrl(intent));}
 
