@@ -67,14 +67,20 @@ public class MainActivity extends Activity {
   }
 
   private void requestUpdateNotifications(){
-    if(android.os.Build.VERSION.SDK_INT>=33 &&
-       checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-      android.content.SharedPreferences prefs=getSharedPreferences("suhas_update_permission",MODE_PRIVATE);
-      if(!prefs.getBoolean("asked",false)){
-        prefs.edit().putBoolean("asked",true).apply();
-        requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},703);
-      }
+    if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)return;
+    android.content.SharedPreferences prefs=getSharedPreferences("suhas_update_permission",MODE_PRIVATE);
+    boolean requested=prefs.getBoolean("requested",false);
+    if(requested && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)){
+      new AlertDialog.Builder(this).setTitle("Enable update notifications")
+        .setMessage("Allow notifications so this app can alert you when its own update is ready.")
+        .setPositiveButton("Open Settings",(d,w)->{
+          try{Intent i=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);}
+          catch(Exception ignored){}
+        }).setNegativeButton("Later",null).show();
+      return;
     }
+    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},713);
   }
 
   private GradientDrawable bg(String c,int r){GradientDrawable d=new GradientDrawable();d.setColor(Color.parseColor(c));d.setCornerRadius(r);return d;}
@@ -179,7 +185,7 @@ public class MainActivity extends Activity {
   }
   @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){
     super.onRequestPermissionsResult(code,p,g);
-    if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}
+    if(code==713){getSharedPreferences("suhas_update_permission",MODE_PRIVATE).edit().putBoolean("requested",true).apply();return;}if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}
   }
   @Override protected void onActivityResult(int code,int result,Intent data){
     super.onActivityResult(code,result,data);
