@@ -1,4 +1,5 @@
-/* Suhas Messenger — chat + audio/video calls on Supabase (Realtime + WebRTC).
+/* Native call UI reliability: queue incoming intents and render both call screens immediately.
+   Suhas Messenger — chat + audio/video calls on Supabase (Realtime + WebRTC).
    Used by social.html (Messaging tab) and messenger.html (standalone). */
 (function(){
 'use strict';
