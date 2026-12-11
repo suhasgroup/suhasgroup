@@ -658,14 +658,14 @@ function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60)
 function callUi(){let d=document.getElementById('sm-call');if(d)d.remove();d=document.createElement('div');d.id='sm-call';d.className='sm-call';document.body.appendChild(d);return d}
 const cbtn=(act,icon,label,cls)=>`<button class="cb2 ${cls||''}" data-act="${act}" aria-label="${label}"><span class="ci">${ic(icon)}</span><small>${label}</small></button>`;
 function drawCall(){const d=document.getElementById('sm-call');if(!d||!call)return;const c=call,vid=c.video;
- const status=c.state==='ringing-out'?(c.ringing?'Ringing…':'Calling…'):c.state==='ringing-in'?(vid?'Incoming video call':'Incoming audio call'):c.state==='connecting'?'Connecting…':fmt(c.secs||0);
- d.className='sm-call '+(vid?'vid':'aud')+(c.state==='live'?' live':'')+(c.state==='ringing-in'||c.state==='ringing-out'||c.state==='connecting'?' ringing':'');
- const incoming=c.state==='ringing-in';
- const ctl=incoming?`<div class="ctl incoming">${cbtn('decline','phone','Decline','dec')}${cbtn('accept',vid?'video':'phone','Accept','acc')}</div>`:`<div class="ctl">${cbtn('mute',c.muted?'micoff':'mic',c.muted?'Unmute':'Mute',c.muted?'off':'')}${vid?cbtn('cam',c.camOff?'videooff':'video',c.camOff?'Camera on':'Camera off',c.camOff?'off':'')+cbtn('flip','flip','Flip'):''}${cbtn('end','phone','End','end')}</div>`;
+ const incoming=c.state==='ringing-in',outgoing=c.outgoing&&c.state==='ringing-out';
+ const status=outgoing?(c.ringing?'Ringing…':'Calling…'):incoming?'Incoming Call':c.state==='connecting'?'Connecting…':fmt(c.secs||0);
+ d.className='sm-call '+(vid?'vid':'aud')+(c.state==='live'?' live':'')+(incoming||outgoing||c.state==='connecting'?' ringing':'');
+ const ctl=incoming?`<div class="ctl incoming">${cbtn('decline','phone','Decline','dec')}${cbtn('accept',vid?'video':'phone','Accept','acc')}</div>`:`<div class="ctl">${cbtn('mute',c.muted?'micoff':'mic',c.muted?'Unmute':'Mute',c.muted?'off':'')}${cbtn('speaker',c.speaker?'speaker':'speakeroff','Loud Speaker',c.speaker?'on':'off')}${vid?cbtn('cam',c.camOff?'videooff':'video',c.camOff?'Camera on':'Camera off',c.camOff?'off':'')+cbtn('flip','flip','Flip'):''}${cbtn('reject','phone','Reject','end')}</div>`;
  d.innerHTML=`<div class="bgimg" style="background-image:url('${esc(photo(c.peer))}')"></div>${vid?'<video class="rv" autoplay playsinline></video><video class="lv" autoplay playsinline muted></video>':'<audio class="ra" autoplay playsinline></audio>'}<div class="who">${vid&&c.state==='live'?'':`<div class="pv"><i></i><i></i><i></i><img src="${esc(photo(c.peer))}" alt="" onerror="this.src='${DEF}'"></div>`}<h2>${esc(nm(c.peer))}</h2><div class="s" id="sm-cs">${status}</div></div>${ctl}`;
  const rv=d.querySelector('video.rv'),lv=d.querySelector('video.lv'),ra=d.querySelector('audio.ra');
  if(c.remote){if(rv){rv.srcObject=c.remote;rv.play&&rv.play().catch(()=>{})}if(ra){ra.srcObject=c.remote;ra.play&&ra.play().catch(()=>{})}}if(c.local&&lv){lv.srcObject=c.local;lv.play&&lv.play().catch(()=>{})}
- d.onclick=e=>{const el=d.querySelector('audio.ra,video.rv');if(el&&el.paused)el.play&&el.play().catch(()=>{});const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='accept')acceptCall();else if(a==='decline')endCall('reject');else if(a==='end')endCall('end');else if(a==='mute'){c.muted=!c.muted;c.local&&c.local.getAudioTracks().forEach(t=>t.enabled=!c.muted);drawCall()}else if(a==='cam'){c.camOff=!c.camOff;c.local&&c.local.getVideoTracks().forEach(t=>t.enabled=!c.camOff);drawCall()}else if(a==='flip')flipCam()}}
+ d.onclick=e=>{const el=d.querySelector('audio.ra,video.rv');if(el&&el.paused)el.play&&el.play().catch(()=>{});const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='accept')acceptCall();else if(a==='decline')endCall('reject');else if(a==='end'||a==='reject')endCall('end');else if(a==='mute'){c.muted=!c.muted;c.local&&c.local.getAudioTracks().forEach(t=>t.enabled=!c.muted);drawCall()}else if(a==='speaker'){c.speaker=!c.speaker;try{if(window.SuhasNative&&window.SuhasNative.setCallSpeakerphone)window.SuhasNative.setCallSpeakerphone(c.speaker)}catch(err){}drawCall()}else if(a==='cam'){c.camOff=!c.camOff;c.local&&c.local.getVideoTracks().forEach(t=>t.enabled=!c.camOff);drawCall()}else if(a==='flip')flipCam()}}
 async function flipCam(){if(!call||!call.local)return;try{call.facing=call.facing==='user'?'environment':'user';const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.facing}});const nt=s.getVideoTracks()[0];const snd=call.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(snd)await snd.replaceTrack(nt);call.local.getVideoTracks().forEach(t=>{t.stop();call.local.removeTrack(t)});call.local.addTrack(nt);drawCall()}catch(e){toast('Could not switch camera',true)}}
 function nativeCallAudioMode(enabled){
  try{const bridge=window.SuhasNative;if(!bridge)return;if(enabled&&typeof bridge.beginCallAudioMode==='function')bridge.beginCallAudioMode();if(!enabled&&typeof bridge.endCallAudioMode==='function')bridge.endCallAudioMode()}catch(e){console.warn('Native call audio mode:',e)}
@@ -751,10 +751,10 @@ M.startCall=async function(other,video,conv){
   // Request camera/microphone immediately from the user's tap, before any network wait.
   local=await media(video);await profs([other]);
   if(call){local.getTracks().forEach(t=>t.stop());nativeCallAudioMode(false);return}
-  c=call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};
+  c=call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,speaker:false,camOff:false,facing:'user',q:[]};
   seen.add(c.id);callUi();drawCall();tone(true,'outgoing');
   // Ring the other phone right away; the DB row, relay setup and push run in parallel.
-  const rowP=sb.from('suhas_call_invites').insert({call_id:c.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing'});
+  const rowP=sb.from('suhas_call_invites').insert({call_id:c.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing',expires_at:new Date(Date.now()+24*60*60*1000).toISOString()});
   signal(other,'invite',{callId:c.id,video,conv});
   c.pcReady=mkPc(c);c.pcReady.catch(()=>{});
   const {error:rowError}=await rowP;if(rowError)throw rowError;
@@ -769,10 +769,10 @@ async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accept
 async function onSignal(ev,p){
  if(ev==='invite'){if(!p.callId||!p.from||p.from===me)return;if(seen.has(p.callId))return;seen.add(p.callId);if(seen.size>200)seen.delete(seen.values().next().value);
   if(call){updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}
-  prewarmIce();call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,q:[]};const c=call;await profs([p.from]);if(call!==c)return;callUi();drawCall();tone(true);
+  prewarmIce();call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,muted:false,speaker:false,q:[]};const c=call;await profs([p.from]);if(call!==c)return;callUi();drawCall();tone(true);
   signal(p.from,'ringing',{callId:p.callId});
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
-  c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-in')endCall('reject',true)},45000);return}
+  return}
  if(!call||p.callId!==call.id||p.from!==call.peer)return;const c=call;
  if(ev==='ringing'){if(c.outgoing&&c.state==='ringing-out'){c.ringing=true;const el=document.getElementById('sm-cs');if(el)el.textContent='Ringing…'}return}
  if(ev==='accept'&&c.outgoing){if(c.accepted)return;c.accepted=true;clearTimeout(c.to);c.state='connecting';drawCall();connGuard(c);tone(false);try{await c.pcReady}catch(e){return}const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);signal(c.peer,'offer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
