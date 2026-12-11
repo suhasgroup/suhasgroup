@@ -20,6 +20,9 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.Person;
 
@@ -132,27 +135,81 @@ public class CallRingService extends Service {
     return v < 0 ? 1f : Math.max(0.05f, v / 100f);
   }
 
+  private String cacheSelectedRingtone(Uri uri) {
+    try {
+      String source = uri == null ? "" : uri.toString();
+      String cached = CallPrefs.sp(this).getString("ringtone_file", "");
+      String cachedSource = CallPrefs.sp(this).getString("ringtone_file_source", "");
+      if (!cached.isEmpty() && source.equals(cachedSource) && new File(cached).isFile() && new File(cached).length() > 0) return cached;
+      if (uri == null) return "";
+      File target = new File(getFilesDir(), "incoming-call-ringtone");
+      File temp = new File(getFilesDir(), "incoming-call-ringtone.tmp");
+      try (InputStream in = getContentResolver().openInputStream(uri);
+           FileOutputStream out = new FileOutputStream(temp)) {
+        if (in == null) return "";
+        byte[] buffer = new byte[8192]; int count;
+        while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+        out.flush();
+      }
+      if (temp.length() <= 0) return "";
+      if (target.exists() && !target.delete()) return "";
+      if (!temp.renameTo(target)) return "";
+      CallPrefs.sp(this).edit().putString("ringtone_file", target.getAbsolutePath())
+        .putString("ringtone_file_source", source).apply();
+      return target.getAbsolutePath();
+    } catch (Exception e) {
+      android.util.Log.w("SuhasMessenger", "Could not cache selected ringtone for background playback", e);
+      return "";
+    }
+  }
+
   private void startRinging() {
-    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-    int ringer = am == null ? AudioManager.RINGER_MODE_NORMAL : am.getRingerMode();
-    // Incoming calls must alert with sound and vibration together.
-    // Do not let an old alert-mode preference silently disable one of the two.
-    boolean wantSound = true;
-    boolean wantVibe = true;
-    if (wantVibe) startVibration();
-    if (!wantSound) return;
+    // The selected ringtone and vibration are mandatory for every incoming call;
+    // do not let an older alert-mode preference or the web-app silent toggle mute them.
+    startVibration();
     try {
       String saved = CallPrefs.sp(this).getString("ringtone_uri", "");
-      Uri uri = saved.isEmpty() ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE) : Uri.parse(saved);
+      Uri defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+      Uri uri = saved.isEmpty() ? defaultUri : Uri.parse(saved);
+      String localPath = cacheSelectedRingtone(uri);
       stopPlayer();
       player = new MediaPlayer();
-      player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-      try { player.setDataSource(this, uri); }
-      catch (Exception e) { player.reset(); player.setDataSource(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)); }
+      AudioAttributes attrs = new AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+      player.setAudioAttributes(attrs);
+      try {
+        if (!localPath.isEmpty()) player.setDataSource(localPath);
+        else player.setDataSource(this, uri);
+      } catch (Exception selectedError) {
+        android.util.Log.w("SuhasMessenger", "Selected ringtone unavailable; using device ringtone", selectedError);
+        player.reset();
+        player.setAudioAttributes(attrs);
+        player.setDataSource(this, defaultUri);
+      }
       player.setLooping(true);
       final float target = targetVolume();
       final boolean gradual = CallPrefs.gradual(this);
+      final boolean[] defaultFallback = {false};
+      player.setOnErrorListener((mp, what, extra) -> {
+        if (defaultFallback[0]) {
+          android.util.Log.e("SuhasMessenger", "Default ringtone playback failed: " + what + "/" + extra);
+          shutdown();
+          return true;
+        }
+        defaultFallback[0] = true;
+        try {
+          mp.reset();
+          mp.setAudioAttributes(attrs);
+          mp.setDataSource(this, defaultUri);
+          mp.setLooping(true);
+          mp.prepareAsync();
+        } catch (Exception fallbackError) {
+          android.util.Log.e("SuhasMessenger", "Could not start fallback ringtone", fallbackError);
+          shutdown();
+        }
+        return true;
+      });
       player.setOnPreparedListener(mp -> {
         float start = gradual ? Math.min(0.1f, target) : target;
         mp.setVolume(start, start);
@@ -160,7 +217,21 @@ public class CallRingService extends Service {
         if (gradual) rampVolume(start, target);
       });
       player.prepareAsync();
-    } catch (Exception e) { android.util.Log.w("SuhasMessenger", "ring failed", e); }
+    } catch (Exception e) {
+      android.util.Log.e("SuhasMessenger", "Incoming ringtone failed to initialize", e);
+      try {
+        stopPlayer();
+        player = new MediaPlayer();
+        player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        player.setDataSource(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE));
+        player.setLooping(true);
+        player.setOnPreparedListener(mp -> { mp.setVolume(targetVolume(), targetVolume()); mp.start(); });
+        player.prepareAsync();
+      } catch (Exception fallbackError) {
+        android.util.Log.e("SuhasMessenger", "Device fallback ringtone failed", fallbackError);
+      }
+    }
   }
 
   private void rampVolume(final float from, final float to) {

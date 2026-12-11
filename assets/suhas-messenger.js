@@ -644,7 +644,15 @@ async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{sel
   .subscribe()}catch(e){console.warn('call invite realtime',e)}}
 function startCallWatch(){if(watchT)return;watchT=setInterval(()=>{if(!call&&!document.hidden&&sb&&me)resumePendingCall()},6000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!call&&sb&&me)resumePendingCall()});window.addEventListener('online',()=>{if(!call&&sb&&me)resumePendingCall()})}
-function tone(on,kind){if(!on){try{if(window.SuhasNative&&window.SuhasNative.stopRingbackTone)window.SuhasNative.stopRingbackTone()}catch(e){}if(ring){if(ring.t)clearInterval(ring.t);if(ring.c)try{ring.c.close()}catch(e){}ring=null}if(navigator.vibrate)navigator.vibrate(0);return}
+function tone(on,kind){const bridge=window.SuhasNative;
+ if(!on){try{if(bridge&&bridge.stopRingbackTone)bridge.stopRingbackTone();if(call&&!call.outgoing&&bridge&&bridge.stopCallAlert)bridge.stopCallAlert()}catch(e){}if(ring){if(ring.t)clearInterval(ring.t);if(ring.c)try{ring.c.close()}catch(e){}ring=null}if(navigator.vibrate)navigator.vibrate(0);return}
+ if(ring)return;
+ if(kind==='outgoing'&&localStorage.getItem('sm-silent')==='1')return;
+ if(kind==='outgoing'&&bridge&&typeof bridge.startRingbackTone==='function'){try{bridge.startRingbackTone();ring={native:true};return}catch(e){}}
+ if(kind!=='outgoing'&&call&&!call.outgoing&&bridge&&typeof bridge.startIncomingCallAlert==='function'){
+  try{bridge.startIncomingCallAlert(call.id,call.peer,nm(call.peer),call.video?'video':'audio');ring={nativeIncoming:true};return}catch(e){console.warn('Native incoming ringtone failed:',e)}
+ }
+ try{const c=new (window.AudioContext||window.webkitAudioContext)();const beep=()=>{if(c.state==='suspended')return;const g=c.createGain();g.connect(c.destination);const t=c.currentTime;g.gain.setValueAtTime(.001,t);[440,480].forEach(freq=>{const o=c.createOscillator();o.type='sine';o.frequency.value=freq;o.connect(g);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.18,t+.04);g.gain.setValueAtTime(.18,t+1.9);g.gain.exponentialRampToValueAtTime(.001,t+2.0);o.start(t);o.stop(t+2.02)})};ring={c,t:setInterval(()=>{beep();if(kind!=='outgoing'&&navigator.vibrate)navigator.vibrate([500,250,500])},6000)};c.resume().then(beep).catch(()=>{})}catch(e){}}
  if(ring||localStorage.getItem('sm-silent')==='1')return;
  if(kind==='outgoing'&&window.SuhasNative&&typeof window.SuhasNative.startRingbackTone==='function'){try{window.SuhasNative.startRingbackTone();ring={native:true};return}catch(e){}}
  try{const c=new (window.AudioContext||window.webkitAudioContext)();const beep=()=>{if(c.state==='suspended')return;const g=c.createGain();g.connect(c.destination);const t=c.currentTime;g.gain.setValueAtTime(.001,t);[440,480].forEach(freq=>{const o=c.createOscillator();o.type='sine';o.frequency.value=freq;o.connect(g);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.18,t+.04);g.gain.setValueAtTime(.18,t+1.9);g.gain.exponentialRampToValueAtTime(.001,t+2.0);o.start(t);o.stop(t+2.02)})};ring={c,t:setInterval(()=>{beep();if(kind!=='outgoing'&&navigator.vibrate)navigator.vibrate([500,250,500])},6000)};c.resume().then(beep).catch(()=>{})}catch(e){}}
