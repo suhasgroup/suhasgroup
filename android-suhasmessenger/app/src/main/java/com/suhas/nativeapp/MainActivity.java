@@ -25,6 +25,7 @@ import android.content.pm.PackageManager;
 import android.content.ClipData;
 import android.net.Uri;
 import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.database.Cursor;
@@ -48,6 +49,7 @@ public class MainActivity extends Activity {
   private int previousMessengerAudioMode=AudioManager.MODE_NORMAL;
   private boolean messengerCallAudioModeActive=false;
   private MediaPlayer callerRingtonePreview;
+  private ToneGenerator messengerRingbackTone;
   private static final String MESSENGER_NATIVE_URL="https://suhasgroup.pages.dev/messenger-native.html";
   private String pendingPeer="",pendingCallType="",pendingIncomingCallId="",pendingPeerEmail="";
   private static final String TRUSTED_HOST="suhasgroup.pages.dev";
@@ -77,6 +79,22 @@ public class MainActivity extends Activity {
     readCallIntent(getIntent());
     token=session.getString("access_token",""); refresh=session.getString("refresh_token",""); email=session.getString("email","");
     if(token.isEmpty()||refresh.isEmpty()) login(); else renewSession();
+  }
+
+  private synchronized void startMessengerRingbackTone(){
+    if(!isMessenger())return;
+    stopMessengerRingbackTone();
+    try{
+      messengerRingbackTone=new ToneGenerator(AudioManager.STREAM_VOICE_CALL,85);
+      messengerRingbackTone.startTone(ToneGenerator.TONE_SUP_RINGTONE,45000);
+    }catch(Exception e){
+      android.util.Log.w("SuhasMessenger","Could not start standard ringback tone",e);
+      stopMessengerRingbackTone();
+    }
+  }
+  private synchronized void stopMessengerRingbackTone(){
+    try{if(messengerRingbackTone!=null){messengerRingbackTone.stopTone();messengerRingbackTone.release();}}catch(Exception ignored){}
+    messengerRingbackTone=null;
   }
 
   private synchronized void setMessengerCallAudioMode(boolean active){
@@ -288,6 +306,7 @@ public class MainActivity extends Activity {
     if(!pendingIncomingCallId.isEmpty())b.appendQueryParameter("incomingCall",pendingIncomingCallId);
     return b.build().toString();
   }
+  @Override protected void onDestroy(){stopMessengerRingbackTone();setMessengerCallAudioMode(false);super.onDestroy();}
   @Override protected void onNewIntent(Intent intent){
     super.onNewIntent(intent);setIntent(intent);readCallIntent(intent);
     if(messengerWebView!=null)messengerWebView.loadUrl(messengerLaunchUrl());
@@ -341,6 +360,8 @@ public class MainActivity extends Activity {
     }
     @JavascriptInterface public void logout(){runOnUiThread(()->signOut());}
     @JavascriptInterface public void beginCallAudioMode(){setMessengerCallAudioMode(true);}
+    @JavascriptInterface public void startRingbackTone(){runOnUiThread(()->startMessengerRingbackTone());}
+    @JavascriptInterface public void stopRingbackTone(){runOnUiThread(()->stopMessengerRingbackTone());}
     @JavascriptInterface public void endCallAudioMode(){setMessengerCallAudioMode(false);}
     @JavascriptInterface public void selectCallerRingtone(){runOnUiThread(()->showCallerRingtonePicker());}
     @JavascriptInterface public String getCallSettings(){return CallPrefs.toJson(MainActivity.this).toString();}
