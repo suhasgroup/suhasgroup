@@ -6,13 +6,15 @@
 <style id="suhas-messenger-splash-style">#suhas-messenger-splash{position:fixed;inset:0;z-index:999999;background:#fff;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .25s ease}#suhas-messenger-splash img{width:168px;height:168px;object-fit:contain}#suhas-messenger-splash strong{font:700 17px Inter,-apple-system,"Segoe UI",sans-serif;letter-spacing:1.5px;color:#172b4d}#suhas-messenger-splash.hide{opacity:0;pointer-events:none}</style></head><body><div id="app"></div><div id="suhas-messenger-splash" aria-label="Suhas Messenger loading"><img src="/file_000000002e8082079dbd6e8c784417b5.png" alt="Suhas Messenger logo"><strong>SUHAS MESSENGER</strong></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/config.js"></script>
-<script src="assets/suhas-messenger.js?v=20261207-call-settings-2"></script>
+<script src="assets/suhas-messenger.js?v=20261211-bridge-diagnostic-1"></script>
 <script src="assets/messenger-update.js?v=20261204-1"></script>
 <script>
 (async()=>{
  const root=document.getElementById("app");
  try{
-  if(!window.SuhasNative||!window.SUHAS_CONFIG||!window.SuhasMessenger)throw new Error("Native Messenger bridge is unavailable.");
+  if(!window.SuhasNative)throw new Error("Native Android bridge is missing. Open SUHAS Messenger from its installed app icon; if already opened there, the installed APK needs the Messenger-only native update.");
+  if(!window.SUHAS_CONFIG||!window.SUHAS_CONFIG.SUPABASE_URL||!window.SUHAS_CONFIG.SUPABASE_PUBLISHABLE_KEY)throw new Error("Messenger Supabase configuration did not load. Check the config.js network request.");
+  if(!window.SuhasMessenger||typeof window.SuhasMessenger.init!=="function"||typeof window.SuhasMessenger.mount!=="function")throw new Error("Messenger JavaScript module did not load. Refresh the app to download the latest Messenger module.");
   const ns=JSON.parse(window.SuhasNative.getSessionJson()||"{}");
   if(!ns.access_token||!ns.refresh_token)throw new Error("Secure session missing. Sign in again.");
   const sb=supabase.createClient(window.SUHAS_CONFIG.SUPABASE_URL,window.SUHAS_CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"suhas-messenger-native-auth"}});
