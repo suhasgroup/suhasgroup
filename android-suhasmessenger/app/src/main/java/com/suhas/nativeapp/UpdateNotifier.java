@@ -48,7 +48,7 @@ public final class UpdateNotifier {
       .build();
     WorkManager.getInstance(context).enqueueUniqueWork(
       "suhas-update-check-" + context.getPackageName(),
-      ExistingWorkPolicy.KEEP, immediate);
+      ExistingWorkPolicy.REPLACE, immediate);
   }
 
   private static void createChannel(Context context) {

@@ -47,13 +47,13 @@ public final class UpdateNotifier {
       .build();
     WorkManager.getInstance(context).enqueueUniqueWork(
       "suhas-update-check-" + context.getPackageName(),
-      ExistingWorkPolicy.KEEP, immediate);
+      ExistingWorkPolicy.REPLACE, immediate);
   }
 
   private static void createChannel(Context context) {
     if (Build.VERSION.SDK_INT >= 26) {
       NotificationChannel channel = new NotificationChannel(
-        CHANNEL_ID, "Software updates", NotificationManager.IMPORTANCE_DEFAULT);
+        CHANNEL_ID, "Software updates", NotificationManager.IMPORTANCE_HIGH);
       channel.setDescription("Notifications when a new Suhas app version is available.");
       NotificationManager manager = context.getSystemService(NotificationManager.class);
       if (manager != null) manager.createNotificationChannel(channel);
@@ -121,10 +121,8 @@ public final class UpdateNotifier {
         String prefKey = "notified_" + packageName;
         int lastNotified = context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
           .getInt(prefKey, 0);
-        if (lastNotified >= latestVersion ||
-            !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-          return Result.success();
-        }
+        if (lastNotified >= latestVersion) return Result.success();
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return Result.retry();
 
         Intent download = new Intent(context, UpdateDownloadReceiver.class);
         download.setAction("com.suhas.nativeapp.DOWNLOAD_UPDATE");
