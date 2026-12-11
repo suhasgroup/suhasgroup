@@ -164,7 +164,7 @@ const css=`
 .sm-call .who .pv i{position:absolute;inset:0;border-radius:50%;border:2px solid #ffffff55;opacity:0}
 .sm-call.ringing .who .pv i{animation:smp 2s ease-out infinite}.sm-call.ringing .who .pv i:nth-child(2){animation-delay:.7s}.sm-call.ringing .who .pv i:nth-child(3){animation-delay:1.4s}
 @keyframes smp{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
-.sm-call .who .call-kind{font-size:16px;font-weight:750;letter-spacing:.4px;margin-bottom:8px;text-transform:uppercase}.sm-call .who h2{margin:0 0 6px;font-size:28px;font-weight:700;letter-spacing:-.3px}.sm-call .who .s{opacity:.9;font-size:16px;font-variant-numeric:tabular-nums}
+.sm-call .who .call-kind{font-size:16px;font-weight:750;letter-spacing:.4px;margin-bottom:8px;text-transform:uppercase}.sm-call .who .call-kind{font-size:16px;font-weight:750;letter-spacing:.4px;margin-bottom:8px;text-transform:uppercase}.sm-call .who h2{margin:0 0 6px;font-size:28px;font-weight:700;letter-spacing:-.3px}.sm-call .who .s{opacity:.9;font-size:16px;font-variant-numeric:tabular-nums}
 .sm-call .ctl{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;align-items:flex-start;gap:20px;z-index:5;padding:0 12px}
 .sm-call .cb2{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:#fff;padding:0;min-width:64px}
 .sm-call .cb2 .ci{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:#ffffff2e;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #ffffff33;transition:transform .12s,background .15s}
@@ -623,6 +623,7 @@ M.refresh=refreshList;M.isOnline=id=>online.has(id);
 let call=null,inCh=null,dbCh=null,outCh={},ring=null,icePromise=null,iceCache=null,iceAt=0,watchT=null;
 const seen=new Set();
 const IN_APP=/\bwv\b|SuhasGroupApp/i.test(navigator.userAgent||'');
+const MESSENGER_NATIVE=/SuhasMessengerNative/i.test(navigator.userAgent||'');
 const STUN=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}];
 const OPEN_RELAY=[{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
 async function fetchIce(){const cfg=window.SUHAS_CONFIG||{};let relay=[];
@@ -640,7 +641,7 @@ async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{sel
  await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve()};const timer=setTimeout(finish,6000);inCh.subscribe(state=>{if(state==='SUBSCRIBED'||state==='CHANNEL_ERROR'||state==='TIMED_OUT')finish()})});
  // Reliable second path: the invite row itself is delivered through Postgres changes.
  try{dbCh=sb.channel('sm-invites-'+me)
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_call_invites',filter:'recipient_id=eq.'+me},({new:r})=>{if(!r||r.status!=='ringing'||Date.now()-new Date(r.created_at)>24*60*60*1000)return;onSignal('invite',{from:r.caller_id,callId:r.call_id,video:!!r.is_video,conv:r.conversation_id}).catch(()=>{})})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_call_invites',filter:'recipient_id=eq.'+me},({new:r})=>{if(!r||r.status!=='ringing'||Date.now()-new Date(r.created_at)>(MESSENGER_NATIVE?24*60*60*1000:60000))return;onSignal('invite',{from:r.caller_id,callId:r.call_id,video:!!r.is_video,conv:r.conversation_id}).catch(()=>{})})
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'suhas_call_invites',filter:'recipient_id=eq.'+me},({new:r})=>{if(call&&r&&r.call_id===call.id&&call.state==='ringing-in'&&['cancelled','expired','completed'].includes(r.status)){toast('Missed call from '+nm(call.peer));cleanup()}})
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'suhas_call_invites',filter:'caller_id=eq.'+me},({new:r})=>{if(call&&call.outgoing&&r&&r.call_id===call.id&&call.state==='ringing-out'&&(r.status==='rejected'||r.status==='busy'))onSignal(r.status==='busy'?'busy':'reject',{from:call.peer,callId:call.id}).catch(()=>{})})
   .subscribe()}catch(e){console.warn('call invite realtime',e)}}
@@ -661,10 +662,10 @@ function callUi(){let d=document.getElementById('sm-call');if(d)d.remove();d=doc
 const cbtn=(act,icon,label,cls)=>`<button class="cb2 ${cls||''}" data-act="${act}" aria-label="${label}"><span class="ci">${ic(icon)}</span><small>${label}</small></button>`;
 function drawCall(){const d=document.getElementById('sm-call');if(!d||!call)return;const c=call,vid=c.video;
  const incoming=c.state==='ringing-in',outgoing=c.outgoing&&c.state==='ringing-out';
- const status=outgoing?(c.ringing?'Ringing…':'Calling…'):incoming?'Incoming Call':c.state==='connecting'?'Connecting…':fmt(c.secs||0);
+ const status=outgoing?(c.ringing?'Ringing…':'Calling…'):incoming?(MESSENGER_NATIVE?'Incoming Call':(vid?'Incoming video call':'Incoming audio call')):c.state==='connecting'?'Connecting…':fmt(c.secs||0);
  d.className='sm-call '+(vid?'vid':'aud')+(c.state==='live'?' live':'')+(incoming||outgoing||c.state==='connecting'?' ringing':'');
- const ctl=incoming?`<div class="ctl incoming">${cbtn('decline','phone','Decline','dec')}${cbtn('accept',vid?'video':'phone','Accept','acc')}</div>`:`<div class="ctl">${cbtn('mute',c.muted?'micoff':'mic',c.muted?'Unmute':'Mute',c.muted?'off':'')}${cbtn('speaker',c.speaker?'speaker':'speakeroff','Loud Speaker',c.speaker?'on':'off')}${vid?cbtn('cam',c.camOff?'videooff':'video',c.camOff?'Camera on':'Camera off',c.camOff?'off':'')+cbtn('flip','flip','Flip'):''}${cbtn('reject','phone','Reject','end')}</div>`;
- d.innerHTML=`<div class="bgimg" style="background-image:url('${esc(photo(c.peer))}')"></div>${vid?'<video class="rv" autoplay playsinline></video><video class="lv" autoplay playsinline muted></video>':'<audio class="ra" autoplay playsinline></audio>'}<div class="who">${vid&&c.state==='live'?'':`<div class="pv"><i></i><i></i><i></i><img src="${esc(photo(c.peer))}" alt="" onerror="this.src='${DEF}'"></div>`}<div class="call-kind">${incoming?'Incoming Call':outgoing?'Outgoing Call':''}</div><h2>${esc(nm(c.peer))}</h2><div class="s" id="sm-cs">${status}</div></div>${ctl}`;
+ const ctl=incoming?`<div class="ctl incoming">${cbtn('decline','phone','Decline','dec')}${cbtn('accept',vid?'video':'phone','Accept','acc')}</div>`:MESSENGER_NATIVE?`<div class="ctl">${cbtn('mute',c.muted?'micoff':'mic',c.muted?'Unmute':'Mute',c.muted?'off':'')}${cbtn('speaker',c.speaker?'speaker':'speakeroff','Loud Speaker',c.speaker?'on':'off')}${vid?cbtn('cam',c.camOff?'videooff':'video',c.camOff?'Camera on':'Camera off',c.camOff?'off':'')+cbtn('flip','flip','Flip'):''}${cbtn('reject','phone','Reject','end')}</div>`:`<div class="ctl incoming">${cbtn('decline','phone','Decline','dec')}${cbtn('accept',vid?'video':'phone','Accept','acc')}</div>`:`<div class="ctl">${cbtn('mute',c.muted?'micoff':'mic',c.muted?'Unmute':'Mute',c.muted?'off':'')}${vid?cbtn('cam',c.camOff?'videooff':'video',c.camOff?'Camera on':'Camera off',c.camOff?'off':'')+cbtn('flip','flip','Flip'):''}${cbtn('end','phone','End','end')}</div>`;
+ d.innerHTML=`<div class="bgimg" style="background-image:url('${esc(photo(c.peer))}')"></div>${vid?'<video class="rv" autoplay playsinline></video><video class="lv" autoplay playsinline muted></video>':'<audio class="ra" autoplay playsinline></audio>'}<div class="who">${vid&&c.state==='live'?'':`<div class="pv"><i></i><i></i><i></i><img src="${esc(photo(c.peer))}" alt="" onerror="this.src='${DEF}'"></div>`}<div class="call-kind">${incoming?'Incoming Call':outgoing?'Outgoing Call':''}</div>${MESSENGER_NATIVE?`<div class="call-kind">${incoming?'Incoming Call':outgoing?'Outgoing Call':''}</div>`:''}<h2>${esc(nm(c.peer))}</h2><div class="s" id="sm-cs">${status}</div></div>${ctl}`;
  const rv=d.querySelector('video.rv'),lv=d.querySelector('video.lv'),ra=d.querySelector('audio.ra');
  if(c.remote){if(rv){rv.srcObject=c.remote;rv.play&&rv.play().catch(()=>{})}if(ra){ra.srcObject=c.remote;ra.play&&ra.play().catch(()=>{})}}if(c.local&&lv){lv.srcObject=c.local;lv.play&&lv.play().catch(()=>{})}
  d.onclick=e=>{const el=d.querySelector('audio.ra,video.rv');if(el&&el.paused)el.play&&el.play().catch(()=>{});const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='accept')acceptCall();else if(a==='decline')endCall('reject');else if(a==='end'||a==='reject')endCall('end');else if(a==='mute'){c.muted=!c.muted;c.local&&c.local.getAudioTracks().forEach(t=>t.enabled=!c.muted);drawCall()}else if(a==='speaker'){c.speaker=!c.speaker;try{if(window.SuhasNative&&window.SuhasNative.setCallSpeakerphone)window.SuhasNative.setCallSpeakerphone(c.speaker)}catch(err){}drawCall()}else if(a==='cam'){c.camOff=!c.camOff;c.local&&c.local.getVideoTracks().forEach(t=>t.enabled=!c.camOff);drawCall()}else if(a==='flip')flipCam()}}
@@ -756,7 +757,7 @@ M.startCall=async function(other,video,conv){
   c=call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,speaker:false,camOff:false,facing:'user',q:[]};
   seen.add(c.id);callUi();drawCall();tone(true,'outgoing');
   // Ring the other phone right away; the DB row, relay setup and push run in parallel.
-  const rowP=sb.from('suhas_call_invites').insert({call_id:c.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing',expires_at:new Date(Date.now()+24*60*60*1000).toISOString()});
+  const rowP=sb.from('suhas_call_invites').insert({call_id:c.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing',...(MESSENGER_NATIVE?{expires_at:new Date(Date.now()+24*60*60*1000).toISOString()}:{})});
   signal(other,'invite',{callId:c.id,video,conv});
   c.pcReady=mkPc(c);c.pcReady.catch(()=>{});
   const {error:rowError}=await rowP;if(rowError)throw rowError;
@@ -774,7 +775,7 @@ async function onSignal(ev,p){
   prewarmIce();call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,muted:false,speaker:false,q:[]};const c=call;await profs([p.from]);if(call!==c)return;callUi();drawCall();tone(true);
   signal(p.from,'ringing',{callId:p.callId});
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
-  return}
+  if(!MESSENGER_NATIVE)c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-in')endCall('reject',true)},45000);return}
  if(!call||p.callId!==call.id||p.from!==call.peer)return;const c=call;
  if(ev==='ringing'){if(c.outgoing&&c.state==='ringing-out'){c.ringing=true;const el=document.getElementById('sm-cs');if(el)el.textContent='Ringing…'}return}
  if(ev==='accept'&&c.outgoing){if(c.accepted)return;c.accepted=true;clearTimeout(c.to);c.state='connecting';drawCall();connGuard(c);tone(false);try{await c.pcReady}catch(e){return}const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);signal(c.peer,'offer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
