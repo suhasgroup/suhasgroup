@@ -33,6 +33,8 @@ import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends Activity {
   private static final String BLUE="#0B2E68", YELLOW="#FFD629", BG="#F3F5F8";
+  private static volatile boolean messengerVisible = false;
+  public static boolean isVisible(){ return messengerVisible; }
   private static final ExecutorService IO=Executors.newSingleThreadExecutor();
   private android.content.SharedPreferences session;
   private LinearLayout root, body, nav;
@@ -79,6 +81,16 @@ public class MainActivity extends Activity {
     readCallIntent(getIntent());
     token=session.getString("access_token",""); refresh=session.getString("refresh_token",""); email=session.getString("email","");
     if(token.isEmpty()||refresh.isEmpty()) login(); else renewSession();
+  }
+
+  @Override protected void onResume(){
+    super.onResume();
+    if(isMessenger()) messengerVisible = true;
+  }
+
+  @Override protected void onPause(){
+    if(isMessenger()) messengerVisible = false;
+    super.onPause();
   }
 
   private synchronized void startMessengerRingbackTone(){
@@ -757,5 +769,5 @@ public class MainActivity extends Activity {
       runOnUiThread(()->{session.edit().clear().apply();token="";refresh="";email="";login();});});
   }
   @Override public void onBackPressed(){if(isMessenger()&&messengerWebView!=null&&messengerWebView.canGoBack()){messengerWebView.goBack();return;}if(!isMessenger()&&!page.equals("Home")){page="Home";showPage();}else super.onBackPressed();}
-  @Override protected void onDestroy(){stopMessengerRingbackTone();stopCallerRingtonePreview();setMessengerCallAudioMode(false);if(pendingWebPermission!=null)pendingWebPermission.deny();if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);if(messengerWebView!=null){messengerWebView.stopLoading();messengerWebView.setWebChromeClient(null);messengerWebView.setWebViewClient(null);messengerWebView.destroy();messengerWebView=null;}super.onDestroy();}
+  @Override protected void onDestroy(){if(isMessenger())messengerVisible=false;stopMessengerRingbackTone();stopCallerRingtonePreview();setMessengerCallAudioMode(false);if(pendingWebPermission!=null)pendingWebPermission.deny();if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);if(messengerWebView!=null){messengerWebView.stopLoading();messengerWebView.setWebChromeClient(null);messengerWebView.setWebViewClient(null);messengerWebView.destroy();messengerWebView=null;}super.onDestroy();}
 }
