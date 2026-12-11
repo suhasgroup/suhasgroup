@@ -4,7 +4,12 @@ on:
   push:
     branches: [main, suhas-messenger-ui-refresh-20261203]
     paths:
+      - 'android-suhasmessenger/**'
+      - 'messenger-native.html'
+      - 'assets/suhas-messenger.js'
       - 'supabase/migrations/**'
+      - '.github/workflows/native-suhasmessenger-android.yml'
+      - 'DEVELOPMENT_CHECKPOINT.md'
   pull_request:
     branches: [main]
     paths:
@@ -13,15 +18,6 @@ on:
       - 'assets/suhas-messenger.js'
       - 'supabase/migrations/**'
       - '.github/workflows/native-suhasmessenger-android.yml'
-    paths-ignore: []
-  push:
-    branches: [main, suhas-messenger-ui-refresh-20261203]
-    paths:
-      - 'android-suhasmessenger/**'
-      - 'messenger-native.html'
-      - 'assets/suhas-messenger.js'
-      - '.github/workflows/native-suhasmessenger-android.yml'
-      - 'DEVELOPMENT_CHECKPOINT.md'
   workflow_dispatch:
 
 permissions:
