@@ -293,11 +293,15 @@ public class MainActivity extends Activity {
     if(!"call".equals(host))return;
     String em=data.getQueryParameter("email");
     if(em!=null&&em.matches("(?i)[^@\\s]+@[^@\\s]+\\.[^@\\s]+")){pendingPeerEmail=em;String t0=data.getQueryParameter("type");pendingCallType="video".equalsIgnoreCase(t0)?"video":"audio";}
+    // Parse the incoming call ID independently from caller identity. The caller
+    // identifier may be an email or another non-UUID value; that must not prevent
+    // the lock-screen call UI from opening for a valid incoming call ID.
+    String incoming=data.getQueryParameter("incomingCall");
+    if(incoming!=null&&incoming.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))
+      pendingIncomingCallId=incoming;
     String uid=data.getLastPathSegment();
     if(uid!=null&&uid.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")){
       pendingPeer=uid;String type=data.getQueryParameter("type");pendingCallType="video".equalsIgnoreCase(type)?"video":"audio";
-      String incoming=data.getQueryParameter("incomingCall");
-      if(incoming!=null&&incoming.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))pendingIncomingCallId=incoming;
     }
     if(!pendingIncomingCallId.isEmpty()){
       if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
