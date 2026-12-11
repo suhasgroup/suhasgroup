@@ -329,7 +329,7 @@ public class MainActivity extends Activity {
     messengerWebView.evaluateJavascript("(function(){return !!(window.SuhasMessenger&&window.SuhasMessenger.handleIncomingCallIntent)})()",ready->{
       if("true".equals(ready)){
         messengerWebView.evaluateJavascript("window.SuhasMessenger.handleIncomingCallIntent('"+callId+"')",null);
-      }else if(attempt<20){
+      }else if(attempt<120){
         new Handler(Looper.getMainLooper()).postDelayed(()->dispatchPendingIncomingCall(attempt+1),250);
       }
     });
