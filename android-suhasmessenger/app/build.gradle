@@ -9,8 +9,8 @@ android {
   applicationId 'com.suhasMessenger.app'
   minSdk 24
   targetSdk 35
-  versionCode 27
-  versionName '2.2.5-native'
+  versionCode 28
+  versionName '2.2.6-native'
   buildConfigField "String", "APP_NAME", "\"Suhas Messenger\""
   buildConfigField "String", "APP_KIND", "\"messenger\""
   buildConfigField "String", "PEER_APP_ID", "\"com.suhasNet.app\""
