@@ -812,12 +812,12 @@ function drawGroupCall(){
  const tiles=rows.map(p=>'<div style="position:relative;min-height:130px;border-radius:14px;overflow:hidden;background:#142b48;display:flex;align-items:center;justify-content:center;flex-direction:column">'+
  (g.video?'<video data-gvideo="'+p.id+'" autoplay playsinline '+(p.local?'muted':'')+' style="width:100%;height:100%;min-height:130px;object-fit:cover;position:absolute;inset:0"></video>':'<div style="font-size:34px;font-weight:800">'+esc((nm(p.id)||'?').slice(0,1).toUpperCase())+'</div>'+(p.local?'':'<audio data-gaudio="'+p.id+'" autoplay playsinline></audio>'))+
  '<span style="position:absolute;bottom:8px;left:8px;background:#0009;border-radius:8px;padding:4px 7px;font-size:12px">'+esc(p.id===me?'You':nm(p.id))+'</span></div>').join('');
- d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 2px"><b style="font-size:18px">SUHAS Group Call</b><span style="font-size:12px;color:#b8c8dc">'+(g.video?'Video':'Audio')+' · '+rows.length+'/8</span></div>'+
+ d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 2px"><b style="font-size:18px">SUHAS Group Call</b><span style="font-size:12px;color:#b8c8dc">'+(g.video?'Video':'Audio')+' · '+(g.participantsCount||rows.length)+'/8</span></div>'+
  '<div id="sm-group-status" style="text-align:center;padding:8px;color:#b8c8dc">'+(g.state==='incoming'?'Incoming group call':g.state==='connecting'?'Connecting…':'Connected participants')+'</div>'+
  '<div style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:center">'+tiles+'</div>'+
  '<div style="display:flex;justify-content:center;gap:12px;padding:18px 0 12px;flex-wrap:wrap">'+
  (g.state==='incoming'?'<button data-gaccept style="border:0;border-radius:24px;padding:14px 22px;background:#16a34a;color:#fff;font-weight:700">Accept</button><button data-gdecline style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">Decline</button>':
- '<button data-gmute style="border:0;border-radius:24px;padding:14px 18px;background:'+(g.muted?'#b45309':'#24476d')+';color:#fff">'+(g.muted?'Unmute':'Mute')+'</button><button data-gspeaker style="border:0;border-radius:24px;padding:14px 18px;background:#24476d;color:#fff">Speaker</button><button data-gend style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">'+(g.host?'End call':'Leave')+'</button>')+'</div>';
+ '<button data-gmute style="border:0;border-radius:24px;padding:14px 18px;background:'+(g.muted?'#b45309':'#24476d')+';color:#fff">'+(g.muted?'Unmute':'Mute')+'</button><button data-gspeaker style="border:0;border-radius:24px;padding:14px 18px;background:#24476d;color:#fff">Speaker</button><button data-gend style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">'+(g.host?'<button data-gadd style="border:0;border-radius:24px;padding:14px 16px;background:#24476d;color:#fff">＋ Add people</button>':'')+'<button data-gend style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">'+(g.host?'End call':'Leave')+'</button>')+'</div>';
  rows.forEach(p=>{if(!p.stream)return;const v=d.querySelector('[data-gvideo="'+p.id+'"]');if(v){v.srcObject=p.stream;v.play&&v.play().catch(()=>{})}const a=d.querySelector('[data-gaudio="'+p.id+'"]');if(a){a.srcObject=p.stream;a.play&&a.play().catch(()=>{})}});
 }
 async function startGroupCallPicker(){
@@ -837,7 +837,7 @@ async function createGroupCall(invitees,video){
  try{
   const cr=await sb.from('suhas_group_calls').insert({id,created_by:me,is_video:video,status:'ringing'});if(cr.error)throw cr.error;
   const rows=[{call_id:id,user_id:me,status:'accepted',joined_at:new Date().toISOString()},...invitees.map(user_id=>({call_id:id,user_id,status:'invited'}))];
-  const ins=await sb.from('suhas_group_call_participants').insert(rows);if(ins.error)throw ins.error;
+  const ins=await sb.from('suhas_group_call_participants').insert(rows);if(ins.error)throw ins.error;g.participantsCount=rows.length;
   g.local=await media(video);if(groupCall!==g)return;drawGroupCall();
   await groupProfile(invitees);
   invitees.forEach(uid=>groupSignal(uid,'group-invite',{callId:id,from:me,video}));
@@ -854,12 +854,24 @@ async function onGroupSignal(ev,p){
   const g={id:p.callId,host:callRow.data.created_by,video:!!callRow.data.is_video,host:false,state:'incoming',local:null,peers:new Map(),muted:false,speaker:false};groupCall=g;await profs([g.host]);groupOverlay();drawGroupCall();try{if(window.SuhasNative&&window.SuhasNative.startIncomingCallAlert)window.SuhasNative.startIncomingCallAlert(g.id,g.host,nm(g.host),g.video?'video':'audio')}catch(e){}if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Incoming SUHAS group call',{body:g.video?'Video group call':'Audio group call',icon:photo(g.host),requireInteraction:true})}catch(e){}}return;
  }
  const g=groupCall;if(!g||p.callId!==g.id||!p.from||p.from===me)return;
- if(ev==='group-accept'||ev==='group-join'){if(g.state==='incoming')return;await ensureGroupPeer(g,p.from);return}
+ if(ev==='group-accept'||ev==='group-join'){if(g.state==='incoming')return;g.participantsCount=Math.min(8,(g.participantsCount||1)+1);await ensureGroupPeer(g,p.from);drawGroupCall();return}
  if(ev==='group-offer'){const peer=g.peers.get(p.from);if(!peer)return;await peer.pc.setRemoteDescription(p.sdp);for(const c of peer.queue)await peer.pc.addIceCandidate(c).catch(()=>{});peer.queue=[];const answer=await peer.pc.createAnswer();await peer.pc.setLocalDescription(answer);groupSignal(p.from,'group-answer',{callId:g.id,sdp:peer.pc.localDescription.toJSON()});return}
  if(ev==='group-answer'){const peer=g.peers.get(p.from);if(peer&&peer.pc.signalingState==='have-local-offer'){await peer.pc.setRemoteDescription(p.sdp);for(const c of peer.queue)await peer.pc.addIceCandidate(c).catch(()=>{});peer.queue=[]}return}
  if(ev==='group-ice'){const peer=g.peers.get(p.from);if(peer&&peer.pc.remoteDescription)await peer.pc.addIceCandidate(p.candidate).catch(()=>{});else if(peer)peer.queue.push(p.candidate);return}
  if(ev==='group-left'||ev==='group-decline'){const peer=g.peers.get(p.from);if(peer){peer.pc.close();g.peers.delete(p.from)}await profs([p.from]);drawGroupCall();return}
  if(ev==='group-end'){leaveGroupCall(false);return}
+}
+async function addGroupParticipantsPicker(){
+ const g=groupCall;if(!g||!g.host)return;
+ const rows=await groupParticipants(g),used=new Set(rows.map(x=>x.user_id)),activeCount=rows.filter(x=>x.status!=='declined').length,remaining=8-activeCount;
+ if(remaining<=0)return toast('This group call has reached 8 participants.',true);
+ let chosen=new Set(),timer;
+ const d=modal('Add people to group call','<p style="margin:0 0 10px;color:#64748b">Add up to '+remaining+' more participant(s). Total limit is 8.</p><input id="sm-gaq" placeholder="Search people" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:9px"><div id="sm-garesults" style="max-height:45vh;overflow:auto;margin-top:8px"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span id="sm-gacount">0 selected</span><button id="sm-gaadd" style="border:0;border-radius:10px;background:#0a66c2;color:#fff;padding:11px 16px;font-weight:700">Invite</button></div>');
+ const render=async()=>{const people=await searchPeople(d.querySelector('#sm-gaq').value);if(!document.body.contains(d))return;d.querySelector('#sm-garesults').innerHTML=people.filter(p=>!used.has(p.user_id)).map(p=>'<label style="display:flex;align-items:center;gap:10px;padding:9px;border-bottom:1px solid #e5e7eb"><input type="checkbox" data-gadduser="'+p.user_id+'"><img src="'+esc(photo(p.user_id))+'" style="width:34px;height:34px;border-radius:50%;object-fit:cover"><span>'+esc(p.full_name||'Suhas Member')+'</span></label>').join('')||'<div style="padding:16px;color:#64748b">No available people found.</div>'};
+ d.querySelector('#sm-gaq').oninput=()=>{clearTimeout(timer);timer=setTimeout(render,250)};
+ d.querySelector('#sm-garesults').onchange=e=>{const c=e.target.closest('[data-gadduser]');if(!c)return;if(c.checked){if(chosen.size>=remaining){c.checked=false;return toast('Only '+remaining+' places remain.',true)}chosen.add(c.dataset.gadduser)}else chosen.delete(c.dataset.gadduser);d.querySelector('#sm-gacount').textContent=chosen.size+' selected'};
+ d.querySelector('#sm-gaadd').onclick=async()=>{const ids=[...chosen];if(!ids.length)return toast('Select people first.',true);const ins=await sb.from('suhas_group_call_participants').insert(ids.map(user_id=>({call_id:g.id,user_id,status:'invited'})));if(ins.error)return toast(ins.error.message,true);g.participantsCount=(g.participantsCount||activeCount)+ids.length;await profs(ids);ids.forEach(uid=>groupSignal(uid,'group-invite',{callId:g.id,from:me,video:g.video}));closeModal();drawGroupCall();toast('Group call invitations sent.')};
+ await render();
 }
 async function acceptGroupCall(){
  const g=groupCall;if(!g||g.state!=='incoming')return;
@@ -902,11 +914,12 @@ async function leaveGroupCall(notify){
 }
 document.addEventListener('click',e=>{
  const d=document.getElementById('sm-group-call');if(!d||!groupCall)return;
- const b=e.target.closest('[data-gaccept],[data-gdecline],[data-gmute],[data-gspeaker],[data-gend]');if(!b)return;
+ const b=e.target.closest('[data-gaccept],[data-gdecline],[data-gmute],[data-gspeaker],[data-gend],[data-gadd]');if(!b)return;
  if(b.hasAttribute('data-gaccept'))acceptGroupCall();
  else if(b.hasAttribute('data-gdecline'))declineGroupCall();
  else if(b.hasAttribute('data-gmute')){groupCall.muted=!groupCall.muted;groupCall.local.getAudioTracks().forEach(t=>t.enabled=!groupCall.muted);drawGroupCall()}
  else if(b.hasAttribute('data-gspeaker')){groupCall.speaker=!groupCall.speaker;try{if(window.SuhasNative&&window.SuhasNative.setCallSpeakerphone)window.SuhasNative.setCallSpeakerphone(groupCall.speaker)}catch(e){}}
+ else if(b.hasAttribute('data-gadd'))addGroupParticipantsPicker();
  else if(b.hasAttribute('data-gend'))leaveGroupCall(true);
 });
 window.addEventListener('beforeunload',()=>{if(groupCall){try{groupCall.peers.forEach((p,uid)=>groupSignal(uid,'group-left',{callId:groupCall.id,from:me}))}catch(e){}}});
