@@ -104,12 +104,16 @@ public class CallRingService extends Service {
     if (test) notification.setTimeoutAfter(ttl);
     if (!appVisible) {
       notification.setFullScreenIntent(answer, !test)
-        .setContentIntent(answer)
-        .addAction(new NotificationCompat.Action.Builder(android.R.drawable.sym_action_call, "Answer", answer).build())
-        .addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Decline", dismiss).build());
+        .setContentIntent(answer);
       if (Build.VERSION.SDK_INT >= 31) {
+        // Android CallStyle already supplies exactly one Answer and one Decline action.
+        // Do not add legacy actions as well, or the notification shows duplicate buttons.
         Person person = new Person.Builder().setName(caller).setImportant(true).build();
         notification.setStyle(NotificationCompat.CallStyle.forIncomingCall(person, dismiss, answer));
+      } else {
+        // Older Android versions do not provide CallStyle; add the two actions manually.
+        notification.addAction(new NotificationCompat.Action.Builder(android.R.drawable.sym_action_call, "Answer", answer).build())
+          .addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Decline", dismiss).build());
       }
     }
     Notification n = notification.build();
