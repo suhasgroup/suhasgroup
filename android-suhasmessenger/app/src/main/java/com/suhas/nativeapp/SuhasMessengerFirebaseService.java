@@ -97,7 +97,7 @@ public class SuhasMessengerFirebaseService extends FirebaseMessagingService {
       PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     NotificationCompat.Builder b=new NotificationCompat.Builder(this,callChannel)
       .setSmallIcon(com.suhas.nativeapp.R.mipmap.ic_launcher)
-      .setContentTitle(type.equals("video")?"Incoming video call":"Incoming audio call")
+      .setContentTitle("Incoming Call")
       .setContentText(caller+" is calling you")
       .setCategory(NotificationCompat.CATEGORY_CALL)
       .setPriority(NotificationCompat.PRIORITY_MAX)
