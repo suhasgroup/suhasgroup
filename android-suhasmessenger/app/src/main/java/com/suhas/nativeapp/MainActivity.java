@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     UpdateNotifier.start(this,isMessenger()?"suhasmessenger-latest":"suhasnet-latest",appName());
     requestStartupPermissions();
+    requestUpdateNotifications();
     refreshNativeFcmToken();
     try{
       MasterKey key=new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
@@ -154,9 +155,6 @@ public class MainActivity extends Activity {
       missing.add(Manifest.permission.CAMERA);
     if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
       missing.add(Manifest.permission.RECORD_AUDIO);
-    if(android.os.Build.VERSION.SDK_INT>=33 &&
-       checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
-      missing.add(Manifest.permission.POST_NOTIFICATIONS);
     if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED)
       missing.add(Manifest.permission.BLUETOOTH_CONNECT);
     if(Build.VERSION.SDK_INT>=33){if(checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.READ_MEDIA_AUDIO);}
@@ -167,6 +165,23 @@ public class MainActivity extends Activity {
       requestFullScreenCallAccess();
       requestBatteryExemptionOnce();
     }
+  }
+
+  private void requestUpdateNotifications(){
+    if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)return;
+    android.content.SharedPreferences prefs=getSharedPreferences("suhas_update_permission",MODE_PRIVATE);
+    boolean requested=prefs.getBoolean("requested",false);
+    if(requested && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)){
+      new AlertDialog.Builder(this).setTitle("Enable update notifications")
+        .setMessage("Allow notifications so this app can alert you when its own update is ready.")
+        .setPositiveButton("Open Settings",(d,w)->{
+          try{Intent i=new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);}
+          catch(Exception ignored){}
+        }).setNegativeButton("Later",null).show();
+      return;
+    }
+    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},713);
   }
 
   private void requestBatteryExemptionOnce(){
@@ -642,7 +657,7 @@ public class MainActivity extends Activity {
     }catch(Exception e){Toast.makeText(this,"Could not save this ringtone. Choose another audio file.",Toast.LENGTH_LONG).show();}
   }
 
-  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==704){
+  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==713){getSharedPreferences("suhas_update_permission",MODE_PRIVATE).edit().putBoolean("requested",true).apply();return;}if(code==704){
       getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE).edit().putBoolean("asked_v2",true).apply();
       requestFullScreenCallAccess();requestBatteryExemptionOnce();
     }if(code==MEDIA_PERMISSION_REQUEST&&pendingWebPermission!=null){PermissionRequest r=pendingWebPermission;pendingWebPermission=null;grantMessengerResources(r);}}
