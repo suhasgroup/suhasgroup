@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
     stopMessengerRingbackTone();
     try{
       messengerRingbackTone=new ToneGenerator(AudioManager.STREAM_VOICE_CALL,85);
-      messengerRingbackTone.startTone(ToneGenerator.TONE_SUP_RINGTONE,45000);
+      messengerRingbackTone.startTone(ToneGenerator.TONE_SUP_RINGTONE);
     }catch(Exception e){
       android.util.Log.w("SuhasMessenger","Could not start standard ringback tone",e);
       stopMessengerRingbackTone();
@@ -258,7 +258,7 @@ public class MainActivity extends Activity {
       @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return routeMessengerUrl(r.getUrl());}
       @Override public boolean shouldOverrideUrlLoading(WebView v,String u){return routeMessengerUrl(Uri.parse(u));}
       @Override public void onReceivedSslError(WebView v,SslErrorHandler h,SslError e){h.cancel();}
-      @Override public void onPageFinished(WebView v,String url){if(messengerSwipeRefresh!=null)messengerSwipeRefresh.setRefreshing(false);}
+      @Override public void onPageFinished(WebView v,String url){if(messengerSwipeRefresh!=null)messengerSwipeRefresh.setRefreshing(false);if(!pendingIncomingCallId.isEmpty())dispatchPendingIncomingCall(0);}
       @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()){if(messengerSwipeRefresh!=null)messengerSwipeRefresh.setRefreshing(false);runOnUiThread(()->Toast.makeText(MainActivity.this,"Messenger connection failed. Check your internet and retry.",Toast.LENGTH_LONG).show());}}
     });
     messengerWebView.setWebChromeClient(new WebChromeClient(){
@@ -323,17 +323,24 @@ public class MainActivity extends Activity {
     if(!pendingIncomingCallId.isEmpty())b.appendQueryParameter("incomingCall",pendingIncomingCallId);
     return b.build().toString();
   }
+  private void dispatchPendingIncomingCall(int attempt){
+    if(messengerWebView==null||pendingIncomingCallId.isEmpty())return;
+    final String callId=pendingIncomingCallId;
+    messengerWebView.evaluateJavascript("(function(){return !!(window.SuhasMessenger&&window.SuhasMessenger.handleIncomingCallIntent)})()",ready->{
+      if("true".equals(ready)){
+        messengerWebView.evaluateJavascript("window.SuhasMessenger.handleIncomingCallIntent('"+callId+"')",null);
+      }else if(attempt<20){
+        new Handler(Looper.getMainLooper()).postDelayed(()->dispatchPendingIncomingCall(attempt+1),250);
+      }
+    });
+  }
+
   @Override protected void onNewIntent(Intent intent){
     super.onNewIntent(intent);setIntent(intent);readCallIntent(intent);
-    if(messengerWebView==null)return;
     if(!pendingIncomingCallId.isEmpty()){
-      // Avoid destroying an active WebRTC session by reloading the WebView for a call intent.
-      final String callId=pendingIncomingCallId;
-      messengerWebView.evaluateJavascript("(function(){return !!(window.SuhasMessenger&&window.SuhasMessenger.handleIncomingCallIntent)})()",ready->{
-        if("true".equals(ready))messengerWebView.evaluateJavascript("window.SuhasMessenger.handleIncomingCallIntent('"+callId+"')",null);
-        else messengerWebView.loadUrl(messengerLaunchUrl());
-      });
-    }else messengerWebView.loadUrl(messengerLaunchUrl());
+      // Never reload the call WebView; that would destroy the active WebRTC session.
+      dispatchPendingIncomingCall(0);
+    }else if(messengerWebView!=null)messengerWebView.loadUrl(messengerLaunchUrl());
   }
   private boolean routeMessengerUrl(Uri u){
     String scheme=u.getScheme()==null?"":u.getScheme().toLowerCase();
