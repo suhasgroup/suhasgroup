@@ -87,31 +87,18 @@ public final class UpdateNotifier {
         String prefKey = "notified_" + packageName;
         int lastNotified = context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
           .getInt(prefKey, 0);
-        if (lastNotified >= latestVersion ||
-            !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-          return Result.success();
-        }
+        if (lastNotified >= latestVersion) return Result.success();
 
-        Intent download = new Intent(context, UpdateDownloadReceiver.class);
-        download.setAction("com.suhas.nativeapp.DOWNLOAD_UPDATE");
-        download.putExtra("apk_url", apkUrl);
-        download.putExtra("apk_name", wantedApk.replace(".apk", "-v" + latestVersion + ".apk"));
-        download.putExtra("app_name", appName);
-        download.putExtra("version_code", latestVersion);
-        PendingIntent pending = PendingIntent.getBroadcast(context, packageName.hashCode(), download,
-          PendingIntent.FLAG_UPDATE_CURRENT |
-          (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        // Automatically download a verified release APK when a newer version is published.
+        // Android still presents its own installer confirmation; silent installation is not allowed.
+        long downloadId = UpdateInstaller.startDownload(
+          context, apkUrl,
+          wantedApk.replace(".apk", "-v" + latestVersion + ".apk"),
+          appName, latestVersion);
+        if (downloadId < 0) return Result.retry();
 
-        NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
-          .setSmallIcon(android.R.drawable.stat_sys_download_done)
-          .setContentTitle("System updated")
-          .setContentText("A new version of " + appName + " is ready to download.")
-          .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-          .setAutoCancel(true)
-          .setContentIntent(pending)
-          .addAction(android.R.drawable.stat_sys_download_done, "Update now", pending);
-
-        NotificationManagerCompat.from(context).notify(packageName.hashCode(), notification.build());
+        context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
+          .edit().putInt(prefKey, latestVersion).apply();
         return Result.success();
       } catch (Exception error) {
         return Result.retry();
