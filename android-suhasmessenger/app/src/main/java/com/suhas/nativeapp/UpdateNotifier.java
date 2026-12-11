@@ -29,7 +29,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class UpdateNotifier {
-  private static final String CHANNEL_ID = "suhas_app_updates";
+  private static final String CHANNEL_ID = "suhas_app_update_alert_v2";
   private static final String RELEASE_TAG = "native-apps-latest";
   private UpdateNotifier() {}
 
@@ -54,8 +54,10 @@ public final class UpdateNotifier {
   private static void createChannel(Context context) {
     if (Build.VERSION.SDK_INT >= 26) {
       NotificationChannel channel = new NotificationChannel(
-        CHANNEL_ID, "Software updates", NotificationManager.IMPORTANCE_DEFAULT);
-      channel.setDescription("Notifications when a new Suhas app version is available.");
+        CHANNEL_ID, "System updates", NotificationManager.IMPORTANCE_HIGH);
+      channel.setDescription("Alerts when a new SUHAS Messenger version is available.");
+      channel.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+      channel.setShowBadge(true);
       NotificationManager manager = context.getSystemService(NotificationManager.class);
       if (manager != null) manager.createNotificationChannel(channel);
     }
@@ -89,14 +91,31 @@ public final class UpdateNotifier {
           .getInt(prefKey, 0);
         if (lastNotified >= latestVersion) return Result.success();
 
-        // Automatically download a verified release APK when a newer version is published.
-        // Android still presents its own installer confirmation; silent installation is not allowed.
-        long downloadId = UpdateInstaller.startDownload(
-          context, apkUrl,
-          wantedApk.replace(".apk", "-v" + latestVersion + ".apk"),
-          appName, latestVersion);
-        if (downloadId < 0) return Result.retry();
-
+        // Notify the user first. Download starts only after the user taps Update Now.
+        Intent update = new Intent(context, UpdateDownloadReceiver.class);
+        update.setAction("com.suhas.nativeapp.DOWNLOAD_UPDATE");
+        update.putExtra("apk_url", apkUrl);
+        update.putExtra("apk_name", wantedApk.replace(".apk", "-v" + latestVersion + ".apk"));
+        update.putExtra("app_name", appName);
+        update.putExtra("version_code", latestVersion);
+        PendingIntent action = PendingIntent.getBroadcast(
+          context, packageName.hashCode(), update,
+          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder notice = new NotificationCompat.Builder(context, CHANNEL_ID)
+          .setSmallIcon(com.suhas.nativeapp.R.mipmap.ic_launcher)
+          .setContentTitle("System Updated")
+          .setContentText("A new " + appName + " version is ready. Tap Update Now.")
+          .setStyle(new NotificationCompat.BigTextStyle()
+            .bigText("A new " + appName + " version is ready. Tap Update Now to download and install it."))
+          .setPriority(NotificationCompat.PRIORITY_HIGH)
+          .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+          .setCategory(NotificationCompat.CATEGORY_STATUS)
+          .setAutoCancel(false)
+          .setOnlyAlertOnce(true)
+          .addAction(android.R.drawable.stat_sys_download_done, "Update Now", action)
+          .setContentIntent(action);
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return Result.retry();
+        NotificationManagerCompat.from(context).notify(packageName.hashCode(), notice.build());
         context.getSharedPreferences("suhas_update_state", Context.MODE_PRIVATE)
           .edit().putInt(prefKey, latestVersion).apply();
         return Result.success();
