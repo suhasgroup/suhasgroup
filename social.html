@@ -125,6 +125,13 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 
 .rxw{position:relative;display:inline-block}.rxp{position:absolute;bottom:100%;left:0;background:#fff;border:1px solid var(--line);border-radius:30px;box-shadow:0 6px 20px #0003;padding:4px 8px;display:none;gap:2px;z-index:20;white-space:nowrap}
 .rxw:hover .rxp,.rxw.show .rxp{display:flex}.rxp button{border:0;background:none;font-size:26px;padding:2px 5px;transition:transform .12s}.rxp button:hover{transform:scale(1.3) translateY(-4px)}
+/* Native/mobile video playback: keep a real poster until the user starts playback. */
+.post .media-item video.sn-post-video{background:#101828;object-fit:contain;cursor:pointer;touch-action:manipulation}
+.post .media-item video.sn-post-video[poster]{background:#101828}
+/* LinkedIn-style reaction picker: visible on hover or deliberate long-press. */
+.rxw{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.rxp{touch-action:manipulation}
+.rxp button:focus-visible,.acts [data-react]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .poll{padding:4px 16px 12px}.pbar{position:relative;border:1px solid var(--blue);border-radius:8px;margin-top:8px;overflow:hidden;background:#fff;width:100%;text-align:left;padding:9px 12px;font-weight:600;color:var(--blue)}
 .pbar i{position:absolute;left:0;top:0;bottom:0;background:#dbe7ff;z-index:0}.pbar span{position:relative;z-index:1;display:flex;justify-content:space-between}
 .art{padding:2px 16px;font-size:20px;font-weight:700}
@@ -296,7 +303,7 @@ async function enrich(posts){
 function pollHtml(p){const o=p.metadata&&p.metadata.poll&&p.metadata.poll.options;if(!Array.isArray(o))return'';const tot=p.votes.reduce((a,b)=>a+(b||0),0);
  return`<div class="poll">${o.map((t,i)=>p.myVote==null?`<button class="pbar" data-vote="${p.id}" data-i="${i}"><span>${esc(t)}</span></button>`:`<div class="pbar"><i style="width:${tot?Math.round((p.votes[i]||0)/tot*100):0}%"></i><span><span>${esc(t)}${p.myVote===i?' ✓':''}</span><span>${tot?Math.round((p.votes[i]||0)/tot*100):0}%</span></span></div>`).join('')}<div class="sm mut" style="margin-top:6px">${tot} vote${tot===1?'':'s'}</div></div>`}
 const POSTMAP={};const hiddenPosts=()=>{try{return JSON.parse(localStorage.getItem('sn-hidden-posts')||'[]')}catch(e){return[]}};
-function postHtml(p){POSTMAP[p.id]=p;if(hiddenPosts().includes(p.id))return'';const mu=safeUrl(p.media_url),mine=p.user_id===me,m=p.metadata||{};const mediaItems=Array.isArray(m.media_items)&&m.media_items.length?m.media_items:(mu?[{url:mu,type:p.media_type,thumbnail_url:m.media_thumbnail_url}]:[]);const gallery=mediaItems.map((it,i)=>{const url=safeUrl(it.url);if(!url)return'';return String(it.type||'').startsWith('video/')?`<div class="media-item"><video src="${esc(url)}"${safeUrl(it.thumbnail_url)?` poster="${esc(safeUrl(it.thumbnail_url))}"`:''} controls preload="metadata" playsinline muted autoplay></video></div>`:`<div class="media-item"><img src="${esc(url)}" alt="Post media ${i+1}" loading="lazy"></div>`}).join('');
+function postHtml(p){POSTMAP[p.id]=p;if(hiddenPosts().includes(p.id))return'';const mu=safeUrl(p.media_url),mine=p.user_id===me,m=p.metadata||{};const mediaItems=Array.isArray(m.media_items)&&m.media_items.length?m.media_items:(mu?[{url:mu,type:p.media_type,thumbnail_url:m.media_thumbnail_url}]:[]);const gallery=mediaItems.map((it,i)=>{const url=safeUrl(it.url);if(!url)return'';return String(it.type||'').startsWith('video/')?`<div class="media-item"><video class="sn-post-video" src="${esc(url)}"${safeUrl(it.thumbnail_url)?` poster="${esc(safeUrl(it.thumbnail_url))}"`:''} controls preload="metadata" playsinline webkit-playsinline></video></div>`:`<div class="media-item"><img src="${esc(url)}" alt="Post media ${i+1}" loading="lazy"></div>`}).join('');
  const top=Object.entries(p.rxc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>RX[k][0]).join('');
  const mr=p.mine?RX[p.mine]:null;
  return`<article class="card post" data-pid="${p.id}"><div class="hd">${av(p.user_id)}<div style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(nm(p.user_id))}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div class="sm mut">${ago(p.created_at)} · ${p.audience==='public'?'🌐':p.audience==='only_me'?'🔒':'👥'}</div></div><button class="mini" data-pmenu="${p.id}" title="More actions" style="font-size:20px;font-weight:800">⋯</button></div>
@@ -663,9 +670,12 @@ function closeMod(){$('mod').classList.remove('open')}
 ['me-btn','me-btn2'].forEach(i=>$(i).onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open')});
 document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#me-btn')&&!e.target.closest('#me-btn2'))closeMenu();if(e.target===$('mod')||e.target.closest('[data-close]'))closeMod();if(!e.target.closest('.rxw'))document.querySelectorAll('.rxw.show').forEach(x=>x.classList.remove('show'))});
 $('signout').onclick=async()=>{await sb.auth.signOut();location.replace('login.html')};
-// long-press (touch) opens reaction picker
-let lp;document.addEventListener('touchstart',e=>{const b=e.target.closest('[data-react]');if(!b)return;lp=setTimeout(()=>{b.closest('.rxw').classList.add('show');b.dataset.lp=1},450)},{passive:true});
-document.addEventListener('touchend',()=>clearTimeout(lp));
+// Long-press (touch/pen) opens the LinkedIn-style reaction picker.
+let lp=null,lpTarget=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-react]');if(!b||e.pointerType==='mouse')return;clearTimeout(lp);lpTarget=b;lp=setTimeout(()=>{if(!lpTarget)return;lpTarget.closest('.rxw').classList.add('show');lpTarget.dataset.lp='1';},500)},{passive:true});
+['pointerup','pointercancel','pointerleave'].forEach(type=>document.addEventListener(type,()=>{clearTimeout(lp);lp=null;lpTarget=null},{passive:true}));
+// A tap on the video surface is a direct user gesture; explicitly request playback for WebView compatibility.
+document.addEventListener('click',e=>{const v=e.target.closest('video.sn-post-video');if(!v)return;if(v.paused){const play=v.play();if(play&&typeof play.catch==='function')play.catch(()=>toast('This video could not play on this device. Try opening it in your browser.',true));}},{passive:true});
 // ---------- delegated actions ----------
 // Any profile picture opens that member's profile
 document.addEventListener('click',e=>{const im=e.target.closest('img.av[data-uid],#me-av,#me-av2,#mm-av');if(!im||e.target.closest('#ph-f,.noprof'))return;
