@@ -751,7 +751,7 @@ async function resumePendingCall(requestedCallId){
  // Android call intents are delivered into the existing WebView without reloading it.
  M.handleIncomingCallIntent=function(callId){if(!callId)return;if(!sb||!me){pendingIncomingCallIntent=callId;return}resumePendingCall(callId).catch(e=>console.warn('Could not open incoming call:',e))};
  M.startCall=async function(other,video,conv){
- if(call)return toast('You are already in a call.',true);
+ if(call||groupCall)return toast('You are already in a call.',true);
  let c=null,local=null;
  try{
   prewarmIce();chOut(other);
@@ -775,7 +775,7 @@ async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accept
  if(call===c)c.accepting=false}
 async function onSignal(ev,p){
  if(ev==='invite'){if(!p.callId||!p.from||p.from===me)return;if(seen.has(p.callId))return;seen.add(p.callId);if(seen.size>200)seen.delete(seen.values().next().value);
-  if(call){updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}
+  if(call||groupCall){updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}
   prewarmIce();call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,muted:false,speaker:false,q:[]};const c=call;callUi();drawCall();tone(true);profs([p.from]).then(()=>{if(call===c)drawCall()}).catch(e=>console.warn('Caller profile unavailable:',e));
   signal(p.from,'ringing',{callId:p.callId});
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
@@ -851,7 +851,7 @@ async function onGroupSignal(ev,p){
   if(chk.error||!chk.data||chk.data.status!=='invited')return;
   const callRow=await sb.from('suhas_group_calls').select('id,created_by,is_video,status').eq('id',p.callId).maybeSingle();if(callRow.error||!callRow.data||callRow.data.status==='ended')return;
   if(call||groupCall){await sb.from('suhas_group_call_participants').update({status:'declined',updated_at:new Date().toISOString()}).eq('call_id',p.callId).eq('user_id',me);groupSignal(callRow.data.created_by,'group-decline',{callId:p.callId,from:me});return}
-  const g={id:p.callId,host:callRow.data.created_by,video:!!callRow.data.is_video,host:false,state:'incoming',local:null,peers:new Map(),muted:false,speaker:false};groupCall=g;await profs([g.host]);groupOverlay();drawGroupCall();if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Incoming SUHAS group call',{body:g.video?'Video group call':'Audio group call',icon:photo(g.host),requireInteraction:true})}catch(e){}}return;
+  const g={id:p.callId,host:callRow.data.created_by,video:!!callRow.data.is_video,host:false,state:'incoming',local:null,peers:new Map(),muted:false,speaker:false};groupCall=g;await profs([g.host]);groupOverlay();drawGroupCall();try{if(window.SuhasNative&&window.SuhasNative.startIncomingCallAlert)window.SuhasNative.startIncomingCallAlert(g.id,g.host,nm(g.host),g.video?'video':'audio')}catch(e){}if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Incoming SUHAS group call',{body:g.video?'Video group call':'Audio group call',icon:photo(g.host),requireInteraction:true})}catch(e){}}return;
  }
  const g=groupCall;if(!g||p.callId!==g.id||!p.from||p.from===me)return;
  if(ev==='group-accept'||ev==='group-join'){if(g.state==='incoming')return;await ensureGroupPeer(g,p.from);return}
@@ -863,10 +863,10 @@ async function onGroupSignal(ev,p){
 }
 async function acceptGroupCall(){
  const g=groupCall;if(!g||g.state!=='incoming')return;
- try{
+ try{if(window.SuhasNative&&window.SuhasNative.stopCallAlert)window.SuhasNative.stopCallAlert();
   g.local=await media(g.video);if(groupCall!==g)return;
   const upd=await sb.from('suhas_group_call_participants').update({status:'accepted',joined_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('call_id',g.id).eq('user_id',me);if(upd.error)throw upd.error;
-  g.state='live';const members=await groupParticipants(g);const ids=members.filter(x=>x.status==='accepted'&&x.user_id!==me).map(x=>x.user_id);await groupProfile(ids);for(const uid of ids)await ensureGroupPeer(g,uid);
+  g.state='live';await sb.from('suhas_group_calls').update({status:'active'}).eq('id',g.id);const members=await groupParticipants(g);const ids=members.filter(x=>x.status==='accepted'&&x.user_id!==me).map(x=>x.user_id);await groupProfile(ids);for(const uid of ids)await ensureGroupPeer(g,uid);
   for(const uid of ids)await groupSignal(uid,'group-join',{callId:g.id,from:me});
   groupSignal(g.host,'group-accept',{callId:g.id,from:me});drawGroupCall();
  }catch(e){toast(e.message||'Could not join group call.',true);leaveGroupCall(false)}
@@ -885,11 +885,13 @@ async function ensureGroupPeer(g,uid){
 }
 async function declineGroupCall(){
  const g=groupCall;if(!g)return;
+ try{if(window.SuhasNative&&window.SuhasNative.stopCallAlert)window.SuhasNative.stopCallAlert()}catch(e){}
  await sb.from('suhas_group_call_participants').update({status:'declined',updated_at:new Date().toISOString()}).eq('call_id',g.id).eq('user_id',me);
  groupSignal(g.host,'group-decline',{callId:g.id,from:me});leaveGroupCall(false);
 }
 async function leaveGroupCall(notify){
  const g=groupCall;if(!g)return;
+ try{if(window.SuhasNative&&window.SuhasNative.stopCallAlert)window.SuhasNative.stopCallAlert()}catch(e){}
  if(notify!==false){
   const rows=await groupParticipants(g);
   if(g.host){for(const p of rows)if(p.user_id!==me&&p.status==='accepted')groupSignal(p.user_id,'group-end',{callId:g.id,from:me});await sb.from('suhas_group_calls').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',g.id)}
