@@ -2,13 +2,22 @@ name: Build Suhas Messenger Native Android APK
 
 on:
   push:
-    branches: [suhas-messenger-ui-refresh-20261203]
+    branches: [main, suhas-messenger-ui-refresh-20261203]
     paths:
       - 'android-suhasmessenger/**'
       - 'messenger-native.html'
       - 'assets/suhas-messenger.js'
+      - 'supabase/migrations/**'
       - '.github/workflows/native-suhasmessenger-android.yml'
       - 'DEVELOPMENT_CHECKPOINT.md'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android-suhasmessenger/**'
+      - 'messenger-native.html'
+      - 'assets/suhas-messenger.js'
+      - 'supabase/migrations/**'
+      - '.github/workflows/native-suhasmessenger-android.yml'
   workflow_dispatch:
 
 permissions:

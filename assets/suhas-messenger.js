@@ -372,7 +372,7 @@ async function renderPeople(b){
   const l=$('#sm-pl',root);if(l&&tab==='people')l.innerHTML=h};
  let t;$('#sm-pq',root).oninput=()=>{clearTimeout(t);t=setTimeout(run,250)};run()}
 async function renderCalls(b){
- b.innerHTML='<div class="sm-list" id="sm-cl"><div class="sm-empty">Loading…</div></div>';
+ b.innerHTML='<div style="padding:12px 14px 4px"><button class="sm-cb" data-group-call style="width:100%;min-height:44px;border-radius:12px;background:#0a66c2;color:#fff;font-weight:700">＋ Start group call (up to 8)</button></div><div class="sm-list" id="sm-cl"><div class="sm-empty">Loading…</div></div>';
  const ids=convs.map(c=>c.id),cmap={};convs.forEach(c=>cmap[c.id]=c);let rows=[];
  if(ids.length){try{const r=await sb.from('suhas_messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id',ids).or('body.like.📞*,body.like.📹*').order('created_at',{ascending:false}).limit(60);rows=r.data||[]}catch(e){}}
  const l=$('#sm-cl',root);if(!l||tab!=='calls')return;
@@ -512,7 +512,8 @@ function mount(el,o){root=el;opts=Object.assign({},opts,o||{});injectCss();root.
  root.innerHTML=`<div class="sm-l"><div class="sm-h" id="sm-hd"></div><div class="sm-body" id="sm-bd"></div><nav class="sm-bottom" aria-label="Messenger navigation">${TABS.map(t=>`<button data-tab="${t[0]}" class="${t[0]==='chats'?'active':''}">${t[0]==='chats'?'<span class="sm-bd"></span>':''}${ic(t[2])}<small>${t[1]}</small></button>`).join('')}</nav></div><div class="sm-r">${emptyRight()}</div>`;
  renderTab();paintBadge();
  root.onclick=async e=>{const profileLink=e.target.closest('a[data-sm-profile]');if(profileLink){e.preventDefault();e.stopPropagation();openNetProfile(profileLink.dataset.smProfile);return}const pa=e.target.closest('img.sm-av[data-uid]');if(pa&&pa.dataset.uid&&!pa.closest('.sm-call')){e.stopPropagation();const u=pa.dataset.uid;if(opts.embed){location.hash='#/in/'+u}else openNetProfile(u);return}
- const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e],[data-tab],[data-exit],[data-callp],[data-chatwith]');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('[data-conv],[data-new-chat],[data-lmenu],[data-f],[data-back],[data-call],[data-tmenu],[data-emoji],[data-attach],[data-e],[data-tab],[data-exit],[data-callp],[data-chatwith],[data-group-call]');if(!t)return;const d=t.dataset;
+  if('groupCall' in d){startGroupCallPicker();return}
   if(d.callp){e.stopPropagation();try{const conv=d.conv||await findConv(d.callp);M.startCall(d.callp,d.video==='1',conv)}catch(err){toast(err.message,true)}return}
   if(d.chatwith){try{const id=await findConv(d.chatwith);await refreshList();setTab('chats');await open(id)}catch(err){toast(err.message,true)}return}
   if(d.conv)open(d.conv);
@@ -615,13 +616,13 @@ M.init=async function(o){sb=o.sb;me=o.me;opts=Object.assign({},o);injectCss();
    if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(m.sender_id),{body:mediaKind(m.body)?'Sent an attachment':m.body,icon:photo(m.sender_id)})}catch(e){}}
    if(!document.hidden&&!(root&&document.body.contains(root)))toast('💬 '+nm(m.sender_id)+': '+(mediaKind(m.body)?'Sent an attachment':(m.body||'').slice(0,60)))}).subscribe();
  prewarmIce();
- await initCalls();loadConvs();if(pendingIncomingCallIntent){const id=pendingIncomingCallIntent;pendingIncomingCallIntent=null;await resumePendingCall(id)}else await resumePendingCall();startCallWatch()};
+ await initCalls();await initGroupCalls();loadConvs();if(pendingIncomingCallIntent){const id=pendingIncomingCallIntent;pendingIncomingCallIntent=null;await resumePendingCall(id)}else await resumePendingCall();startCallWatch()};
 M.mount=mount;M.open=open;
 M.findConv=async function(uid){const id=await findConv(uid);try{localStorage.setItem('sm-hidden',JSON.stringify(hidSet().filter(x=>x!==id)))}catch(e){}return id};
 M.popMenu=popMenu;M.modal=modal;M.closeModal=closeModal;
 M.refresh=refreshList;M.isOnline=id=>online.has(id);
 // ================= CALLS (WebRTC, signalling over Supabase Realtime broadcast + DB invites) =================
-let call=null,inCh=null,dbCh=null,outCh={},ring=null,icePromise=null,iceCache=null,iceAt=0,watchT=null,pendingIncomingCallIntent=null;
+let call=null,inCh=null,dbCh=null,outCh={},ring=null,icePromise=null,iceCache=null,iceAt=0,watchT=null,pendingIncomingCallIntent=null,groupCall=null,groupInCh=null,groupOutCh={};
 const seen=new Set();
 const IN_APP=/\bwv\b|SuhasGroupApp/i.test(navigator.userAgent||'');
 const MESSENGER_NATIVE=/SuhasMessengerNative/i.test(navigator.userAgent||'');
@@ -750,7 +751,7 @@ async function resumePendingCall(requestedCallId){
  // Android call intents are delivered into the existing WebView without reloading it.
  M.handleIncomingCallIntent=function(callId){if(!callId)return;if(!sb||!me){pendingIncomingCallIntent=callId;return}resumePendingCall(callId).catch(e=>console.warn('Could not open incoming call:',e))};
  M.startCall=async function(other,video,conv){
- if(call)return toast('You are already in a call.',true);
+ if(call||groupCall)return toast('You are already in a call.',true);
  let c=null,local=null;
  try{
   prewarmIce();chOut(other);
@@ -774,7 +775,7 @@ async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accept
  if(call===c)c.accepting=false}
 async function onSignal(ev,p){
  if(ev==='invite'){if(!p.callId||!p.from||p.from===me)return;if(seen.has(p.callId))return;seen.add(p.callId);if(seen.size>200)seen.delete(seen.values().next().value);
-  if(call){updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}
+  if(call||groupCall){updateCallStatus(p.callId,'busy');signal(p.from,'busy',{callId:p.callId});return}
   prewarmIce();call={id:p.callId,peer:p.from,video:!!p.video,conv:p.conv,outgoing:false,state:'ringing-in',local:null,remote:null,muted:false,speaker:false,q:[]};const c=call;callUi();drawCall();tone(true);profs([p.from]).then(()=>{if(call===c)drawCall()}).catch(e=>console.warn('Caller profile unavailable:',e));
   signal(p.from,'ringing',{callId:p.callId});
   if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(nm(p.from),{body:p.video?'Incoming video call':'Incoming audio call',icon:photo(p.from),requireInteraction:true})}catch(e){}}
@@ -787,6 +788,142 @@ async function onSignal(ev,p){
  else if(ev==='ice'){if(c.pc&&c.pc.remoteDescription)await c.pc.addIceCandidate(p.cand).catch(()=>{});else c.q.push(p.cand)}
  else if(ev==='reject'||ev==='busy'){updateCallStatus(c.id,ev==='busy'?'busy':'rejected');toast(ev==='busy'?nm(c.peer)+' is on another call':'Your call was rejected',true);logCall(c,(c.video?'📹 ':'📞 ')+(ev==='busy'?'Call — user busy':'Call declined'));cleanup()}
  else if(ev==='end'){updateCallStatus(c.id,'completed');const secs=c.secs||0;if(c.outgoing)logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):(c.video?'📹 Missed video call':'📞 Missed audio call'));toast('Call ended');cleanup()}}
+
+/* SUHAS Messenger group calling: mesh WebRTC, authenticated participant records,
+   Supabase Realtime signalling. The initiator plus up to seven invitees. */
+const GROUP_EVENTS=['group-invite','group-accept','group-decline','group-join','group-offer','group-answer','group-ice','group-left','group-end'];
+function groupOut(uid){if(!uid||!sb)return{ready:Promise.resolve()};if(groupOutCh[uid])return groupOutCh[uid];const ch=sb.channel('sm-group-'+uid,{config:{broadcast:{self:false}}});groupOutCh[uid]={ch,ready:new Promise(resolve=>{ch.subscribe(st=>{if(st==='SUBSCRIBED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT')resolve()})})};return groupOutCh[uid]}
+async function groupSignal(uid,ev,payload){const o=groupOut(uid);await o.ready;try{await o.ch.send({type:'broadcast',event:ev,payload:Object.assign({from:me},payload||{})})}catch(e){console.warn('Group call signal failed',ev,e)}}
+async function initGroupCalls(){
+ groupInCh=sb.channel('sm-group-'+me,{config:{broadcast:{self:false}}});
+ GROUP_EVENTS.forEach(ev=>groupInCh.on('broadcast',{event:ev},({payload})=>onGroupSignal(ev,payload||{}).catch(e=>console.warn('Group call event',ev,e))));
+ groupInCh.subscribe();
+ sb.channel('sm-group-db-'+me)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_group_call_participants',filter:'user_id=eq.'+me},({new:r})=>{if(r&&r.status==='invited')onGroupSignal('group-invite',{callId:r.call_id,from:null}).catch(()=>{})})
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'suhas_group_call_participants',filter:'user_id=eq.'+me},({new:r})=>{if(groupCall&&r&&r.call_id===groupCall.id&&r.status==='left')leaveGroupCall(false)})
+  .subscribe();
+}
+async function groupParticipants(g){const r=await sb.from('suhas_group_call_participants').select('user_id,status,joined_at').eq('call_id',g.id);if(r.error)throw r.error;return r.data||[]}
+async function groupProfile(ids){await profs(ids);return ids.map(id=>({id,name:nm(id),photo:photo(id)}))}
+function groupOverlay(){let d=document.getElementById('sm-group-call');if(d)d.remove();d=document.createElement('div');d.id='sm-group-call';d.style.cssText='position:fixed;inset:0;z-index:100001;background:#07172d;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);font-family:Inter,Arial,sans-serif';document.body.appendChild(d);return d}
+function drawGroupCall(){
+ const g=groupCall,d=document.getElementById('sm-group-call');if(!g||!d)return;
+ const rows=[{id:me,local:true,stream:g.local},...Array.from(g.peers.entries()).map(([id,p])=>({id,stream:p.stream,status:p.status}))];
+ const tiles=rows.map(p=>'<div style="position:relative;min-height:130px;border-radius:14px;overflow:hidden;background:#142b48;display:flex;align-items:center;justify-content:center;flex-direction:column">'+
+ (g.video?'<video data-gvideo="'+p.id+'" autoplay playsinline '+(p.local?'muted':'')+' style="width:100%;height:100%;min-height:130px;object-fit:cover;position:absolute;inset:0"></video>':'<div style="font-size:34px;font-weight:800">'+esc((nm(p.id)||'?').slice(0,1).toUpperCase())+'</div>'+(p.local?'':'<audio data-gaudio="'+p.id+'" autoplay playsinline></audio>'))+
+ '<span style="position:absolute;bottom:8px;left:8px;background:#0009;border-radius:8px;padding:4px 7px;font-size:12px">'+esc(p.id===me?'You':nm(p.id))+'</span></div>').join('');
+ d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 2px"><b style="font-size:18px">SUHAS Group Call</b><span style="font-size:12px;color:#b8c8dc">'+(g.video?'Video':'Audio')+' · '+(g.participantsCount||rows.length)+'/8</span></div>'+
+ '<div id="sm-group-status" style="text-align:center;padding:8px;color:#b8c8dc">'+(g.state==='incoming'?'Incoming group call':g.state==='connecting'?'Connecting…':'Connected participants')+'</div>'+
+ '<div style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:center">'+tiles+'</div>'+
+ '<div style="display:flex;justify-content:center;gap:12px;padding:18px 0 12px;flex-wrap:wrap">'+
+ (g.state==='incoming'?'<button data-gaccept style="border:0;border-radius:24px;padding:14px 22px;background:#16a34a;color:#fff;font-weight:700">Accept</button><button data-gdecline style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">Decline</button>':
+ '<button data-gmute style="border:0;border-radius:24px;padding:14px 18px;background:'+(g.muted?'#b45309':'#24476d')+';color:#fff">'+(g.muted?'Unmute':'Mute')+'</button><button data-gspeaker style="border:0;border-radius:24px;padding:14px 18px;background:#24476d;color:#fff">Speaker</button><button data-gend style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">'+(g.host?'<button data-gadd style="border:0;border-radius:24px;padding:14px 16px;background:#24476d;color:#fff">＋ Add people</button>':'')+'<button data-gend style="border:0;border-radius:24px;padding:14px 22px;background:#dc2626;color:#fff;font-weight:700">'+(g.host?'End call':'Leave')+'</button>')+'</div>';
+ rows.forEach(p=>{if(!p.stream)return;const v=d.querySelector('[data-gvideo="'+p.id+'"]');if(v){v.srcObject=p.stream;v.play&&v.play().catch(()=>{})}const a=d.querySelector('[data-gaudio="'+p.id+'"]');if(a){a.srcObject=p.stream;a.play&&a.play().catch(()=>{})}});
+}
+async function startGroupCallPicker(){
+ if(call||groupCall)return toast('End the current call before starting another.',true);
+ let chosen=new Set(),timer;
+ const d=modal('Start a group call','<p style="margin:0 0 10px;color:#63738a">Select up to 7 people. You will be the 1st participant (maximum 8).</p><div style="display:flex;gap:8px;margin-bottom:10px"><input id="sm-gq" placeholder="Search people" style="flex:1;min-width:0;padding:10px;border:1px solid #cbd5e1;border-radius:9px"><select id="sm-gvideo" style="padding:8px;border:1px solid #cbd5e1;border-radius:9px"><option value="0">Audio call</option><option value="1">Video call</option></select></div><div id="sm-gresults" style="max-height:48vh;overflow:auto"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span id="sm-gcount">0 selected</span><button id="sm-gstart" style="border:0;border-radius:10px;background:#0a66c2;color:white;padding:11px 16px;font-weight:700">Start call</button></div>');
+ const render=async()=>{const q=d.querySelector('#sm-gq').value;const people=await searchPeople(q);if(!document.body.contains(d))return;d.querySelector('#sm-gresults').innerHTML=people.map(p=>'<label style="display:flex;align-items:center;gap:10px;padding:9px;border-bottom:1px solid #e5e7eb"><input type="checkbox" data-guser="'+p.user_id+'" '+(chosen.has(p.user_id)?'checked':'')+'><img src="'+esc(photo(p.user_id))+'" style="width:34px;height:34px;border-radius:50%;object-fit:cover"><span style="flex:1"><b>'+esc(p.full_name||'Suhas Member')+'</b><small style="display:block;color:#64748b">'+esc(sub(p))+'</small></span></label>').join('')||'<div style="padding:18px;text-align:center;color:#64748b">No people found</div>';};
+ d.querySelector('#sm-gq').oninput=()=>{clearTimeout(timer);timer=setTimeout(render,250)};
+ d.querySelector('#sm-gresults').onchange=e=>{const c=e.target.closest('[data-guser]');if(!c)return;if(c.checked){if(chosen.size>=7){c.checked=false;return toast('Maximum 7 invitees plus you.',true)}chosen.add(c.dataset.guser)}else chosen.delete(c.dataset.guser);d.querySelector('#sm-gcount').textContent=chosen.size+' selected'};
+ d.querySelector('#sm-gstart').onclick=async()=>{const ids=[...chosen];if(!ids.length)return toast('Select at least one person.',true);const video=d.querySelector('#sm-gvideo').value==='1';closeModal();await createGroupCall(ids,video)};
+ await render();
+}
+async function createGroupCall(invitees,video){
+ if(call||groupCall)return toast('You are already in a call.',true);
+ const id=crypto.randomUUID();let g={id,host:me,video,host:true,state:'connecting',local:null,peers:new Map(),muted:false,speaker:false};
+ groupCall=g;groupOverlay();drawGroupCall();
+ try{
+  const cr=await sb.from('suhas_group_calls').insert({id,created_by:me,is_video:video,status:'ringing'});if(cr.error)throw cr.error;
+  const rows=[{call_id:id,user_id:me,status:'accepted',joined_at:new Date().toISOString()},...invitees.map(user_id=>({call_id:id,user_id,status:'invited'}))];
+  const ins=await sb.from('suhas_group_call_participants').insert(rows);if(ins.error)throw ins.error;g.participantsCount=rows.length;
+  g.local=await media(video);if(groupCall!==g)return;drawGroupCall();
+  await groupProfile(invitees);
+  invitees.forEach(uid=>groupSignal(uid,'group-invite',{callId:id,from:me,video}));
+  g.state='live';drawGroupCall();toast('Group call invitations sent.');
+ }catch(e){toast(e.message||'Could not create group call.',true);await sb.from('suhas_group_calls').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',id);leaveGroupCall(false)}
+}
+async function onGroupSignal(ev,p){
+ if(ev==='group-invite'){
+  if(!p.callId)return;
+  const chk=await sb.from('suhas_group_call_participants').select('call_id,status').eq('call_id',p.callId).eq('user_id',me).maybeSingle();
+  if(chk.error||!chk.data||chk.data.status!=='invited')return;
+  const callRow=await sb.from('suhas_group_calls').select('id,created_by,is_video,status').eq('id',p.callId).maybeSingle();if(callRow.error||!callRow.data||callRow.data.status==='ended')return;
+  if(call||groupCall){await sb.from('suhas_group_call_participants').update({status:'declined',updated_at:new Date().toISOString()}).eq('call_id',p.callId).eq('user_id',me);groupSignal(callRow.data.created_by,'group-decline',{callId:p.callId,from:me});return}
+  const g={id:p.callId,host:callRow.data.created_by,video:!!callRow.data.is_video,host:false,state:'incoming',local:null,peers:new Map(),muted:false,speaker:false};groupCall=g;await profs([g.host]);groupOverlay();drawGroupCall();try{if(window.SuhasNative&&window.SuhasNative.startIncomingCallAlert)window.SuhasNative.startIncomingCallAlert(g.id,g.host,nm(g.host),g.video?'video':'audio')}catch(e){}if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification('Incoming SUHAS group call',{body:g.video?'Video group call':'Audio group call',icon:photo(g.host),requireInteraction:true})}catch(e){}}return;
+ }
+ const g=groupCall;if(!g||p.callId!==g.id||!p.from||p.from===me)return;
+ if(ev==='group-accept'||ev==='group-join'){if(g.state==='incoming')return;g.participantsCount=Math.min(8,(g.participantsCount||1)+1);await ensureGroupPeer(g,p.from);drawGroupCall();return}
+ if(ev==='group-offer'){const peer=g.peers.get(p.from);if(!peer)return;await peer.pc.setRemoteDescription(p.sdp);for(const c of peer.queue)await peer.pc.addIceCandidate(c).catch(()=>{});peer.queue=[];const answer=await peer.pc.createAnswer();await peer.pc.setLocalDescription(answer);groupSignal(p.from,'group-answer',{callId:g.id,sdp:peer.pc.localDescription.toJSON()});return}
+ if(ev==='group-answer'){const peer=g.peers.get(p.from);if(peer&&peer.pc.signalingState==='have-local-offer'){await peer.pc.setRemoteDescription(p.sdp);for(const c of peer.queue)await peer.pc.addIceCandidate(c).catch(()=>{});peer.queue=[]}return}
+ if(ev==='group-ice'){const peer=g.peers.get(p.from);if(peer&&peer.pc.remoteDescription)await peer.pc.addIceCandidate(p.candidate).catch(()=>{});else if(peer)peer.queue.push(p.candidate);return}
+ if(ev==='group-left'||ev==='group-decline'){const peer=g.peers.get(p.from);if(peer){peer.pc.close();g.peers.delete(p.from)}await profs([p.from]);drawGroupCall();return}
+ if(ev==='group-end'){leaveGroupCall(false);return}
+}
+async function addGroupParticipantsPicker(){
+ const g=groupCall;if(!g||!g.host)return;
+ const rows=await groupParticipants(g),used=new Set(rows.map(x=>x.user_id)),activeCount=rows.filter(x=>x.status!=='declined').length,remaining=8-activeCount;
+ if(remaining<=0)return toast('This group call has reached 8 participants.',true);
+ let chosen=new Set(),timer;
+ const d=modal('Add people to group call','<p style="margin:0 0 10px;color:#64748b">Add up to '+remaining+' more participant(s). Total limit is 8.</p><input id="sm-gaq" placeholder="Search people" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:9px"><div id="sm-garesults" style="max-height:45vh;overflow:auto;margin-top:8px"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span id="sm-gacount">0 selected</span><button id="sm-gaadd" style="border:0;border-radius:10px;background:#0a66c2;color:#fff;padding:11px 16px;font-weight:700">Invite</button></div>');
+ const render=async()=>{const people=await searchPeople(d.querySelector('#sm-gaq').value);if(!document.body.contains(d))return;d.querySelector('#sm-garesults').innerHTML=people.filter(p=>!used.has(p.user_id)).map(p=>'<label style="display:flex;align-items:center;gap:10px;padding:9px;border-bottom:1px solid #e5e7eb"><input type="checkbox" data-gadduser="'+p.user_id+'"><img src="'+esc(photo(p.user_id))+'" style="width:34px;height:34px;border-radius:50%;object-fit:cover"><span>'+esc(p.full_name||'Suhas Member')+'</span></label>').join('')||'<div style="padding:16px;color:#64748b">No available people found.</div>'};
+ d.querySelector('#sm-gaq').oninput=()=>{clearTimeout(timer);timer=setTimeout(render,250)};
+ d.querySelector('#sm-garesults').onchange=e=>{const c=e.target.closest('[data-gadduser]');if(!c)return;if(c.checked){if(chosen.size>=remaining){c.checked=false;return toast('Only '+remaining+' places remain.',true)}chosen.add(c.dataset.gadduser)}else chosen.delete(c.dataset.gadduser);d.querySelector('#sm-gacount').textContent=chosen.size+' selected'};
+ d.querySelector('#sm-gaadd').onclick=async()=>{const ids=[...chosen];if(!ids.length)return toast('Select people first.',true);const ins=await sb.from('suhas_group_call_participants').insert(ids.map(user_id=>({call_id:g.id,user_id,status:'invited'})));if(ins.error)return toast(ins.error.message,true);g.participantsCount=(g.participantsCount||activeCount)+ids.length;await profs(ids);ids.forEach(uid=>groupSignal(uid,'group-invite',{callId:g.id,from:me,video:g.video}));closeModal();drawGroupCall();toast('Group call invitations sent.')};
+ await render();
+}
+async function acceptGroupCall(){
+ const g=groupCall;if(!g||g.state!=='incoming')return;
+ try{if(window.SuhasNative&&window.SuhasNative.stopCallAlert)window.SuhasNative.stopCallAlert();
+  g.local=await media(g.video);if(groupCall!==g)return;
+  const upd=await sb.from('suhas_group_call_participants').update({status:'accepted',joined_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('call_id',g.id).eq('user_id',me);if(upd.error)throw upd.error;
+  g.state='live';await sb.from('suhas_group_calls').update({status:'active'}).eq('id',g.id);const members=await groupParticipants(g);const ids=members.filter(x=>x.status==='accepted'&&x.user_id!==me).map(x=>x.user_id);await groupProfile(ids);for(const uid of ids)await ensureGroupPeer(g,uid);
+  for(const uid of ids)await groupSignal(uid,'group-join',{callId:g.id,from:me});
+  groupSignal(g.host,'group-accept',{callId:g.id,from:me});drawGroupCall();
+ }catch(e){toast(e.message||'Could not join group call.',true);leaveGroupCall(false)}
+}
+async function ensureGroupPeer(g,uid){
+ if(!g||groupCall!==g||uid===me||g.peers.has(uid)||!g.local)return;
+ const cfg=await ice();if(groupCall!==g)return;
+ const pc=new RTCPeerConnection(Object.assign({bundlePolicy:'max-bundle',iceCandidatePoolSize:1},cfg));
+ const peer={pc,queue:[],stream:new MediaStream(),status:'connecting'};g.peers.set(uid,peer);
+ g.local.getTracks().forEach(t=>pc.addTrack(t,g.local));
+ pc.onicecandidate=e=>{if(e.candidate)groupSignal(uid,'group-ice',{callId:g.id,candidate:e.candidate.toJSON()})};
+ pc.ontrack=e=>{const stream=e.streams&&e.streams[0];if(stream)peer.stream=stream;else peer.stream.addTrack(e.track);drawGroupCall()};
+ pc.onconnectionstatechange=()=>{if(!groupCall||groupCall!==g)return;if(pc.connectionState==='connected'){peer.status='connected';const st=document.getElementById('sm-group-status');if(st)st.textContent='Connected · '+(g.peers.size+1)+' participants'}else if(pc.connectionState==='failed'||pc.connectionState==='closed'){peer.status='disconnected';drawGroupCall()}};
+ if(String(me).localeCompare(String(uid))<0){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await groupSignal(uid,'group-offer',{callId:g.id,sdp:pc.localDescription.toJSON()})}
+ drawGroupCall();
+}
+async function declineGroupCall(){
+ const g=groupCall;if(!g)return;
+ try{if(window.SuhasNative&&window.SuhasNative.stopCallAlert)window.SuhasNative.stopCallAlert()}catch(e){}
+ await sb.from('suhas_group_call_participants').update({status:'declined',updated_at:new Date().toISOString()}).eq('call_id',g.id).eq('user_id',me);
+ groupSignal(g.host,'group-decline',{callId:g.id,from:me});leaveGroupCall(false);
+}
+async function leaveGroupCall(notify){
+ const g=groupCall;if(!g)return;
+ try{if(window.SuhasNative&&window.SuhasNative.stopCallAlert)window.SuhasNative.stopCallAlert()}catch(e){}
+ if(notify!==false){
+  const rows=await groupParticipants(g);
+  if(g.host){for(const p of rows)if(p.user_id!==me&&p.status==='accepted')groupSignal(p.user_id,'group-end',{callId:g.id,from:me});await sb.from('suhas_group_calls').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',g.id)}
+  else{for(const p of rows)if(p.user_id!==me&&p.status==='accepted')groupSignal(p.user_id,'group-left',{callId:g.id,from:me});await sb.from('suhas_group_call_participants').update({status:'left',updated_at:new Date().toISOString()}).eq('call_id',g.id).eq('user_id',me)}
+ }
+ if(g.local)g.local.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+ g.peers.forEach(p=>{try{p.pc.close()}catch(e){}});g.peers.clear();groupCall=null;const d=document.getElementById('sm-group-call');if(d)d.remove();nativeCallAudioMode(false);
+}
+document.addEventListener('click',e=>{
+ const d=document.getElementById('sm-group-call');if(!d||!groupCall)return;
+ const b=e.target.closest('[data-gaccept],[data-gdecline],[data-gmute],[data-gspeaker],[data-gend],[data-gadd]');if(!b)return;
+ if(b.hasAttribute('data-gaccept'))acceptGroupCall();
+ else if(b.hasAttribute('data-gdecline'))declineGroupCall();
+ else if(b.hasAttribute('data-gmute')){groupCall.muted=!groupCall.muted;groupCall.local.getAudioTracks().forEach(t=>t.enabled=!groupCall.muted);drawGroupCall()}
+ else if(b.hasAttribute('data-gspeaker')){groupCall.speaker=!groupCall.speaker;try{if(window.SuhasNative&&window.SuhasNative.setCallSpeakerphone)window.SuhasNative.setCallSpeakerphone(groupCall.speaker)}catch(e){}}
+ else if(b.hasAttribute('data-gadd'))addGroupParticipantsPicker();
+ else if(b.hasAttribute('data-gend'))leaveGroupCall(true);
+});
+window.addEventListener('beforeunload',()=>{if(groupCall){try{groupCall.peers.forEach((p,uid)=>groupSignal(uid,'group-left',{callId:groupCall.id,from:me}))}catch(e){}}});
+
 function connGuard(c){clearTimeout(c.ct);c.ct=setTimeout(()=>{if(call===c&&c.state==='connecting'){toast('Call could not connect. Check internet on both phones and try again.',true);endCall('end')}},30000)}
 function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='reject'?'reject':'end',{callId:c.id});
  updateCallStatus(c.id,timeout?'expired':kind==='reject'?'rejected':c.state==='live'?'completed':'cancelled');
