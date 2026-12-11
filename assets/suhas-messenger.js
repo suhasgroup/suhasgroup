@@ -735,18 +735,20 @@ function updateCallStatus(callId,status){
  sb.from('suhas_call_invites').update({status,updated_at:new Date().toISOString()}).eq('call_id',callId)
   .then(({error})=>{if(error)console.warn('Call status update failed:',error.message)}).catch(()=>{});
 }
-async function resumePendingCall(){
+async function resumePendingCall(requestedCallId){
  if(call)return;
  let query=sb.from('suhas_call_invites').select('call_id,caller_id,conversation_id,is_video,status,expires_at')
   .eq('recipient_id',me).eq('status','ringing').gt('expires_at',new Date().toISOString())
   .order('created_at',{ascending:false}).limit(1);
- const requested=new URLSearchParams(location.search).get('incomingCall');
+ const requested=requestedCallId||new URLSearchParams(location.search).get('incomingCall');
  if(requested&&/^[0-9a-f-]{36}$/i.test(requested))query=query.eq('call_id',requested);
  const {data,error}=await query.maybeSingle();
  if(error){console.warn('Could not restore incoming call:',error.message);return}
  if(data)await onSignal('invite',{from:data.caller_id,callId:data.call_id,video:!!data.is_video,conv:data.conversation_id});
-}
-M.startCall=async function(other,video,conv){
+ }
+ // Android call intents are delivered into the existing WebView without reloading it.
+ M.handleIncomingCallIntent=function(callId){if(!callId)return;resumePendingCall(callId).catch(e=>console.warn('Could not open incoming call:',e))};
+ M.startCall=async function(other,video,conv){
  if(call)return toast('You are already in a call.',true);
  let c=null,local=null;
  try{
