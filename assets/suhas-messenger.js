@@ -644,9 +644,10 @@ async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{sel
   .subscribe()}catch(e){console.warn('call invite realtime',e)}}
 function startCallWatch(){if(watchT)return;watchT=setInterval(()=>{if(!call&&!document.hidden&&sb&&me)resumePendingCall()},6000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!call&&sb&&me)resumePendingCall()});window.addEventListener('online',()=>{if(!call&&sb&&me)resumePendingCall()})}
-function tone(on){if(!on){if(ring){clearInterval(ring.t);try{ring.c.close()}catch(e){}ring=null}if(navigator.vibrate)navigator.vibrate(0);return}
+function tone(on,kind){if(!on){try{if(window.SuhasNative&&window.SuhasNative.stopRingbackTone)window.SuhasNative.stopRingbackTone()}catch(e){}if(ring){if(ring.t)clearInterval(ring.t);if(ring.c)try{ring.c.close()}catch(e){}ring=null}if(navigator.vibrate)navigator.vibrate(0);return}
  if(ring||localStorage.getItem('sm-silent')==='1')return;
- try{const c=new (window.AudioContext||window.webkitAudioContext)();const beep=()=>{if(c.state==='suspended')return;const g=c.createGain();g.connect(c.destination);const t=c.currentTime;g.gain.setValueAtTime(.001,t);[0,.45].forEach(off=>{const o=c.createOscillator();o.frequency.value=off?480:440;o.connect(g);g.gain.exponentialRampToValueAtTime(.22,t+off+.04);g.gain.exponentialRampToValueAtTime(.001,t+off+.38);o.start(t+off);o.stop(t+off+.4)})};ring={c,t:setInterval(()=>{beep();if(navigator.vibrate)navigator.vibrate([400,200,400])},2600)};c.resume().then(beep).catch(()=>{})}catch(e){}}
+ if(kind==='outgoing'&&window.SuhasNative&&typeof window.SuhasNative.startRingbackTone==='function'){try{window.SuhasNative.startRingbackTone();ring={native:true};return}catch(e){}}
+ try{const c=new (window.AudioContext||window.webkitAudioContext)();const beep=()=>{if(c.state==='suspended')return;const g=c.createGain();g.connect(c.destination);const t=c.currentTime;g.gain.setValueAtTime(.001,t);[440,480].forEach(freq=>{const o=c.createOscillator();o.type='sine';o.frequency.value=freq;o.connect(g);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.18,t+.04);g.gain.setValueAtTime(.18,t+1.9);g.gain.exponentialRampToValueAtTime(.001,t+2.0);o.start(t);o.stop(t+2.02)})};ring={c,t:setInterval(()=>{beep();if(kind!=='outgoing'&&navigator.vibrate)navigator.vibrate([500,250,500])},6000)};c.resume().then(beep).catch(()=>{})}catch(e){}}
 document.addEventListener('pointerdown',()=>{if(ring&&ring.c&&ring.c.state==='suspended')ring.c.resume().catch(()=>{})},{passive:true});
 function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function callUi(){let d=document.getElementById('sm-call');if(d)d.remove();d=document.createElement('div');d.id='sm-call';d.className='sm-call';document.body.appendChild(d);return d}
@@ -746,7 +747,7 @@ M.startCall=async function(other,video,conv){
   local=await media(video);await profs([other]);
   if(call){local.getTracks().forEach(t=>t.stop());nativeCallAudioMode(false);return}
   c=call={id:crypto.randomUUID(),peer:other,video,conv,outgoing:true,state:'ringing-out',local,remote:null,muted:false,camOff:false,facing:'user',q:[]};
-  seen.add(c.id);callUi();drawCall();tone(true);
+  seen.add(c.id);callUi();drawCall();tone(true,'outgoing');
   // Ring the other phone right away; the DB row, relay setup and push run in parallel.
   const rowP=sb.from('suhas_call_invites').insert({call_id:c.id,caller_id:me,recipient_id:other,conversation_id:conv,is_video:!!video,status:'ringing'});
   signal(other,'invite',{callId:c.id,video,conv});
