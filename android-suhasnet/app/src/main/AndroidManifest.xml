@@ -10,7 +10,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
         android:label="Suhas Net"
-        android:icon="@drawable/ic_suhasnet"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:hardwareAccelerated="true"
         android:usesCleartextTraffic="false"
