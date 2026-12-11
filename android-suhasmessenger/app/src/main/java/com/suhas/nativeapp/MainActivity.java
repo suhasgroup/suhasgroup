@@ -118,6 +118,8 @@ public class MainActivity extends Activity {
         messengerAudioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
         messengerCallAudioModeActive=true;
       }else if(messengerCallAudioModeActive){
+        if(Build.VERSION.SDK_INT>=31)messengerAudioManager.clearCommunicationDevice();
+        else messengerAudioManager.setSpeakerphoneOn(false);
         messengerAudioManager.setMode(previousMessengerAudioMode);
         messengerCallAudioModeActive=false;
       }
@@ -377,6 +379,25 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void startRingbackTone(){runOnUiThread(()->startMessengerRingbackTone());}
     @JavascriptInterface public void stopRingbackTone(){runOnUiThread(()->stopMessengerRingbackTone());}
     @JavascriptInterface public void endCallAudioMode(){setMessengerCallAudioMode(false);}
+    @JavascriptInterface public void setCallSpeakerphone(boolean enabled){
+      runOnUiThread(()->{
+        try{
+          if(messengerAudioManager==null)messengerAudioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
+          if(messengerAudioManager==null)return;
+          if(Build.VERSION.SDK_INT>=31){
+            android.media.AudioDeviceInfo wanted=null;
+            for(android.media.AudioDeviceInfo device:messengerAudioManager.getAvailableCommunicationDevices()){
+              int type=device.getType();
+              if(enabled&&type==android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER){wanted=device;break;}
+              if(!enabled&&type==android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)wanted=device;
+            }
+            if(wanted!=null)messengerAudioManager.setCommunicationDevice(wanted);
+            else if(!enabled)messengerAudioManager.clearCommunicationDevice();
+            else messengerAudioManager.setSpeakerphoneOn(true);
+          }else messengerAudioManager.setSpeakerphoneOn(enabled);
+        }catch(Exception e){android.util.Log.w("SuhasMessenger","Could not change call speaker route",e);}
+      });
+    }
     @JavascriptInterface public void selectCallerRingtone(){runOnUiThread(()->showCallerRingtonePicker());}
     @JavascriptInterface public String getCallSettings(){return CallPrefs.toJson(MainActivity.this).toString();}
     @JavascriptInterface public boolean setCallSetting(String key,String value){return CallPrefs.set(MainActivity.this,key,value);}
