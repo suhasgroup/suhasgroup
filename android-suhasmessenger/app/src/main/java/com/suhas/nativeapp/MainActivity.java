@@ -252,7 +252,7 @@ public class MainActivity extends Activity {
   private void showMessenger(){
     root=col();root.setBackgroundColor(Color.WHITE);
     messengerWebView=new WebView(this);messengerWebView.setBackgroundColor(Color.WHITE);messengerWebView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    WebSettings settings=messengerWebView.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDatabaseEnabled(true);settings.setMediaPlaybackRequiresUserGesture(false);settings.setAllowFileAccess(false);settings.setAllowContentAccess(true);settings.setSupportMultipleWindows(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    WebSettings settings=messengerWebView.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDatabaseEnabled(true);settings.setCacheMode(WebSettings.LOAD_DEFAULT);settings.setMediaPlaybackRequiresUserGesture(false);settings.setAllowFileAccess(false);settings.setAllowContentAccess(true);settings.setSupportMultipleWindows(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     settings.setUserAgentString(settings.getUserAgentString()+" SuhasMessengerNative/2.1 SuhasGroupApp");messengerWebView.addJavascriptInterface(new NativeMessengerBridge(),"SuhasNative");
     messengerWebView.setWebViewClient(new WebViewClient(){
       @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return routeMessengerUrl(r.getUrl());}
