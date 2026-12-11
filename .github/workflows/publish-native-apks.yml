@@ -1,4 +1,4 @@
-name: Publish native Android APK downloads to SUHAS GROUP Pages
+          mv /tmp/native-apks/suhasnet/Suhas-Net.apk /tmp/native-apks/suhasnet/SuhasNet.apkname: Publish native Android APK downloads to SUHAS GROUP Pages
 
 on:
   workflow_run:
