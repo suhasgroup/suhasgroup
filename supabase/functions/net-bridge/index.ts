@@ -47,8 +47,22 @@ Deno.serve(async (req) => {
         const c = await admin.auth.admin.createUser({ email, password, email_confirm: true });
         if (c.error) return json({ error: "create_failed" }, 500);
         u = c.data.user;
+      } else if (u.app_metadata?.suhas_net_link_pending === true) {
+        // Only a placeholder created by peer resolution may receive its first Net password.
+        const linked = await admin.auth.admin.updateUserById(u.id, {
+          password,
+          email_confirm: true,
+          app_metadata: { ...(u.app_metadata || {}), suhas_net_link_pending: false },
+        });
+        if (linked.error) return json({ error: "link_failed" }, 500);
+        u = linked.data.user;
       } else {
-        await admin.auth.admin.updateUserById(u.id, { password, email_confirm: true });
+        // Never overwrite an established Messenger password during a Net login.
+        const verify = createClient(URL_, ANON, { auth: { persistSession: false } });
+        const checked = await verify.auth.signInWithPassword({ email, password });
+        if (checked.error || !checked.data.user || checked.data.user.id !== u.id) {
+          return json({ error: "messenger_password_mismatch" }, 409);
+        }
       }
       await ensureProfile(u!.id, email, name, photo);
       const s = createClient(URL_, ANON, { auth: { persistSession: false } });
@@ -64,7 +78,12 @@ Deno.serve(async (req) => {
       if (!email) return json({ error: "missing" }, 400);
       let u = await findUser(email);
       if (!u) {
-        const c = await admin.auth.admin.createUser({ email, password: crypto.randomUUID() + crypto.randomUUID(), email_confirm: true });
+        const c = await admin.auth.admin.createUser({
+          email,
+          password: crypto.randomUUID() + crypto.randomUUID(),
+          email_confirm: true,
+          app_metadata: { suhas_net_link_pending: true },
+        });
         if (c.error) return json({ error: "not_found" }, 404);
         u = c.data.user;
       }
