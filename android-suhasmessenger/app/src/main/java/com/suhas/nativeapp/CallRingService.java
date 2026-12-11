@@ -3,6 +3,7 @@ package com.suhas.nativeapp;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
@@ -31,7 +32,7 @@ public class CallRingService extends Service {
   public static final String ACTION_START = "com.suhas.nativeapp.RING_START";
   public static final String ACTION_STOP = "com.suhas.nativeapp.RING_STOP";
   public static final int NOTIFICATION_ID = 880041;
-  private static final String RING_CHANNEL = "suhas_messenger_ring_v2";
+  private static final String RING_CHANNEL = "suhas_messenger_ring_v3";
   private static final String FOREGROUND_CHANNEL = "suhas_messenger_active_call_v1";
 
   private MediaPlayer player;
@@ -58,7 +59,21 @@ public class CallRingService extends Service {
     boolean test = intent.getBooleanExtra("test", false);
     // When Messenger is already visible, show the incoming call inside that
     // activity and keep only a quiet foreground-service notification.
-    boolean appVisible = !test && MainActivity.isVisible();
+    boolean screenInteractive = true;
+    boolean keyguardLocked = false;
+    try {
+      PowerManager screenPower = (PowerManager) getSystemService(POWER_SERVICE);
+      screenInteractive = screenPower != null && screenPower.isInteractive();
+      KeyguardManager keyguard = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+      keyguardLocked = keyguard != null && keyguard.isKeyguardLocked();
+    } catch (Exception e) {
+      android.util.Log.w("SuhasMessenger", "Could not determine lock-screen state; using safe full-screen call alert", e);
+      screenInteractive = false;
+      keyguardLocked = true;
+    }
+    // Never treat a paused/locked/off-screen activity as foreground. Android blocks
+    // background startActivity, so those states must use the full-screen call intent.
+    boolean appVisible = !test && MainActivity.isVisible() && screenInteractive && !keyguardLocked;
     long ttl = Math.max(5000, intent.getLongExtra("ttl_ms", 45000));
     ttl = Math.min(ttl, CallPrefs.ringSecs(this) * 1000L);
     if (test) { ttl = 8000; callId = "test"; callerId = "test"; }
