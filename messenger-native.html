@@ -15,7 +15,7 @@
   if(!window.SuhasNative||!window.SUHAS_CONFIG||!window.SuhasMessenger)throw new Error("Native Messenger bridge is unavailable.");
   const ns=JSON.parse(window.SuhasNative.getSessionJson()||"{}");
   if(!ns.access_token||!ns.refresh_token)throw new Error("Secure session missing. Sign in again.");
-  const sb=supabase.createClient(window.SUHAS_CONFIG.SUPABASE_URL,window.SUHAS_CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"suhas-messenger-native-auth"}});
+  const sb=supabase.createClient(window.SUHAS_CONFIG.SUPABASE_URL,window.SUHAS_CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"suhas-messenger-native-auth"}});
   let nativePushUser = null;
   async function registerNativePushToken(){
    try{
@@ -52,7 +52,12 @@
  }catch(e){
   console.error("SUHAS Messenger startup failed:",e);
   const splash=document.getElementById("suhas-messenger-splash");if(splash){splash.classList.add("hide");setTimeout(()=>splash.remove(),300);}
-  root.innerHTML='<main style="min-height:100%;display:grid;place-content:center;text-align:center;padding:28px;box-sizing:border-box;color:#172b4d"><h2>SUHAS Messenger</h2><p style="color:#667085;max-width:320px">Messenger could not connect to your account. Check your internet connection and reopen the app.</p><button onclick="location.reload()" style="border:0;border-radius:24px;padding:12px 24px;background:#0084ff;color:#fff;font-weight:700">Try again</button></main>';
+  const detail=String(e&&e.message?e.message:e||"Unknown startup error").slice(0,220);
+  const authExpired=/refresh token|invalid.*token|session.*missing|unauthorized|jwt expired/i.test(detail);
+  root.innerHTML='<main style="min-height:100%;display:grid;place-content:center;text-align:center;padding:28px;box-sizing:border-box;color:#172b4d"><h2>SUHAS Messenger</h2><p style="color:#667085;max-width:320px">Messenger could not connect to your account.</p><p id="suhas-messenger-error" style="color:#b42318;max-width:320px;font-size:13px;overflow-wrap:anywhere"></p><button id="suhas-messenger-retry" style="border:0;border-radius:24px;padding:12px 24px;background:#0084ff;color:#fff;font-weight:700">Try again</button><button id="suhas-messenger-login" style="display:none;margin-top:10px;border:0;border-radius:24px;padding:12px 24px;background:#172b4d;color:#fff;font-weight:700">Sign in again</button></main>';
+  const errorNode=document.getElementById("suhas-messenger-error");if(errorNode)errorNode.textContent=detail;
+  const retry=document.getElementById("suhas-messenger-retry");if(retry)retry.onclick=()=>location.reload();
+  const login=document.getElementById("suhas-messenger-login");if(login&&authExpired&&window.SuhasNative&&typeof window.SuhasNative.logout==="function"){login.style.display="inline-block";login.onclick=()=>window.SuhasNative.logout();}
  }
 })();
 </script></body></html>
