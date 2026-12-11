@@ -124,7 +124,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 .me-top{display:none;border:0;background:none;padding:0}
 
 .rxw{position:relative;display:inline-block}.rxp{position:absolute;bottom:100%;left:0;background:#fff;border:1px solid var(--line);border-radius:30px;box-shadow:0 6px 20px #0003;padding:4px 8px;display:none;gap:2px;z-index:20;white-space:nowrap}
-.rxw:hover .rxp,.rxw.show .rxp{display:flex}.rxp button{border:0;background:none;font-size:26px;padding:2px 5px;transition:transform .12s}.rxp button:hover{transform:scale(1.3) translateY(-4px)}
+.rxw.show .rxp{display:flex}@media(hover:hover) and (pointer:fine){.rxw:hover .rxp{display:flex}}.rxp button{border:0;background:none;font-size:26px;padding:2px 5px;transition:transform .12s}.rxp button:hover{transform:scale(1.3) translateY(-4px)}
 /* Native/mobile video playback: keep a real poster until the user starts playback. */
 .post .media-item video.sn-post-video{background:#101828;object-fit:contain;cursor:pointer;touch-action:manipulation}
 .post .media-item video.sn-post-video[poster]{background:#101828}
@@ -132,6 +132,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 .rxw{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .rxp{touch-action:manipulation}
 .rxp button:focus-visible,.acts [data-react]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:760px){.acts .rxw{display:flex;flex:1;min-width:0;justify-content:center}.acts [data-react]{min-width:82px;min-height:36px;flex-direction:row;justify-content:center;white-space:nowrap;flex-shrink:0}}
 .poll{padding:4px 16px 12px}.pbar{position:relative;border:1px solid var(--blue);border-radius:8px;margin-top:8px;overflow:hidden;background:#fff;width:100%;text-align:left;padding:9px 12px;font-weight:600;color:var(--blue)}
 .pbar i{position:absolute;left:0;top:0;bottom:0;background:#dbe7ff;z-index:0}.pbar span{position:relative;z-index:1;display:flex;justify-content:space-between}
 .art{padding:2px 16px;font-size:20px;font-weight:700}
@@ -208,6 +209,8 @@ const $=id=>document.getElementById(id),sb=window.sb;
 const DEF='assets/suhas-net-logo-96.png';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
+const safeMediaUrl=u=>{const raw=String(u||'').trim();if(/^https?:\/\//i.test(raw))return raw;if(!raw||/^(data:|blob:|javascript:)/i.test(raw))return'';let path=raw.replace(/^\\/+/, '');const marker='storage/v1/object/public/suhas-max-media/';const at=path.indexOf(marker);if(at>=0)return location.origin+'/'+path.slice(at);if(path.startsWith('suhas-max-media/'))path=path.slice('suhas-max-media/'.length);if(path.startsWith('storage/v1/object/public/'))return location.origin+'/'+path;return sb.storage.from('suhas-max-media').getPublicUrl(path).data.publicUrl;};
+const isVideoMedia=(type,url)=>/^video(?:\/|$)/i.test(String(type||''))||/^(mp4|mov|webm|m4v|3gp|mkv)$/i.test(String(type||''))||/\.(mp4|mov|webm|m4v|3gp|mkv)(?:[?#].*)?$/i.test(String(url||''));
 const nn=v=>{v=(v==null?'':String(v)).trim();return v||null};
 const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<604800)return Math.floor(s/86400)+'d';return new Date(d).toLocaleDateString()};
 const mon=d=>d?new Date(d).toLocaleDateString(undefined,{month:'short',year:'numeric'}):'';
@@ -303,7 +306,7 @@ async function enrich(posts){
 function pollHtml(p){const o=p.metadata&&p.metadata.poll&&p.metadata.poll.options;if(!Array.isArray(o))return'';const tot=p.votes.reduce((a,b)=>a+(b||0),0);
  return`<div class="poll">${o.map((t,i)=>p.myVote==null?`<button class="pbar" data-vote="${p.id}" data-i="${i}"><span>${esc(t)}</span></button>`:`<div class="pbar"><i style="width:${tot?Math.round((p.votes[i]||0)/tot*100):0}%"></i><span><span>${esc(t)}${p.myVote===i?' ✓':''}</span><span>${tot?Math.round((p.votes[i]||0)/tot*100):0}%</span></span></div>`).join('')}<div class="sm mut" style="margin-top:6px">${tot} vote${tot===1?'':'s'}</div></div>`}
 const POSTMAP={};const hiddenPosts=()=>{try{return JSON.parse(localStorage.getItem('sn-hidden-posts')||'[]')}catch(e){return[]}};
-function postHtml(p){POSTMAP[p.id]=p;if(hiddenPosts().includes(p.id))return'';const mu=safeUrl(p.media_url),mine=p.user_id===me,m=p.metadata||{};const mediaItems=Array.isArray(m.media_items)&&m.media_items.length?m.media_items:(mu?[{url:mu,type:p.media_type,thumbnail_url:m.media_thumbnail_url}]:[]);const gallery=mediaItems.map((it,i)=>{const url=safeUrl(it.url);if(!url)return'';return String(it.type||'').startsWith('video/')?`<div class="media-item"><video class="sn-post-video" src="${esc(url)}"${safeUrl(it.thumbnail_url)?` poster="${esc(safeUrl(it.thumbnail_url))}"`:''} controls preload="metadata" playsinline webkit-playsinline></video></div>`:`<div class="media-item"><img src="${esc(url)}" alt="Post media ${i+1}" loading="lazy"></div>`}).join('');
+function postHtml(p){POSTMAP[p.id]=p;if(hiddenPosts().includes(p.id))return'';const mu=safeMediaUrl(p.media_url),mine=p.user_id===me,m=p.metadata||{};const mediaItems=Array.isArray(m.media_items)&&m.media_items.length?m.media_items:(mu?[{url:mu,type:p.media_type,thumbnail_url:m.media_thumbnail_url}]:[]);const gallery=mediaItems.map((it,i)=>{const url=safeMediaUrl(it.url||it.path);if(!url)return'';const video=isVideoMedia(it.type||p.media_type,url);return video?`<div class="media-item"><video class="sn-post-video" src="${esc(url)}"${safeMediaUrl(it.thumbnail_url||it.poster_url)?` poster="${esc(safeMediaUrl(it.thumbnail_url||it.poster_url))}"`:''} controls preload="metadata" playsinline webkit-playsinline></video></div>`:`<div class="media-item"><img src="${esc(url)}" alt="Post media ${i+1}" loading="lazy"></div>`}).join('');
  const top=Object.entries(p.rxc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>RX[k][0]).join('');
  const mr=p.mine?RX[p.mine]:null;
  return`<article class="card post" data-pid="${p.id}"><div class="hd">${av(p.user_id)}<div style="flex:1;min-width:0"><a href="${link(p.user_id)}" style="color:var(--ink)"><b>${esc(nm(p.user_id))}</b></a><div class="sm mut">${esc(head(p.user_id))}</div><div class="sm mut">${ago(p.created_at)} · ${p.audience==='public'?'🌐':p.audience==='only_me'?'🔒':'👥'}</div></div><button class="mini" data-pmenu="${p.id}" title="More actions" style="font-size:20px;font-weight:800">⋯</button></div>
@@ -675,7 +678,7 @@ let lp=null,lpTarget=null;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-react]');if(!b||e.pointerType==='mouse')return;clearTimeout(lp);lpTarget=b;lp=setTimeout(()=>{if(!lpTarget)return;lpTarget.closest('.rxw').classList.add('show');lpTarget.dataset.lp='1';},500)},{passive:true});
 ['pointerup','pointercancel','pointerleave'].forEach(type=>document.addEventListener(type,()=>{clearTimeout(lp);lp=null;lpTarget=null},{passive:true}));
 // A tap on the video surface is a direct user gesture; explicitly request playback for WebView compatibility.
-document.addEventListener('click',e=>{const v=e.target.closest('video.sn-post-video');if(!v)return;if(v.paused){const play=v.play();if(play&&typeof play.catch==='function')play.catch(()=>toast('This video could not play on this device. Try opening it in your browser.',true));}},{passive:true});
+
 // ---------- delegated actions ----------
 // Any profile picture opens that member's profile
 document.addEventListener('click',e=>{const im=e.target.closest('img.av[data-uid],#me-av,#me-av2,#mm-av');if(!im||e.target.closest('#ph-f,.noprof'))return;
@@ -693,7 +696,7 @@ document.addEventListener('click',async e=>{
  else if(d.withdraw)await withdraw(d.withdraw);else if(d.disc)await disconnect(d.disc);
  else if(d.msg)await startMsg(d.msg);
  else if(d.react){if(t.dataset.lp){delete t.dataset.lp;return}await setReaction(Number(d.react),t.classList.contains('on')?null:'like',t)}
- else if(d.rx){t.closest('.rxw').classList.remove('show');await setReaction(Number(d.p),d.rx,t)}
+ else if(d.rx){document.querySelectorAll('.rxw.show').forEach(x=>x.classList.remove('show'));t.closest('.rxw').classList.remove('show');await setReaction(Number(d.p),d.rx,t)}
  else if(d.vote){must(await sb.from('sn_poll_votes').insert({post_id:Number(d.vote),user_id:me,option_idx:Number(d.i)}));const pid=Number(d.vote);const post=t.closest('.post');const r=await postsList(sb.from('suhas_posts').select(POSTSEL).eq('id',pid),view);if(r&&r[0]){const tmp=document.createElement('div');tmp.innerHTML=postHtml(r[0]);post.querySelector('.poll').outerHTML=tmp.querySelector('.poll').outerHTML}}
  else if(d.sv){const id=Number(d.sv),on=t.classList.contains('on');must(on?await sb.from('suhas_saved_posts').delete().eq('post_id',id).eq('user_id',me):await sb.from('suhas_saved_posts').insert({post_id:id,user_id:me}));t.classList.toggle('on',!on);toast(on?'Removed from saved':'Post saved')}
  else if(d.rp){if(t.classList.contains('on'))return toast('You already reposted this');const r=await sb.from('suhas_post_reposts').insert({original_post_id:Number(d.rp),user_id:me});if(r.error&&r.error.code!=='23505')throw r.error;t.classList.add('on');toast('Reposted to your network')}
@@ -733,159 +736,40 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-cf]
  await toggleComments(Number(f.dataset.cf),true);const el=document.querySelector(`[data-pid="${f.dataset.cf}"] a[data-cm]`);if(el){const n=(parseInt(el.textContent)||0)+1;el.textContent=n+' comment'+(n===1?'':'s')}});
 // ---------- realtime badges ----------
 sb.channel('sn-badges-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'suhas_notifications',filter:'recipient_id=eq.'+me},()=>{countNotif();loadConn()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'sn_recommendations',filter:'recipient_id=eq.'+me},()=>countNotif()).subscribe();
-// ---------- tap-to-play with sound; stop and mute when scrolled away ----------
-const feedVideoRatios = new Map();
-let activeFeedVideo = null;
-let feedVideoSoundEnabled = false;
-let feedVideoObserver = null;
-let feedVideoPlaybackVersion = 0;
-const feedVideoRoot = $('app');
-
-function pauseFeedVideo(video, mute=true){
-  if(!video)return;
-  try{
-    video.pause();
-    if(mute){video.muted=true;video.setAttribute('muted','');}
-  }catch(_){}
-}
-function pauseOtherFeedVideos(keep){
-  feedVideoRatios.forEach((_,video)=>{if(video!==keep)pauseFeedVideo(video);});
-}
-function visibleRatio(video){
-  const r=video.getBoundingClientRect();
-  const w=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0));
-  const h=Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));
-  return r.width&&r.height?(w*h)/(r.width*r.height):0;
-}
-function stopActiveFeedVideo(){
-  ++feedVideoPlaybackVersion;
-  if(activeFeedVideo)pauseFeedVideo(activeFeedVideo,true);
-  activeFeedVideo=null;
-}
-function handleFeedVideoTap(video){
-  if(!video||!video.isConnected||document.hidden)return;
-  const ratio=Math.max(feedVideoRatios.get(video)||0,visibleRatio(video));
-  if(ratio<=0)return;
-  ++feedVideoPlaybackVersion;
-  feedVideoSoundEnabled=true; // A user tap enables sound for later feed videos in this page session.
-  activeFeedVideo=video;
-  pauseOtherFeedVideos(video);
-  video.playsInline=true;
-  video.muted=false;
-  video.volume=1;
-  video.removeAttribute('muted');
-  const mediaBox=video.parentElement;
-  if(mediaBox){const soundBtn=mediaBox.querySelector('.sn-enable-sound');if(soundBtn)soundBtn.remove();}
-  let attempt;
-  try{attempt=video.play();}catch(_){attempt=null;}
-  if(attempt&&typeof attempt.then==='function'){
-    attempt.then(()=>{
-      const soundBtn=video.parentElement&&video.parentElement.querySelector('.sn-enable-sound');
-      if(soundBtn)soundBtn.remove();
-    }).catch(error=>{
-      console.warn('SUHAS NET video playback with sound was blocked:',error);
-    });
-  }
-}
-function updateFeedVideoVisibility(){
-  if(document.hidden){stopActiveFeedVideo();pauseOtherFeedVideos(null);return;}
-  if(activeFeedVideo){
-    const ratio=feedVideoRatios.get(activeFeedVideo)||visibleRatio(activeFeedVideo);
-    if(ratio<0.25){stopActiveFeedVideo();pauseOtherFeedVideos(null);}
-  }
-  // Muted autoplay is permitted by most mobile browsers; sound remains tap-controlled.
-  let candidate=null,bestRatio=0;
-  feedVideoRatios.forEach((ratio,video)=>{
-    const current=Math.max(ratio||0,visibleRatio(video));
-    if(video.isConnected&&current>=0.25&&current>bestRatio){candidate=video;bestRatio=current;}
-  });
-  if(candidate&&candidate!==activeFeedVideo){
-    stopActiveFeedVideo();
-    activeFeedVideo=candidate;
-    pauseOtherFeedVideos(candidate);
-    candidate.playsInline=true;
-    // Try sound-first. Browsers that block audible autoplay fall back to muted autoplay.
-    candidate.muted=false;
-    candidate.volume=1;
-    candidate.removeAttribute('muted');
-    const attempt=candidate.play();
-    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{
-      if(candidate!==activeFeedVideo||!candidate.isConnected)return;
-      candidate.muted=true;
-      candidate.setAttribute('muted','');
-      const fallback=candidate.play();
-      if(fallback&&typeof fallback.catch==='function')fallback.catch(()=>{});
-    });
-  }
-}
+// ---------- reliable, user-controlled feed video playback ----------
+// Do not force autoplay or mutate the user's mute/volume state. Native controls
+// start playback from a real tap; only one feed video may play at a time.
+const feedVideoRoot=$('app');
+let activeFeedVideo=null;
+function pauseOtherFeedVideos(keep){if(!feedVideoRoot)return;feedVideoRoot.querySelectorAll('article.post .media video').forEach(v=>{if(v!==keep&&!v.paused)v.pause()})}
 function registerFeedVideos(){
-  if(!feedVideoRoot)return;
-  feedVideoRoot.querySelectorAll('article.post .media video').forEach(video=>{
-    if(video.dataset.suhasVisibilityBound==='1')return;
-    video.dataset.suhasVisibilityBound='1';
-    video.muted=true;
-    video.setAttribute('muted','');
-    video.autoplay=true;
-    video.setAttribute('autoplay','');
-    video.playsInline=true;
-    video.setAttribute('playsinline','');
-    video.preload='auto';
-    feedVideoRatios.set(video,0);
-    if(feedVideoObserver)feedVideoObserver.observe(video);
-    // Playback with sound is handled by the delegated pointerup gesture below.
-    video.addEventListener('volumechange',()=>{
-      // Native player mute/unmute controls do not always dispatch a click on the video element.
-      if(!video.muted&&video.volume>0)feedVideoSoundEnabled=true;
-    });
-  });
-  feedVideoRatios.forEach((_,video)=>{
-    if(!video.isConnected){
-      if(feedVideoObserver)feedVideoObserver.unobserve(video);
-      feedVideoRatios.delete(video);
-      if(activeFeedVideo===video)activeFeedVideo=null;
-    }
-  });
+ if(!feedVideoRoot)return;
+ feedVideoRoot.querySelectorAll('article.post .media video').forEach(video=>{
+  if(video.dataset.suhasPlaybackBound==='1')return;
+  video.dataset.suhasPlaybackBound='1';
+  video.playsInline=true;
+  video.preload='metadata';
+  video.addEventListener('play',()=>{activeFeedVideo=video;pauseOtherFeedVideos(video)});
+  video.addEventListener('error',()=>{console.warn('SUHAS NET video failed to load:',video.currentSrc||video.src)});
+ });
 }
-// Use the actual touch/mouse pointer gesture so mobile browsers receive a direct
-// user activation when switching an autoplay-muted video to audible playback.
 if(feedVideoRoot){
-  feedVideoRoot.addEventListener('pointerup',event=>{
-    const video=event.target instanceof HTMLVideoElement?event.target:event.target.closest?.('video');
-    if(!video||!feedVideoRoot.contains(video)||!video.matches('article.post .media video'))return;
-    handleFeedVideoTap(video);
-  },true);
+ registerFeedVideos();
+ new MutationObserver(registerFeedVideos).observe(feedVideoRoot,{childList:true,subtree:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeFeedVideo){activeFeedVideo.pause();activeFeedVideo=null}});
+ window.addEventListener('pagehide',()=>{if(activeFeedVideo){activeFeedVideo.pause();activeFeedVideo=null}});
+ feedVideoRoot.addEventListener('pointerup',event=>{
+  const video=event.target instanceof HTMLVideoElement?event.target:event.target.closest?.('video');
+  if(!video||!feedVideoRoot.contains(video)||!video.matches('article.post .media video')||!video.paused)return;
+  const attempt=video.play();
+  if(attempt&&typeof attempt.catch==='function')attempt.catch(error=>{console.warn('SUHAS NET video playback failed:',error);toast('This video format or file could not be played on this device.',true)});
+ },true);
+ document.addEventListener('play',event=>{
+  const video=event.target;
+  if(video instanceof HTMLVideoElement&&feedVideoRoot.contains(video)&&video.matches('article.post .media video')){activeFeedVideo=video;pauseOtherFeedVideos(video)}
+ },true);
 }
-if('IntersectionObserver' in window){
-  feedVideoObserver=new IntersectionObserver(entries=>{
-    entries.forEach(entry=>feedVideoRatios.set(entry.target,entry.isIntersecting?entry.intersectionRatio:0));
-    updateFeedVideoVisibility();
-  },{root:null,rootMargin:'0px',threshold:[0,0.1,0.25,0.4,0.6,0.75,0.9,1]});
-  registerFeedVideos();
-  if(feedVideoRoot)new MutationObserver(()=>{registerFeedVideos();updateFeedVideoVisibility();}).observe(feedVideoRoot,{childList:true,subtree:true});
-  window.addEventListener('scroll',updateFeedVideoVisibility,{passive:true});
-  window.addEventListener('resize',updateFeedVideoVisibility,{passive:true});
-  document.addEventListener('visibilitychange',updateFeedVideoVisibility);
-  updateFeedVideoVisibility();
-  window.addEventListener('pagehide',()=>{stopActiveFeedVideo();pauseOtherFeedVideos(null);});
-  document.addEventListener('play',e=>{
-    const video=e.target;
-    if(!(video instanceof HTMLVideoElement)||!feedVideoRoot||!feedVideoRoot.contains(video))return;
-    if(document.hidden){
-      pauseFeedVideo(video,true);
-      return;
-    }
-    activeFeedVideo=video;
-    pauseOtherFeedVideos(video);
-  },true);
-}else if(feedVideoRoot){
-  feedVideoRoot.addEventListener('play',e=>{
-    const video=e.target;
-    if(!(video instanceof HTMLVideoElement))return;
-    activeFeedVideo=video;
-    pauseOtherFeedVideos(video);
-  },true);
-}
-
+ 
 /* SUHAS GROUP first-visit permission setup.
    Browser permission prompts require a user gesture; the combined button requests
    camera + microphone together, then notifications. Gallery access is per-selection. */
