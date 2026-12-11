@@ -306,7 +306,6 @@ public class MainActivity extends Activity {
     if(!pendingIncomingCallId.isEmpty())b.appendQueryParameter("incomingCall",pendingIncomingCallId);
     return b.build().toString();
   }
-  @Override protected void onDestroy(){stopMessengerRingbackTone();setMessengerCallAudioMode(false);super.onDestroy();}
   @Override protected void onNewIntent(Intent intent){
     super.onNewIntent(intent);setIntent(intent);readCallIntent(intent);
     if(messengerWebView!=null)messengerWebView.loadUrl(messengerLaunchUrl());
@@ -746,5 +745,5 @@ public class MainActivity extends Activity {
       runOnUiThread(()->{session.edit().clear().apply();token="";refresh="";email="";login();});});
   }
   @Override public void onBackPressed(){if(isMessenger()&&messengerWebView!=null&&messengerWebView.canGoBack()){messengerWebView.goBack();return;}if(!isMessenger()&&!page.equals("Home")){page="Home";showPage();}else super.onBackPressed();}
-  @Override protected void onDestroy(){stopCallerRingtonePreview();setMessengerCallAudioMode(false);if(pendingWebPermission!=null)pendingWebPermission.deny();if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);if(messengerWebView!=null){messengerWebView.stopLoading();messengerWebView.setWebChromeClient(null);messengerWebView.setWebViewClient(null);messengerWebView.destroy();messengerWebView=null;}super.onDestroy();}
+  @Override protected void onDestroy(){stopMessengerRingbackTone();stopCallerRingtonePreview();setMessengerCallAudioMode(false);if(pendingWebPermission!=null)pendingWebPermission.deny();if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);if(messengerWebView!=null){messengerWebView.stopLoading();messengerWebView.setWebChromeClient(null);messengerWebView.setWebViewClient(null);messengerWebView.destroy();messengerWebView=null;}super.onDestroy();}
 }
