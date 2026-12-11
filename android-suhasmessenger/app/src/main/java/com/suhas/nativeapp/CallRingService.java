@@ -32,7 +32,7 @@ public class CallRingService extends Service {
   public static final String ACTION_START = "com.suhas.nativeapp.RING_START";
   public static final String ACTION_STOP = "com.suhas.nativeapp.RING_STOP";
   public static final int NOTIFICATION_ID = 880041;
-  private static final String RING_CHANNEL = "suhas_messenger_ring_v3";
+  private static final String RING_CHANNEL = "suhas_messenger_ring_v4";
   private static final String FOREGROUND_CHANNEL = "suhas_messenger_active_call_v1";
 
   private MediaPlayer player;
@@ -318,8 +318,9 @@ public class CallRingService extends Service {
     NotificationChannel ch = new NotificationChannel(RING_CHANNEL, "Incoming calls (ringing)", NotificationManager.IMPORTANCE_HIGH);
     ch.setDescription("Rings and vibrates for incoming Suhas Messenger calls");
     ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-    ch.setSound(null, null);       // sound/vibration are played by the service so they loop
-    ch.enableVibration(false);
+    ch.setSound(null, null);       // The service plays the selected looping ringtone.
+    ch.enableVibration(true);
+    ch.setVibrationPattern(new long[]{0, 500, 250, 500, 250, 700});
     ch.setBypassDnd(true);
     nm.createNotificationChannel(ch);
   }
