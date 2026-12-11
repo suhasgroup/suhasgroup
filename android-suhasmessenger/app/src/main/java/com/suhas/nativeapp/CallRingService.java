@@ -32,6 +32,7 @@ public class CallRingService extends Service {
   public static final String ACTION_STOP = "com.suhas.nativeapp.RING_STOP";
   public static final int NOTIFICATION_ID = 880041;
   private static final String RING_CHANNEL = "suhas_messenger_ring_v2";
+  private static final String FOREGROUND_CHANNEL = "suhas_messenger_active_call_v1";
 
   private MediaPlayer player;
   private Vibrator vibrator;
@@ -55,6 +56,9 @@ public class CallRingService extends Service {
     String caller = intent.getStringExtra("caller_name");
     String type = intent.getStringExtra("call_type");
     boolean test = intent.getBooleanExtra("test", false);
+    // When Messenger is already visible, show the incoming call inside that
+    // activity and keep only a quiet foreground-service notification.
+    boolean appVisible = !test && MainActivity.isVisible();
     long ttl = Math.max(5000, intent.getLongExtra("ttl_ms", 45000));
     ttl = Math.min(ttl, CallPrefs.ringSecs(this) * 1000L);
     if (test) { ttl = 8000; callId = "test"; callerId = "test"; }
@@ -73,37 +77,28 @@ public class CallRingService extends Service {
     PendingIntent dismiss = PendingIntent.getService(this, 880044, stopIntent,
       PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-    ensureChannel();
-    Notification n = new NotificationCompat.Builder(this, RING_CHANNEL)
+    ensureChannel(appVisible);
+    String channelId = appVisible ? FOREGROUND_CHANNEL : RING_CHANNEL;
+    NotificationCompat.Builder notification = new NotificationCompat.Builder(this, channelId)
       .setSmallIcon(R.mipmap.ic_launcher)
-      .setContentTitle("Incoming Call")
-      .setContentText(caller + " is calling you")
-      .setCategory(NotificationCompat.CATEGORY_CALL)
-      .setPriority(NotificationCompat.PRIORITY_MAX)
+      .setContentTitle(appVisible ? "SUHAS Messenger" : "Incoming Call")
+      .setContentText(appVisible ? "Incoming call is open in Messenger" : caller + " is calling you")
+      .setCategory(appVisible ? NotificationCompat.CATEGORY_SERVICE : NotificationCompat.CATEGORY_CALL)
+      .setPriority(appVisible ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_MAX)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-      .setFullScreenIntent(answer, !test)
-      .setContentIntent(answer)
       .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)
-      .setTimeoutAfter(ttl)
-      .addAction(new NotificationCompat.Action.Builder(android.R.drawable.sym_action_call, "Answer", answer).build())
-      .addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismiss).build())
-      .build();
-    if (Build.VERSION.SDK_INT >= 31) {
-      Person person = new Person.Builder().setName(caller).setImportant(true).build();
-      n = new NotificationCompat.Builder(this, RING_CHANNEL)
-        .setSmallIcon(R.mipmap.ic_launcher)
-        .setContentTitle("Incoming Call")
-        .setContentText(caller + " is calling you")
-        .setCategory(NotificationCompat.CATEGORY_CALL)
-        .setPriority(NotificationCompat.PRIORITY_MAX)
-        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-        .setFullScreenIntent(answer, !test)
+      .setTimeoutAfter(ttl);
+    if (!appVisible) {
+      notification.setFullScreenIntent(answer, !test)
         .setContentIntent(answer)
-        .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)
-        .setTimeoutAfter(ttl)
-        .setStyle(NotificationCompat.CallStyle.forIncomingCall(person, dismiss, answer))
-        .build();
+        .addAction(new NotificationCompat.Action.Builder(android.R.drawable.sym_action_call, "Answer", answer).build())
+        .addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Decline", dismiss).build());
+      if (Build.VERSION.SDK_INT >= 31) {
+        Person person = new Person.Builder().setName(caller).setImportant(true).build();
+        notification.setStyle(NotificationCompat.CallStyle.forIncomingCall(person, dismiss, answer));
+      }
     }
+    Notification n = notification.build();
 
     try {
       if (Build.VERSION.SDK_INT >= 29)
@@ -113,6 +108,10 @@ public class CallRingService extends Service {
       try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID, n); } catch (Exception ignored) { }
     }
 
+    if (appVisible) {
+      try { startActivity(open); }
+      catch (Exception e) { android.util.Log.w("SuhasMessenger", "Could not open in-app incoming-call screen", e); }
+    }
     if (!test) wakeScreen(ttl);
     startRinging();
     handler.postDelayed(stopper, ttl);
@@ -285,10 +284,23 @@ public class CallRingService extends Service {
     super.onDestroy();
   }
 
-  private void ensureChannel() {
+  private void ensureChannel(boolean appVisible) {
     if (Build.VERSION.SDK_INT < 26) return;
     NotificationManager nm = getSystemService(NotificationManager.class);
     if (nm == null) return;
+    if (appVisible) {
+      // A low-importance channel prevents a duplicate heads-up popup while the
+      // full incoming-call screen is already displayed inside Messenger.
+      NotificationChannel active = new NotificationChannel(
+        FOREGROUND_CHANNEL, "Active call screen", NotificationManager.IMPORTANCE_LOW);
+      active.setDescription("Quiet service status while the incoming call is shown in SUHAS Messenger");
+      active.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+      active.setSound(null, null);
+      active.enableVibration(false);
+      active.setShowBadge(false);
+      nm.createNotificationChannel(active);
+      return;
+    }
     NotificationChannel ch = new NotificationChannel(RING_CHANNEL, "Incoming calls (ringing)", NotificationManager.IMPORTANCE_HIGH);
     ch.setDescription("Rings and vibrates for incoming Suhas Messenger calls");
     ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
