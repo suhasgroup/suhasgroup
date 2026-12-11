@@ -142,8 +142,13 @@ public class MainActivity extends Activity {
   // Ask for all native communication permissions on the first app launch,
   // so audio/video calls do not trigger a permission dialog at call time.
   private void requestStartupPermissions(){
-    // Re-check on every app launch; request any runtime permissions still missing.
+    // Messenger re-checks every launch; preserve the existing one-time flow for SuhasNet.
     android.content.SharedPreferences prefs=getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE);
+    if(!isMessenger() && prefs.getBoolean("asked_v2",false)){
+      requestFullScreenCallAccess();
+      requestBatteryExemptionOnce();
+      return;
+    }
     ArrayList<String> missing=new ArrayList<>();
     if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
       missing.add(Manifest.permission.CAMERA);
