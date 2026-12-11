@@ -1,4 +1,4 @@
-          mv /tmp/native-apks/suhasnet/Suhas-Net.apk /tmp/native-apks/suhasnet/SuhasNet.apkname: Publish native Android APK downloads to SUHAS GROUP Pages
+name: Publish native Android APK downloads to SUHAS GROUP Pages
 
 on:
   workflow_run:
@@ -47,6 +47,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          mv /tmp/native-apks/suhasnet/Suhas-Net.apk /tmp/native-apks/suhasnet/SuhasNet.apk
           NET_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasnet-native/app/build.gradle | head -1 | grep -oE '[0-9]+')
           MESSENGER_VERSION_CODE=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
           printf 'SuhasNet versionCode: %s\nSuhasMessenger versionCode: %s\n' "$NET_VERSION_CODE" "$MESSENGER_VERSION_CODE" > /tmp/native-release-notes.md
@@ -73,8 +74,8 @@ jobs:
           NN=$(grep -E "versionName[[:space:]]+'" android-suhasnet-native/app/build.gradle | head -1 | sed -E "s/.*'([^']+)'.*/\\1/")
           MV=$(grep -E 'versionCode[[:space:]]+[0-9]+' android-suhasmessenger/app/build.gradle | head -1 | grep -oE '[0-9]+')
           MN=$(grep -E "versionName[[:space:]]+'" android-suhasmessenger/app/build.gradle | head -1 | sed -E "s/.*'([^']+)'.*/\\1/")
-          printf '{"versionCode":%s,"versionName":"%s","apk_url":"https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk"}\\n' "$NV" "$NN" > /tmp/suhas-group-site/suhasnet/download/version.json
-          printf '{"versionCode":%s,"versionName":"%s","apk_url":"https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk"}\\n' "$MV" "$MN" > /tmp/suhas-group-site/suhasmess/download/version.json
+          printf '{"versionCode":%s,"versionName":"%s","apk_url":"https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk"}\n' "$NV" "$NN" > /tmp/suhas-group-site/suhasnet/download/version.json
+          printf '{"versionCode":%s,"versionName":"%s","apk_url":"https://suhasgroup.pages.dev/suhasmess/download/SuhasMessenger.apk"}\n' "$MV" "$MN" > /tmp/suhas-group-site/suhasmess/download/version.json
 
       - name: Read SUHAS GROUP Cloudflare Pages production branch
         id: pages
@@ -98,9 +99,9 @@ jobs:
           command: pages deploy . --project-name=suhasgroup --branch=${{ steps.pages.outputs.production_branch }}
 
       - name: Verify public download pages and APK files
-        run: |name: Publish native Android APK downloads to SUHAS GROUP Pages
+        run: |
           set -euo pipefail
-          for url in \          mv /tmp/native-apks/suhasnet/Suhas-Net.apk /tmp/native-apks/suhasnet/SuhasNet.apk
+          for url in \
             https://suhasgroup.pages.dev/suhasnet/download/ \
             https://suhasgroup.pages.dev/suhasnet/download/SuhasNet.apk \
             https://suhasgroup.pages.dev/suhasmess/download/ \
