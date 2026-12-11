@@ -757,7 +757,7 @@ M.startCall=async function(other,video,conv){
   c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-out')endCall('end',true)},45000);
  }catch(e){toast(e.message||'Could not start the call',true);if(c&&call===c)signal(c.peer,'end',{callId:c.id});try{local&&local.getTracks().forEach(t=>t.stop())}catch(_){}cleanup()}};
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accepting)return;c.accepting=true;tone(false);
- try{c.local=await media(c.video);if(call!==c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}nativeCallAudioMode(false);return}await mkPc(c);if(call!==c){nativeCallAudioMode(false);return}updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id})}
+ try{c.local=await media(c.video);if(call!==c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}nativeCallAudioMode(false);return}await mkPc(c);if(call!==c){nativeCallAudioMode(false);return}updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id});if(window.SuhasNative&&typeof window.SuhasNative.stopCallAlert==='function')window.SuhasNative.stopCallAlert()}
  catch(e){nativeCallAudioMode(false);if(call===c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}try{c.pc&&c.pc.close()}catch(_){}c.local=null;c.pc=null;c.state='ringing-in';c.accepting=false;drawCall();tone(true)}toast((e&&e.message)||'Could not answer. Check microphone/camera permission and try again.',true);return}
  if(call===c)c.accepting=false}
 async function onSignal(ev,p){
@@ -780,7 +780,7 @@ function endCall(kind,timeout){const c=call;if(!c)return;signal(c.peer,kind==='r
  updateCallStatus(c.id,timeout?'expired':kind==='reject'?'rejected':c.state==='live'?'completed':'cancelled');
  if(c.outgoing){const secs=c.secs||0;logCall(c,secs?(c.video?'📹 Video call · ':'📞 Audio call · ')+fmt(secs):timeout?(c.video?'📹 Missed video call':'📞 Missed audio call'):(c.video?'📹 Cancelled video call':'📞 Cancelled audio call'))}
  cleanup()}
-function cleanup(){const c=call;tone(false);nativeCallAudioMode(false);releaseStaleStreams();if(c){seen.add(c.id);clearTimeout(c.to);clearTimeout(c.ct);clearTimeout(c.dt);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
+function cleanup(){const c=call;tone(false);if(window.SuhasNative&&typeof window.SuhasNative.stopCallAlert==='function')window.SuhasNative.stopCallAlert();nativeCallAudioMode(false);releaseStaleStreams();if(c){seen.add(c.id);clearTimeout(c.to);clearTimeout(c.ct);clearTimeout(c.dt);clearInterval(c.tick);try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}}call=null;const d=document.getElementById('sm-call');if(d)d.remove();if(root&&document.body.contains(root))refreshList()}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
  const p=e.data;if(sb&&me&&p&&p.type==='SUHAS_CALL_INVITE'&&p.callId&&p.from)onSignal('invite',p).catch(err=>console.warn('Push invite handling failed:',err));
 });

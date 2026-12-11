@@ -72,7 +72,7 @@ public class CallRingService extends Service {
     ensureChannel();
     Notification n = new NotificationCompat.Builder(this, RING_CHANNEL)
       .setSmallIcon(R.mipmap.ic_launcher)
-      .setContentTitle(video ? "Incoming video call" : "Incoming audio call")
+      .setContentTitle("Incoming Call")
       .setContentText(caller + " is calling you")
       .setCategory(NotificationCompat.CATEGORY_CALL)
       .setPriority(NotificationCompat.PRIORITY_MAX)

@@ -273,9 +273,8 @@ public class MainActivity extends Activity {
     if(!pendingIncomingCallId.isEmpty()){
       if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
       getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-      android.app.NotificationManager notifications=getSystemService(android.app.NotificationManager.class);
-      if(notifications!=null)notifications.cancel(880041);
-      CallRingService.stop(this);
+      // Keep the native ringtone/vibration service running while the full-screen
+      // incoming-call UI is displayed. It is stopped only after Answer/Decline.
     }else{
       if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(false);setTurnScreenOn(false);}
       getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
