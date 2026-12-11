@@ -74,9 +74,8 @@ public class CallRingService extends Service {
     // Never treat a paused/locked/off-screen activity as foreground. Android blocks
     // background startActivity, so those states must use the full-screen call intent.
     boolean appVisible = !test && MainActivity.isVisible() && screenInteractive && !keyguardLocked;
-    long ttl = Math.max(5000, intent.getLongExtra("ttl_ms", 45000));
-    ttl = Math.min(ttl, CallPrefs.ringSecs(this) * 1000L);
-    if (test) { ttl = 8000; callId = "test"; callerId = "test"; }
+    long ttl = test ? 8000L : 0L;
+    if (test) { callId = "test"; callerId = "test"; }
     if (caller == null) caller = "SUHAS member";
     boolean video = "video".equals(type);
 
@@ -101,8 +100,8 @@ public class CallRingService extends Service {
       .setCategory(appVisible ? NotificationCompat.CATEGORY_SERVICE : NotificationCompat.CATEGORY_CALL)
       .setPriority(appVisible ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_MAX)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-      .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)
-      .setTimeoutAfter(ttl);
+      .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true);
+    if (test) notification.setTimeoutAfter(ttl);
     if (!appVisible) {
       notification.setFullScreenIntent(answer, !test)
         .setContentIntent(answer)
@@ -127,20 +126,20 @@ public class CallRingService extends Service {
       try { startActivity(open); }
       catch (Exception e) { android.util.Log.w("SuhasMessenger", "Could not open in-app incoming-call screen", e); }
     }
-    if (!test) wakeScreen(ttl);
+    if (!test) wakeScreen();
     startRinging();
-    handler.postDelayed(stopper, ttl);
+    if (test) handler.postDelayed(stopper, ttl);
     return START_NOT_STICKY;
   }
 
-  private void wakeScreen(long ttl) {
+  private void wakeScreen() {
     try {
       PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
       if (pm == null) return;
       if (wake != null && wake.isHeld()) wake.release();
       wake = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
         "suhasmessenger:incomingcall");
-      wake.acquire(Math.min(ttl, 60000));
+      wake.acquire();
     } catch (Exception ignored) { }
   }
 
