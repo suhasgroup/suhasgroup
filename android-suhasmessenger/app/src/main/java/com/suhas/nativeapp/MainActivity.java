@@ -142,12 +142,8 @@ public class MainActivity extends Activity {
   // Ask for all native communication permissions on the first app launch,
   // so audio/video calls do not trigger a permission dialog at call time.
   private void requestStartupPermissions(){
+    // Re-check on every app launch; request any runtime permissions still missing.
     android.content.SharedPreferences prefs=getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE);
-    if(prefs.getBoolean("asked_v2",false)){
-      requestFullScreenCallAccess();
-      requestBatteryExemptionOnce();
-      return;
-    }
     ArrayList<String> missing=new ArrayList<>();
     if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
       missing.add(Manifest.permission.CAMERA);
@@ -170,11 +166,8 @@ public class MainActivity extends Activity {
 
   private void requestBatteryExemptionOnce(){
     if(!isMessenger())return;
-    android.content.SharedPreferences prefs=getSharedPreferences("suhas_startup_permissions",MODE_PRIVATE);
-    if(prefs.getBoolean("battery_prompted_v1",false))return;
     android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
     if(pm==null||pm.isIgnoringBatteryOptimizations(getPackageName()))return;
-    prefs.edit().putBoolean("battery_prompted_v1",true).apply();
     try{
       new AlertDialog.Builder(this).setTitle("Allow incoming calls in the background")
         .setMessage("To receive SUHAS Messenger calls while the screen is off, allow the app to run without battery restrictions.")
