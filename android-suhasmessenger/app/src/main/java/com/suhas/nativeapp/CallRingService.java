@@ -83,7 +83,8 @@ public class CallRingService extends Service {
       .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)
       .setTimeoutAfter(ttl)
       .addAction(new NotificationCompat.Action.Builder(android.R.drawable.sym_action_call, "Answer", answer).build())
-      .addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismiss).build());
+      .addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismiss).build())
+      .build();
     if (Build.VERSION.SDK_INT >= 31) {
       Person person = new Person.Builder().setName(caller).setImportant(true).build();
       n = new NotificationCompat.Builder(this, RING_CHANNEL)
