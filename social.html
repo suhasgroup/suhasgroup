@@ -706,7 +706,8 @@ document.addEventListener('click',async e=>{
  else if(d.del){if(!confirm('Delete this post permanently?'))return;must(await sb.from('suhas_posts').delete().eq('id',Number(d.del)).eq('user_id',me));toast('Post deleted');route()}
  else if(d.pmenu){postMenu(t,Number(d.pmenu))}
  else if(d.profmenu){profMenu(t,d.profmenu)}
- else if(d.callmenu){const M=window.SuhasMessenger;M.popMenu(t,[{l:'📞 Audio call',fn:()=>startCallTo(d.callmenu,false)},{l:'🎥 Video call',fn:()=>startCallTo(d.callmenu,true)}])}\n else if(d.pcall){await startCallTo(d.pcall,d.v==='1')}
+ else if(d.callmenu){const M=window.SuhasMessenger;M.popMenu(t,[{l:'📞 Audio call',fn:()=>startCallTo(d.callmenu,false)},{l:'🎥 Video call',fn:()=>startCallTo(d.callmenu,true)}])}
+ else if(d.pcall){await startCallTo(d.pcall,d.v==='1')}
  else if(d.job){e.preventDefault();jobModal(d.job)}
  else if(d.apply){applyModal(d.apply)}
  else if(d.sj){await toggleSaveJob(d.sj);if(t.closest('#modc'))jobModal(d.sj);else{const on=saved.has(d.sj);t.classList.toggle('on',on)}}
