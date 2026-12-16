@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'android-suhasmessenger/**'
+      - 'assets/suhas-messenger.js'
+      - 'messenger-native.html'
       - '.github/workflows/suhas-messenger-android.yml'
   workflow_dispatch:
 
@@ -74,7 +76,7 @@ jobs:
           set -euo pipefail
           APK="android-suhasmessenger/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^package: name='com.suhasMessenger.app' versionCode='28' versionName='2.2.6-native'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^package: name='com.suhasMessenger.app' versionCode='29' versionName='2.2.7-native'"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           mkdir -p dist
           cp "$APK" dist/SuhasMessenger.apk
@@ -93,8 +95,8 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view native-apps-latest >/dev/null 2>&1; then
-            gh release edit native-apps-latest --title "SUHAS Native Apps" --notes "SuhasMessenger versionCode: 28"
+            gh release edit native-apps-latest --title "SUHAS Native Apps" --notes "SuhasMessenger versionCode: 29"
           else
-            gh release create native-apps-latest dist/SuhasMessenger.apk --title "SUHAS Native Apps" --notes "SuhasMessenger versionCode: 27" --target "$GITHUB_SHA"
+            gh release create native-apps-latest dist/SuhasMessenger.apk --title "SUHAS Native Apps" --notes "SuhasMessenger versionCode: 29" --target "$GITHUB_SHA"
           fi
           gh release upload native-apps-latest dist/SuhasMessenger.apk --clobber
