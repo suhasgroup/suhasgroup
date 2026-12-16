@@ -629,15 +629,23 @@ const MESSENGER_NATIVE=/SuhasMessengerNative/i.test(navigator.userAgent||'');
 const STUN=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}];
 const OPEN_RELAY=[{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
 async function fetchIce(){const cfg=window.SUHAS_CONFIG||{};let relay=[];
- try{const r=await Promise.race([sb.functions.invoke('suhas-turn-credentials'),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),4000))]);const sv=r&&r.data&&r.data.iceServers;if(Array.isArray(sv))relay=sv.filter(x=>x&&x.urls)}catch(e){}
- if(!relay.length&&cfg.TURN_URL)relay=[{urls:String(cfg.TURN_URL).split(','),username:cfg.TURN_USERNAME,credential:cfg.TURN_CREDENTIAL}];
- if(!relay.length)relay=OPEN_RELAY;
+ try{
+  const r=await Promise.race([sb.functions.invoke('suhas-turn-credentials'),new Promise((_,j)=>setTimeout(()=>j(new Error('TURN credential request timed out')),8000))]);
+  if(r&&r.error)throw r.error;
+  const sv=r&&r.data&&r.data.iceServers;
+  if(Array.isArray(sv))relay=sv.filter(x=>x&&Array.isArray(x.urls)&&x.urls.length);
+  if(!relay.length)throw new Error('Supabase did not return usable TURN servers.');
+ }catch(e){
+  if(cfg.TURN_URL)relay=[{urls:String(cfg.TURN_URL).split(','),username:cfg.TURN_USERNAME,credential:cfg.TURN_CREDENTIAL}];
+  else throw new Error('Secure call relay is unavailable. Check the SUHAS Messenger TURN configuration and try again.');
+ }
+ if(!relay.length)throw new Error('No secure call relay server is configured.');
  return{iceServers:STUN.concat(relay)}}
-// Fetch relay credentials once in the background and reuse them, so starting/answering a call never waits on the network.
-function prewarmIce(force){if(!sb)return Promise.resolve(null);if(!force&&icePromise&&Date.now()-iceAt<3*3600*1000)return icePromise;iceAt=Date.now();icePromise=fetchIce().then(v=>{iceCache=v;return v}).catch(()=>{iceAt=0;icePromise=null;return null});return icePromise}
-async function ice(){if(iceCache&&Date.now()-iceAt<3*3600*1000)return iceCache;const p=prewarmIce();const r=await Promise.race([p,new Promise(res=>setTimeout(()=>res(null),1200))]);return r||{iceServers:STUN.concat(OPEN_RELAY)}}
-function chOut(uid){if(!uid||!sb)return{ready:Promise.resolve()};if(outCh[uid])return outCh[uid];const ch=sb.channel('sm-call-'+uid,{config:{broadcast:{self:false}}});outCh[uid]={ch,ready:new Promise(res=>{ch.subscribe(s=>{if(s==='SUBSCRIBED'||s==='CHANNEL_ERROR'||s==='TIMED_OUT')res()})})};return outCh[uid]}
-async function signal(uid,ev,payload){const o=chOut(uid);await o.ready;try{await o.ch.send({type:'broadcast',event:ev,payload:Object.assign({from:me},payload||{})})}catch(e){}}
+// Fetch relay credentials once in the background and reuse them for their short validity period.
+function prewarmIce(force){if(!sb)return Promise.resolve(null);if(!force&&icePromise&&Date.now()-iceAt<3*3600*1000)return icePromise;iceAt=Date.now();icePromise=fetchIce().then(v=>{iceCache=v;return v}).catch(e=>{console.warn('SUHAS call relay setup failed:',e&&e.message?e.message:e);iceAt=0;icePromise=null;iceCache=null;return null});return icePromise}
+async function ice(){if(iceCache&&Date.now()-iceAt<3*3600*1000)return iceCache;const r=await prewarmIce();if(!r)throw new Error('Secure call relay credentials could not be loaded. Please check your connection and try again.');return r}
+function chOut(uid){if(!uid||!sb)throw new Error('Call signaling is not ready. Please sign in again.');if(outCh[uid])return outCh[uid];const ch=sb.channel('sm-call-'+uid,{config:{broadcast:{self:false}}});const entry={ch,ready:new Promise(resolve=>{let done=false;const finish=ok=>{if(done)return;done=true;clearTimeout(timer);resolve(ok)};const timer=setTimeout(()=>finish(false),10000);ch.subscribe(state=>{if(state==='SUBSCRIBED')finish(true);else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state))finish(false)})})};outCh[uid]=entry;entry.ready.then(ok=>{if(!ok&&outCh[uid]===entry){delete outCh[uid];try{sb.removeChannel(ch)}catch(e){}}});return entry}
+async function signal(uid,ev,payload){try{const o=chOut(uid);if(!await o.ready){console.warn('Call signaling channel did not connect:',ev);return false}const status=await o.ch.send({type:'broadcast',event:ev,payload:Object.assign({from:me},payload||{})});if(status!=='ok'){console.warn('Call signaling was not delivered:',ev,status);return false}return true}catch(e){console.warn('Call signaling failed:',ev,e&&e.message?e.message:e);return false}}
 async function initCalls(){inCh=sb.channel('sm-call-'+me,{config:{broadcast:{self:false}}});
  ['invite','accept','reject','busy','end','offer','answer','ice','ringing'].forEach(ev=>inCh.on('broadcast',{event:ev},({payload})=>onSignal(ev,payload||{}).catch(e=>console.warn('call signal',ev,e))));
  await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve()};const timer=setTimeout(finish,6000);inCh.subscribe(state=>{if(state==='SUBSCRIBED'||state==='CHANNEL_ERROR'||state==='TIMED_OUT')finish()})});
@@ -770,7 +778,7 @@ async function resumePendingCall(requestedCallId){
   c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-out'&&!MESSENGER_NATIVE)endCall('end',true)},45000);
  }catch(e){toast(e.message||'Could not start the call',true);if(c&&call===c)signal(c.peer,'end',{callId:c.id});try{local&&local.getTracks().forEach(t=>t.stop())}catch(_){}cleanup()}};
 async function acceptCall(){const c=call;if(!c||c.state!=='ringing-in'||c.accepting)return;c.accepting=true;tone(false);
- try{c.local=await media(c.video);if(call!==c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}nativeCallAudioMode(false);return}await mkPc(c);if(call!==c){nativeCallAudioMode(false);return}updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);await signal(c.peer,'accept',{callId:c.id});if(window.SuhasNative&&typeof window.SuhasNative.stopCallAlert==='function')window.SuhasNative.stopCallAlert()}
+ try{c.local=await media(c.video);if(call!==c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}nativeCallAudioMode(false);return}await mkPc(c);if(call!==c){nativeCallAudioMode(false);return}updateCallStatus(c.id,'accepted');c.state='connecting';drawCall();connGuard(c);if(!await signal(c.peer,'accept',{callId:c.id}))throw new Error('The caller could not be notified that you answered. Check your connection and try again.');if(window.SuhasNative&&typeof window.SuhasNative.stopCallAlert==='function')window.SuhasNative.stopCallAlert()}
  catch(e){nativeCallAudioMode(false);if(call===c){try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}try{c.pc&&c.pc.close()}catch(_){}c.local=null;c.pc=null;c.state='ringing-in';c.accepting=false;drawCall();tone(true)}toast((e&&e.message)||'Could not answer. Check microphone/camera permission and try again.',true);return}
  if(call===c)c.accepting=false}
 async function onSignal(ev,p){
@@ -782,8 +790,8 @@ async function onSignal(ev,p){
   if(!MESSENGER_NATIVE)c.to=setTimeout(()=>{if(call===c&&c.state==='ringing-in')endCall('reject',true)},45000);return}
  if(!call||p.callId!==call.id||p.from!==call.peer)return;const c=call;
  if(ev==='ringing'){if(c.outgoing&&c.state==='ringing-out'){c.ringing=true;const el=document.getElementById('sm-cs');if(el)el.textContent='Ringing…'}return}
- if(ev==='accept'&&c.outgoing){if(c.accepted)return;c.accepted=true;clearTimeout(c.to);c.state='connecting';drawCall();connGuard(c);tone(false);try{await c.pcReady}catch(e){return}const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);signal(c.peer,'offer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
- else if(ev==='offer'&&!c.outgoing){if(!c.pc)return;await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[];const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);signal(c.peer,'answer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}})}
+ if(ev==='accept'&&c.outgoing){if(c.accepted)return;c.accepted=true;clearTimeout(c.to);c.state='connecting';drawCall();connGuard(c);tone(false);try{await c.pcReady;if(call!==c)return;const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);const sent=await signal(c.peer,'offer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}});if(!sent)throw new Error('The call offer could not be sent to the other phone.')}catch(e){toast(e&&e.message?e.message:'Could not establish call signaling.',true);if(call===c)endCall('end')}}
+ else if(ev==='offer'&&!c.outgoing){try{if(!c.pc)throw new Error('Call connection is not ready.');await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[];const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);const sent=await signal(c.peer,'answer',{callId:c.id,sdp:{type:c.pc.localDescription.type,sdp:c.pc.localDescription.sdp}});if(!sent)throw new Error('The call answer could not be sent to the caller.')}catch(e){toast(e&&e.message?e.message:'Could not answer the call.',true);if(call===c)endCall('end')}}
  else if(ev==='answer'&&c.outgoing){if(!c.pc)return;await c.pc.setRemoteDescription(p.sdp);for(const i of c.q)await c.pc.addIceCandidate(i).catch(()=>{});c.q=[]}
  else if(ev==='ice'){if(c.pc&&c.pc.remoteDescription)await c.pc.addIceCandidate(p.cand).catch(()=>{});else c.q.push(p.cand)}
  else if(ev==='reject'||ev==='busy'){updateCallStatus(c.id,ev==='busy'?'busy':'rejected');toast(ev==='busy'?nm(c.peer)+' is on another call':'Your call was rejected',true);logCall(c,(c.video?'📹 ':'📞 ')+(ev==='busy'?'Call — user busy':'Call declined'));cleanup()}
