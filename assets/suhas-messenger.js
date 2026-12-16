@@ -679,7 +679,63 @@ function drawCall(){const d=document.getElementById('sm-call');if(!d||!call)retu
  const rv=d.querySelector('video.rv'),lv=d.querySelector('video.lv'),ra=d.querySelector('audio.ra');
  if(c.remote){if(rv){rv.srcObject=c.remote;rv.play&&rv.play().catch(()=>{})}if(ra){ra.srcObject=c.remote;ra.play&&ra.play().catch(()=>{})}}if(c.local&&lv){lv.srcObject=c.local;lv.play&&lv.play().catch(()=>{})}
  d.onclick=e=>{const el=d.querySelector('audio.ra,video.rv');if(el&&el.paused)el.play&&el.play().catch(()=>{});const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='accept')acceptCall();else if(a==='decline')endCall('reject');else if(a==='end'||a==='reject')endCall('end');else if(a==='mute'){c.muted=!c.muted;c.local&&c.local.getAudioTracks().forEach(t=>t.enabled=!c.muted);drawCall()}else if(a==='speaker'){c.speaker=!c.speaker;try{if(window.SuhasNative&&window.SuhasNative.setCallSpeakerphone)window.SuhasNative.setCallSpeakerphone(c.speaker)}catch(err){}drawCall()}else if(a==='cam'){c.camOff=!c.camOff;c.local&&c.local.getVideoTracks().forEach(t=>t.enabled=!c.camOff);drawCall()}else if(a==='flip')flipCam()}}
-async function flipCam(){if(!call||!call.local)return;try{call.facing=call.facing==='user'?'environment':'user';const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.facing}});const nt=s.getVideoTracks()[0];const snd=call.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(snd)await snd.replaceTrack(nt);call.local.getVideoTracks().forEach(t=>{t.stop();call.local.removeTrack(t)});call.local.addTrack(nt);drawCall()}catch(e){toast('Could not switch camera',true)}}
+async function flipCam(){
+ const c=call;
+ if(!c||!c.local||!c.pc||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+ if(c.switchingCamera)return;
+ const oldTrack=c.local.getVideoTracks()[0];
+ if(!oldTrack){toast('Video camera is not active.',true);return}
+ const oldFacing=c.facing==='environment'?'environment':'user';
+ const nextFacing=oldFacing==='user'?'environment':'user';
+ const sender=c.pc.getSenders().find(x=>x.track&&x.track.kind==='video');
+ if(!sender){toast('Video connection is not ready. Try again.',true);return}
+ c.switchingCamera=true;
+ const oldEnabled=oldTrack.enabled;
+ const oldSettings=oldTrack.getSettings?oldTrack.getSettings():{};
+ try{
+  // Android WebView may refuse to open the second lens while the first track is active.
+  // Release the old camera before requesting the opposite-facing camera.
+  c.local.removeTrack(oldTrack);
+  oldTrack.stop();
+  await sleepMs(350);
+  let stream=null,lastError=null;
+  const candidates=[
+   {video:{facingMode:{exact:nextFacing},width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio:false}
+  ];
+  let devices=[];
+  try{devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(_){}
+  const wanted=devices.find(d=>nextFacing==='environment'?/(back|rear|environment)/i.test(d.label):/(front|user|fac(e)? ?cam)/i.test(d.label));
+  if(wanted)candidates.push({video:{deviceId:{exact:wanted.deviceId},width:{ideal:640},height:{ideal:480}},audio:false});
+  for(const constraints of candidates){
+   try{stream=await navigator.mediaDevices.getUserMedia(constraints);break}catch(e){lastError=e}
+  }
+  if(!stream)throw lastError||new Error('Requested camera is unavailable.');
+  const nt=stream.getVideoTracks()[0];
+  if(!nt)throw new Error('No video track was returned by the camera.');
+  const actual=nt.getSettings?nt.getSettings():{};
+  if(actual.facingMode&&actual.facingMode!==nextFacing){
+   nt.stop();
+   throw new Error('The phone did not open the requested '+(nextFacing==='environment'?'back':'front')+' camera.');
+  }
+  nt.enabled=oldEnabled;
+  await sender.replaceTrack(nt);
+  c.local.addTrack(nt);
+  liveStreams.add(stream);
+  c.facing=nextFacing;
+  drawCall();
+ }catch(e){
+  // Restore the previous lens if switching failed, so the caller is not left without video.
+  try{
+   const restore={video:oldSettings.deviceId?{deviceId:{exact:oldSettings.deviceId}}:{facingMode:{exact:oldFacing}},audio:false};
+   const restored=await navigator.mediaDevices.getUserMedia(restore);
+   const rt=restored.getVideoTracks()[0];
+   if(rt){rt.enabled=oldEnabled;await sender.replaceTrack(rt);c.local.addTrack(rt);liveStreams.add(restored);c.facing=oldFacing;drawCall()}
+  }catch(restoreError){console.warn('Could not restore previous camera:',restoreError)}
+  const detail=e&&e.name?e.name+': '+(e.message||''):String(e||'');
+  console.warn('SUHAS Messenger camera switch failed:',detail);
+  toast('Could not switch camera. '+(detail||'Check camera permission and close other camera apps.'),true);
+ }finally{c.switchingCamera=false}
+}
 function nativeCallAudioMode(enabled){
  try{const bridge=window.SuhasNative;if(!bridge)return;if(enabled&&typeof bridge.beginCallAudioMode==='function')bridge.beginCallAudioMode();if(!enabled&&typeof bridge.endCallAudioMode==='function')bridge.endCallAudioMode()}catch(e){console.warn('Native call audio mode:',e)}
 }
