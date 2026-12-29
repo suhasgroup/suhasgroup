@@ -24,7 +24,7 @@ h1,h2,h3{margin:0}h2{font-size:17px}h3{font-size:15px}
 /* top bar */
 .top{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
 .top-in{max-width:1128px;margin:auto;display:flex;align-items:center;gap:12px;padding:6px 14px;height:56px}
-.brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:800;font-size:18px;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:800;font-size:15px;line-height:1.2;white-space:nowrap}.native-brand-av{display:none}html.suhas-native .brand-menu-btn{display:none}html.suhas-native .native-brand-av{display:block;width:38px;height:38px;border-radius:50%;object-fit:cover}html.suhas-native .brand{font-size:18px}.brand-menu-btn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;flex:none;border:0;border-radius:50%;background:transparent;color:var(--ink);padding:0}.brand-menu-btn svg{width:24px;height:24px}.brand-menu-btn:hover{background:#eef1f6}.brand-menu-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .brand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 8px #10182833, inset 0 1px 2px #ffffffaa}.brand:hover{text-decoration:none}
 .search{position:relative;flex:0 1 280px}
 .search input{width:100%;height:36px;border:0;border-radius:8px;background:#eef1f6;padding:0 12px 0 34px;font:inherit}
@@ -111,7 +111,7 @@ textarea{resize:vertical}
 body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{display:none!important}
 @media(max-width:1000px){.wrap{grid-template-columns:225px minmax(0,1fr)}.wrap .rt{display:none}.wrap.two{grid-template-columns:minmax(0,1fr)}.wrap.two .rt{display:block}}
 @media(max-width:760px){
- .wrap,.wrap.two{grid-template-columns:minmax(0,1fr);margin-top:10px;gap:10px}.wrap .lf{display:none}.nav{display:none}.search{flex:1}.brand span{display:none}
+ .wrap,.wrap.two{grid-template-columns:minmax(0,1fr);margin-top:10px;gap:10px}.wrap .lf{display:none}.nav{display:none}.search{flex:1}.brand span{display:inline}html.suhas-native .brand span{display:none}
  .me-top{display:block!important}
  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:60;padding-bottom:env(safe-area-inset-bottom)}
  .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;color:var(--mut);font-size:10px;padding:6px 0;position:relative}.bnav a.on{color:var(--blue)}.bnav svg{width:22px;height:22px;fill:currentColor}.bnav a:hover{text-decoration:none}
@@ -145,7 +145,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 .lgco{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#0b5fff,#101828);color:#ffe600;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;flex:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:620px){.grid2{grid-template-columns:1fr}}
 .jtabs{display:flex;gap:4px;overflow:auto;border-bottom:1px solid var(--line);padding:0 8px}.jtabs a{padding:12px 12px;color:var(--mut);font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}.jtabs a.on{color:var(--ink);border-bottom-color:var(--blue)}.jtabs a:hover{text-decoration:none;color:var(--ink)}
-.menu{position:fixed;right:14px;top:58px}.menu a.sep{border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+.menu{position:fixed;right:14px;top:58px}.menu.web-drawer{left:0;right:auto;top:56px;bottom:0;width:min(340px,88vw);max-height:calc(100dvh - 56px);overflow-y:auto;border-radius:0 14px 0 0;box-shadow:0 10px 30px #0003;z-index:60}.menu a.sep{border-top:1px solid var(--line);margin-top:4px}.menu-title{display:none;align-items:center;justify-content:space-between;padding:2px 2px 10px;border-bottom:1px solid var(--line);margin-bottom:10px;font-size:12px;letter-spacing:.08em;color:var(--mut)}.menu-title button{width:32px;height:32px;border:0;border-radius:50%;background:#f1f3f6;font-size:22px;line-height:1}.menu-label{display:none;padding:12px 4px 4px;margin-top:6px;border-top:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--mut)}.menu-backdrop{display:none;position:fixed;inset:56px 0 0;border:0;background:#10182866;z-index:55}.menu-backdrop.open{display:block}.menu.web-drawer .menu-title{display:flex}.menu.web-drawer .menu-label,.menu.web-drawer .web-menu-item{display:block}html.suhas-native .menu-backdrop{display:none!important}
 .cm .del{border:0;background:none;color:var(--mut);font-size:12px}
 </style>
 <!--seo-->
@@ -157,7 +157,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 </head>
 <body>
 <header class="top"><div class="top-in">
- <a class="brand" href="#/home"><img id="brand-av" src="assets/suhas-net-logo-96.png" alt="Your profile photo"><span>Suhas Net</span></a>
+ <button class="brand-menu-btn" id="main-menu-btn" type="button" aria-label="Open SUHAS Net menu" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><a class="brand" href="#/home" aria-label="Suhas Net home"><img id="brand-av" class="native-brand-av" src="assets/suhas-net-logo-96.png" alt="Your profile photo"><span>Suhas Net</span></a>
  <div class="search"><svg viewBox="0 0 24 24"><path d="M21 19.6 16.3 15a7 7 0 1 0-1.4 1.4l4.7 4.6zM4 10a6 6 0 1 1 12 0 6 6 0 0 1-12 0z"/></svg><input id="q" type="search" placeholder="Search people, skills, companies" autocomplete="off" aria-label="Search"><div class="sres" id="sres"></div></div>
  <nav class="nav" id="nav">
   <a href="#/home" data-r="home"><svg viewBox="0 0 24 24"><path d="M23 9v2h-2v7a2 2 0 0 1-2 2h-4v-6h-6v6H5a2 2 0 0 1-2-2v-7H1V9l11-7z"/></svg>Home</a>
@@ -169,10 +169,11 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
  </nav>
  <button class="me-top" id="me-btn2" aria-label="Menu"><img class="av s" id="me-av2" src="assets/suhas-net-logo-96.png" alt="Menu"></button>
 </div></header>
-<div class="menu" id="menu"><div class="row"><img class="av l" id="mm-av" src="assets/suhas-net-logo-96.png" alt=""><div><b id="mm-name">Member</b><div class="sm mut" id="mm-head"></div></div></div>
+<div class="menu-backdrop" id="menu-backdrop"></div><div class="menu" id="menu"><div class="menu-title"><b>SUHAS NET MENU</b><button id="menu-close" type="button" aria-label="Close menu">×</button></div><div class="row"><img class="av l" id="mm-av" src="assets/suhas-net-logo-96.png" alt=""><div><b id="mm-name">Member</b><div class="sm mut" id="mm-head"></div></div></div>
  <a class="btn" style="margin:10px 0;display:block;text-align:center" id="mm-view" href="#/in/me">View profile</a>
- <a href="messenger.html"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:20px;height:20px;border-radius:5px;vertical-align:-4px"> Suhas Messenger</a><a href="#/companies">🏢 Companies</a><a href="#/groups">👥 Groups</a><a href="#/events">📅 Events</a><a href="#/saved">🔖 Saved items</a><a href="#/jobs/applied">📄 My applications</a><a href="#/jobs/mine">➕ Post &amp; manage jobs</a>
- <a href="#/settings">⚙ Settings &amp; privacy</a><a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
+ <div class="menu-label">MY SUHAS NET</div><a class="web-menu-item" href="#/home">⌂ Home</a><a class="web-menu-item" href="#/network">👥 My Network</a><a class="web-menu-item" href="#/jobs">💼 Jobs</a><a class="web-menu-item" href="#/messaging">💬 Messaging</a><a class="web-menu-item" href="#/notifications">🔔 Notifications</a>
+ <div class="menu-label">COMMUNITY &amp; MANAGE</div><a href="messenger.html"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:20px;height:20px;border-radius:5px;vertical-align:-4px"> Suhas Messenger</a><a href="#/companies">🏢 Companies</a><a href="#/groups">👥 Groups</a><a href="#/events">📅 Events</a><a href="#/saved">🔖 Saved items</a><a href="#/jobs/applied">📄 My applications</a><a href="#/jobs/mine">➕ Post &amp; manage jobs</a>
+ <div class="menu-label">SETTINGS &amp; HELP</div><a href="#/settings">⚙ Settings &amp; privacy</a><a class="web-menu-item" href="privacy-policy.html">🔒 Privacy policy</a><a class="web-menu-item" href="contact.html">❔ Contact support</a><a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
 
 <main id="app"></main>
 
@@ -191,10 +192,11 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 <script src="assets/config.js"></script>
 <script>if(!window.SuhasNative){document.write('<script src="assets/auth.js?v=20261111-independent-max"><'+'/script>');}</script>
 <script src="assets/update-manager.js?v=2026.11.28.4"></script>
-<script src="assets/suhas-messenger.js?v=20261207-call-settings-2"></script>
+<script src="assets/suhas-messenger.js?v=20261229-bottom-nav-1"></script>
 <script>
 (async()=>{
 'use strict';
+if(window.SuhasNative)document.documentElement.classList.add('suhas-native');
 if(window.SuhasNative&&window.SUHAS_CONFIG&&window.supabase&&window.supabase.createClient){
  const native=JSON.parse(window.SuhasNative.getSessionJson()||'{}');
  if(!native.access_token||!native.refresh_token){document.body.innerHTML='<p style="padding:28px">Secure Suhas Net session unavailable. Please sign in again.</p>';return;}
@@ -205,6 +207,7 @@ if(window.SuhasNative&&window.SUHAS_CONFIG&&window.supabase&&window.supabase.cre
  window.sb=client;
 }
 const $=id=>document.getElementById(id),sb=window.sb;
+if(!window.SuhasNative)$("menu").classList.add("web-drawer");
 const DEF='assets/suhas-net-logo-96.png';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
@@ -668,10 +671,12 @@ $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim())
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('sres').style.display='none'});
 $('sres').addEventListener('click',()=>{$('sres').style.display='none'});
 // ---------- menu / modal ----------
-function closeMenu(){$('menu').classList.remove('open')}
+function setMenuOpen(open){$('menu').classList.toggle('open',!!open);$('menu-backdrop').classList.toggle('open',!!open);['main-menu-btn','me-btn','me-btn2'].forEach(i=>{const el=$(i);if(el)el.setAttribute('aria-expanded',open?'true':'false')})}
+function closeMenu(){setMenuOpen(false)}
 function closeMod(){$('mod').classList.remove('open')}
-['me-btn','me-btn2'].forEach(i=>$(i).onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open')});
-document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#me-btn')&&!e.target.closest('#me-btn2'))closeMenu();if(e.target===$('mod')||e.target.closest('[data-close]'))closeMod();if(!e.target.closest('.rxw'))document.querySelectorAll('.rxw.show').forEach(x=>x.classList.remove('show'))});
+['me-btn','me-btn2','main-menu-btn'].forEach(i=>{const el=$(i);if(el)el.onclick=e=>{e.stopPropagation();setMenuOpen(!$('menu').classList.contains('open'))}});
+$('menu-close').onclick=closeMenu;
+document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#me-btn')&&!e.target.closest('#me-btn2')&&!e.target.closest('#main-menu-btn'))closeMenu();if(e.target===$('mod')||e.target.closest('[data-close]'))closeMod();if(!e.target.closest('.rxw'))document.querySelectorAll('.rxw.show').forEach(x=>x.classList.remove('show'))});
 $('signout').onclick=async()=>{await sb.auth.signOut();location.replace('login.html')};
 // Long-press (touch/pen) opens the LinkedIn-style reaction picker.
 let lp=null,lpTarget=null;
