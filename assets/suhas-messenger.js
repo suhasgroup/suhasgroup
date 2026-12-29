@@ -201,7 +201,7 @@ const css=`
 .sm-app.li .sm-form{background:#fff;border-top:1px solid var(--line)}
 .sm-app.li .sm-form input[type=text]{border:1px solid #d5dbe2;border-radius:22px;background:#f3f6f8}.sm-app.li .sm-form input[type=text]:focus{box-shadow:none;outline:2px solid #70b5f9}
 .sm-app.li .sm-form #sm-send{color:#0a66c2}
-.sm-app.li .sm-bottom{border-top:1px solid var(--line)}.sm-app.li .sm-bottom button{border-radius:0;color:#56616c}.sm-app.li .sm-bottom button.active{color:#0a66c2}.sm-app.li .sm-bottom button.active .ic{fill:#0a66c21f}
+.sm-app.li{padding-bottom:calc(62px + env(safe-area-inset-bottom))}.sm-app.li .sm-bottom{position:fixed;left:0;right:0;bottom:0;z-index:95;width:100%;border-top:1px solid var(--line);box-shadow:0 -2px 10px #0000000a}.sm-app.li .sm-bottom button{border-radius:0;color:#56616c}.sm-app.li .sm-bottom button.active{color:#0a66c2}.sm-app.li .sm-bottom button.active .ic{fill:#0a66c21f}.sm-app.li.sm-kb-open .sm-bottom{display:none}
 .sm-app.li .sm-grp{border-radius:10px}.sm-app.li .sm-st .ico,.sm-app.li .sm-empty .big{background:#edf5fc;color:#0a66c2}
 .sm-app.li .sm-th [data-call]{background:#e7f3ff;color:#0084ff;width:40px;height:40px;border:0;box-shadow:none}.sm-app.li .sm-th [data-call]:hover{background:#d6eaff}.sm-app.li .sm-th [data-call] .ic{width:22px;height:22px}
 .sm-app.li .sm-cb{background:#e7f3ff;color:#0084ff}
@@ -222,6 +222,7 @@ function syncChatViewport(){
  // Detect both cases so the composer sits directly against the keyboard, not above it.
  const screenHeight=Math.round((window.screen&&window.screen.height)||layoutBottom);
  const keyboardOpen=(layoutBottom<screenHeight-140)||(vvHeight<layoutBottom-140);
+ root.classList.toggle('sm-kb-open',keyboardOpen);
  const bottomNav=(!opts.brand&&!keyboardOpen)?78:0;
  const visibleBottom=keyboardOpen?visualBottom:Math.max(0,layoutBottom-bottomNav);
  const h=Math.max(200,visibleBottom-(baseTop+offset));
