@@ -7,7 +7,7 @@
 <title>Suhas Net – Professional Network | Jobs, Connections & Careers | SUHAS GROUP</title>
 <meta name="description" content="Suhas Net is the SUHAS GROUP professional network: build your profile, connect, share posts, find jobs, follow companies and message with Suhas Messenger.">
 <meta name="theme-color" content="#0b5fff">
-<link rel="manifest" href="suhas-net.webmanifest">
+<!-- Browser web page: no PWA install banner. Native APK remains in the three-dot menu. -->
 <link rel="icon" type="image/png" sizes="192x192" href="assets/suhas-net-icon-192.png">
 <link rel="apple-touch-icon" href="assets/suhas-net-icon-180.png">
 <meta property="og:title" content="Suhas Net — Professional Network">
@@ -69,7 +69,7 @@ h1,h2,h3{margin:0}h2{font-size:17px}h3{font-size:15px}
 .tools{display:flex;justify-content:space-around;margin-top:6px}
 /* post */
 .post{margin-top:10px}.post .hd{display:flex;gap:10px;padding:12px 16px 4px}
-.post .body{padding:6px 16px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.post .body{padding:6px 16px 10px;white-space:pre-wrap;overflow-wrap:anywhere}.post .body a[href^="#/tag/"]{display:inline!important;white-space:nowrap;margin-right:3px}
 .post .media img,.post .media video{width:100%;display:block;max-height:560px;object-fit:contain;background:#000}.post .media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:#eef1f6}.post .media-item{min-width:0;overflow:hidden;background:#000}.post .media-item img,.post .media-item video{width:100%;height:100%;max-height:560px;min-height:180px;display:block;object-fit:contain}.post .media-grid:has(.media-item:only-child){grid-template-columns:1fr}.media-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.media-preview-item{position:relative;min-width:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#f3f4f6}.media-preview-item img,.media-preview-item video{display:block;width:100%;height:130px;object-fit:contain;background:#111}.media-preview-item button{position:absolute;right:5px;top:5px;border:0;border-radius:50%;width:28px;height:28px;background:#101828dd;color:#fff;font-size:18px;line-height:1}
 .post .counts{display:flex;justify-content:space-between;padding:8px 16px;color:var(--mut);font-size:12px}
 .post .acts{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:2px 6px}
@@ -158,7 +158,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 </head>
 <body>
 <header class="top"><div class="top-in">
- <a class="brand" href="#/home"><img src="assets/suhas-net-logo-96.png" alt="Suhas Net logo"><span>Suhas Net</span></a>
+ <a class="brand" href="#/home"><img id="brand-av" src="assets/suhas-net-logo-96.png" alt="Your profile photo"><span>Suhas Net</span></a>
  <div class="search"><svg viewBox="0 0 24 24"><path d="M21 19.6 16.3 15a7 7 0 1 0-1.4 1.4l4.7 4.6zM4 10a6 6 0 1 1 12 0 6 6 0 0 1-12 0z"/></svg><input id="q" type="search" placeholder="Search people, skills, companies" autocomplete="off" aria-label="Search"><div class="sres" id="sres"></div></div>
  <nav class="nav" id="nav">
   <a href="#/home" data-r="home"><svg viewBox="0 0 24 24"><path d="M23 9v2h-2v7a2 2 0 0 1-2 2h-4v-6h-6v6H5a2 2 0 0 1-2-2v-7H1V9l11-7z"/></svg>Home</a>
@@ -173,7 +173,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 <div class="menu" id="menu"><div class="row"><img class="av l" id="mm-av" src="assets/suhas-net-logo-96.png" alt=""><div><b id="mm-name">Member</b><div class="sm mut" id="mm-head"></div></div></div>
  <a class="btn" style="margin:10px 0;display:block;text-align:center" id="mm-view" href="#/in/me">View profile</a>
  <a href="messenger.html"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:20px;height:20px;border-radius:5px;vertical-align:-4px"> Suhas Messenger</a><a href="#/companies">🏢 Companies</a><a href="#/groups">👥 Groups</a><a href="#/events">📅 Events</a><a href="#/saved">🔖 Saved items</a><a href="#/jobs/applied">📄 My applications</a><a href="#/jobs/mine">➕ Post &amp; manage jobs</a>
- <a href="#/settings">⚙ Settings &amp; privacy</a><a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
+ <a href="#/settings">⚙ Settings &amp; privacy</a><a href="/suhasnet/download/" target="_blank" rel="noopener noreferrer">⬇ Download SUHAS NET app</a><a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
 
 <main id="app"></main>
 
@@ -260,7 +260,7 @@ function connBtn(id){const r=relOf(id);if(r==='me')return'';
 // ---------- own profile ----------
 await profs([me]);
 if(PC[me]&&PC[me].full_name==='Suhas Net Member'&&!PC[me].position)PC[me]={user_id:me,full_name:meta.full_name||meta.name||sess.user.email,profile_photo_url:meta.avatar_url||meta.picture};
-function paintMe(){const p=PC[me]||{},src=safeUrl(p.profile_photo_url)||DEF;['me-av','mm-av','me-av2'].forEach(i=>$(i).src=src);$('mm-name').textContent=p.full_name||'Member';$('mm-head').textContent=head(me)}
+function paintMe(){const p=PC[me]||{},src=safeUrl(p.profile_photo_url)||DEF;['me-av','mm-av','me-av2','brand-av'].forEach(i=>{const el=$(i);if(el)el.src=src});$('mm-name').textContent=p.full_name||'Member';$('mm-head').textContent=head(me)}
 paintMe();await loadConn();
 try{await window.SuhasMessenger.init({sb,me,onUnread:n=>setBadge('msg',n)})}catch(e){console.warn('messenger init',e)}
 function strength(p){const c=[p.profile_photo_url,p.headline||p.position,p.bio,p.location,p.skills,p.cover_photo_url,p.company,p.university||p.college||p.school];return Math.round(c.filter(Boolean).length/c.length*100)}
@@ -292,7 +292,7 @@ async function rightRail(){const [s,tp]=await Promise.all([suggestions(4),sb.fro
 // ---------- reactions / posts ----------
 const RX={like:['👍','Like'],celebrate:['👏','Celebrate'],support:['💚','Support'],love:['❤️','Love'],insightful:['💡','Insightful'],funny:['😂','Funny']};
 const ic={cm:'<svg viewBox="0 0 24 24"><path d="M7 9h10v1H7zm0 4h7v-1H7zm16-2a6.78 6.78 0 0 1-2.84 5.61L12 22v-4H8A7 7 0 0 1 8 4h8a7 7 0 0 1 7 7z"/></svg>',rp:'<svg viewBox="0 0 24 24"><path d="M13 4v2l3 .01a2 2 0 0 1 2 2V15h2l-3 4-3-4h2V8l-3-.01v2l-4-3zM11 20v-2l-3-.01a2 2 0 0 1-2-2V9H4l3-4 3 4H8v7l3 .01v-2l4 3z"/></svg>',sh:'<svg viewBox="0 0 24 24"><path d="M21 3 0 10l7.66 4.26L16 8l-6.26 8.34L14 24z"/></svg>',sv:'<svg viewBox="0 0 24 24"><path d="M6 2h12a1 1 0 0 1 1 1v19l-7-4-7 4V3a1 1 0 0 1 1-1z"/></svg>',lk:'<svg viewBox="0 0 24 24"><path d="M19.46 11l-3.91-3.91a7 7 0 0 1-1.69-2.74l-.49-1.47A2.76 2.76 0 0 0 10.76 1 2.75 2.75 0 0 0 8 3.74v1.12a9.19 9.19 0 0 0 .46 2.85L8.89 9H4.12A2.12 2.12 0 0 0 2 11.12a2.16 2.16 0 0 0 .92 1.76A2.11 2.11 0 0 0 2 14.62a2.14 2.14 0 0 0 1.28 2 2 2 0 0 0-.28 1 2.12 2.12 0 0 0 2 2.12v.14A2.12 2.12 0 0 0 7.12 22h7.49a8.08 8.08 0 0 0 3.58-.84l.31-.16H21V11z"/></svg>'};
-function rich(t){let h=esc(t);h=h.replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);return h.replace(/(^|[\s>])#([\p{L}\p{N}_]{2,40})/gu,(m,a,t)=>`${a}<a href="#/tag/${encodeURIComponent(t)}">#${t}</a>`)}
+function rich(t){let h=esc(t);h=h.replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);h=h.replace(/(^|[\s>])#([\p{L}\p{N}_]{2,40})/gu,(m,a,t)=>`${a}<a href="#/tag/${encodeURIComponent(t)}">#${t}</a>`);return h.replace(/(<\/a>)\s+(<a href="#\/tag\/)/g,"$1 $2")}
 async function enrich(posts){
  const ids=posts.map(p=>p.id);if(!ids.length)return posts;
  await profs(posts.map(p=>p.user_id));
@@ -633,6 +633,7 @@ async function vProfile(id,v){
  <div class="card sec"><div class="sh"><h3>Skills</h3></div>${sk.length?sk.map(s=>`<div class="sk"><b>${esc(s)}</b> <span class="sm mut">${ec[s]?ec[s]+' endorsement'+(ec[s]===1?'':'s'):''}</span><span style="margin-left:auto">${!own?`<button class="btn ${myE.has(s)?'g':''}" data-endorse="${esc(s)}" data-pid="${id}" data-on="${myE.has(s)?1:0}">${myE.has(s)?'Endorsed ✓':'+ Endorse'}</button>`:''}</span></div>`).join(''):`<div class="c mut">${own?'Add skills from Edit profile.':'No skills added.'}</div>`}</div>
  <div class="card sec"><div class="sh"><h3>Recommendations (${recV.length})</h3></div>${recP.map(x=>`<div class="item" style="background:#fffbe6"><div>${av(x.author_id,'s')}</div><div><b>${esc(nm(x.author_id))}</b> <span class="sm mut">${esc(x.relationship||'')}</span><div style="white-space:pre-wrap;margin:4px 0">${esc(x.body)}</div><div class="row"><button class="btn p" data-recst="visible" data-id="${x.id}">Show on profile</button><button class="btn g" data-recdel="${x.id}">Delete</button></div></div></div>`).join('')}${recV.map(x=>`<div class="item"><div>${av(x.author_id,'s')}</div><div><a href="${link(x.author_id)}" style="color:var(--ink)"><b>${esc(nm(x.author_id))}</b></a> <span class="sm mut">${esc(x.relationship||'')} · ${mon(x.created_at)}</span><div style="white-space:pre-wrap;margin-top:4px">${esc(x.body)}</div>${own?`<button class="btn g" style="margin-top:6px" data-recst="hidden" data-id="${x.id}">Hide</button>`:''}</div></div>`).join('')||(recP.length?'':`<div class="c mut">${own?'Ask colleagues to recommend you.':'No recommendations yet.'}</div>`)}</div>
  <h3 style="margin:16px 4px 0">Activity</h3>${posts.length?posts.map(postHtml).join(''):'<div class="card empty" style="margin-top:10px">No posts yet.</div>'}</section><div id="rt"></div></div>`;
+ if(!own){const photo=app.querySelector('.ph .av.xl');if(photo){const message=document.createElement('button');message.type='button';message.className='btn p';message.textContent='Message';message.style.minWidth='132px';message.style.height='48px';message.addEventListener('click',()=>startMsg(id));photo.replaceWith(message)}}
  rightRail().then(h=>{if(v===view&&$('rt'))$('rt').outerHTML=h});
  PROFDATA={exp:ex.data||[],edu:ed.data||[],cert:ce.data||[]};
  if(own)$('edit-prof').onclick=editProfile}
