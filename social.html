@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="/assets/native-only.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Suhas Net – Professional Network | Jobs, Connections & Careers | SUHAS GROUP</title>
@@ -173,7 +172,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 <div class="menu" id="menu"><div class="row"><img class="av l" id="mm-av" src="assets/suhas-net-logo-96.png" alt=""><div><b id="mm-name">Member</b><div class="sm mut" id="mm-head"></div></div></div>
  <a class="btn" style="margin:10px 0;display:block;text-align:center" id="mm-view" href="#/in/me">View profile</a>
  <a href="messenger.html"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:20px;height:20px;border-radius:5px;vertical-align:-4px"> Suhas Messenger</a><a href="#/companies">🏢 Companies</a><a href="#/groups">👥 Groups</a><a href="#/events">📅 Events</a><a href="#/saved">🔖 Saved items</a><a href="#/jobs/applied">📄 My applications</a><a href="#/jobs/mine">➕ Post &amp; manage jobs</a>
- <a href="#/settings">⚙ Settings &amp; privacy</a><a href="/suhasnet/download/" target="_blank" rel="noopener noreferrer">⬇ Download SUHAS NET app</a><a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
+ <a href="#/settings">⚙ Settings &amp; privacy</a><a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
 
 <main id="app"></main>
 
@@ -281,7 +280,7 @@ window.addEventListener('hashchange',route);
 // ---------- rails ----------
 function leftRail(){const p=PC[me]||{},pct=strength(p);return`<aside class="lf"><div class="card pc"><div class="cov" style="${p.cover_photo_url?`background:url('${esc(safeUrl(p.cover_photo_url))}') center/cover`:''}"></div><div class="in"><a href="#/in/me">${av(me,'l')}</a><div><a href="#/in/me" style="color:var(--ink)"><b>${esc(p.full_name||'Member')}</b></a></div><div class="sm mut">${esc(head(me))}</div></div>
  <a class="stat" href="#/network" style="text-decoration:none"><span>Connections</span><b>${conn.size}</b></a><a class="stat" href="#/jobs/saved" style="text-decoration:none"><span>Saved jobs</span><b id="sj-count">–</b></a><div class="stat" style="display:block"><div class="row"><span>Profile strength</span><span class="sp"></span><b>${pct}%</b></div><div class="meter"><i style="width:${pct}%"></i></div></div></div>
- <div class="card pad sm" style="margin-top:10px"><a class="tagl" href="#/saved">🔖 Saved items</a><a class="tagl" href="#/groups">👥 Groups</a><a class="tagl" href="#/events">📅 Events</a><a class="tagl" href="#/companies">🏢 Companies</a><a class="tagl" href="#/jobs/mine">➕ Post a job</a></div></aside>`}
+ <div class="card pad sm" style="margin-top:10px"><a class="tagl" href="#/messaging">💬 Messaging</a><a class="tagl" href="#/saved">🔖 Saved items</a><a class="tagl" href="#/groups">👥 Groups</a><a class="tagl" href="#/events">📅 Events</a><a class="tagl" href="#/companies">🏢 Companies</a><a class="tagl" href="#/jobs/mine">➕ Post a job</a></div></aside>`}
 async function suggestions(n=5){const r=await sb.from('suhas_public_profiles').select(PF).neq('user_id',me).order('updated_at',{ascending:false}).limit(40);
  const list=(r.data||[]).filter(p=>relOf(p.user_id)==='none').slice(0,n);list.forEach(p=>PC[p.user_id]=p);return list}
 function trending(posts){const m={};posts.forEach(p=>(p.content.match(/#[\p{L}\p{N}_]{2,40}/gu)||[]).forEach(t=>{t=t.toLowerCase();m[t]=(m[t]||0)+1}));return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6)}
