@@ -862,6 +862,16 @@ window.addEventListener('appinstalled', () => {
   toast('Suhas Net is installed.');
 });
 
+// Register a service worker scoped only to Suhas Net. This gives Chrome a fetch handler
+// for PWA installation without changing the SUHAS GROUP root service worker.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/suhas-net/sw.js', { scope: '/suhas-net/' })
+      .then(registration => registration.update())
+      .catch(error => console.warn('Suhas Net PWA service worker registration failed:', error));
+  }, { once: true });
+}
+
 countNotif();
 route();
 })();
