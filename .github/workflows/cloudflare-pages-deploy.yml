@@ -67,19 +67,22 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in {1..12}; do
-            if curl --fail --silent --show-error https://suhasgroup.pages.dev/ -o /tmp/suhas-group-live.html; then
+            if curl --fail --location --silent --show-error https://suhasgroup.pages.dev/ -o /tmp/suhas-group-live.html; then
               grep -qi 'SUHAS GROUP' /tmp/suhas-group-live.html
               ! grep -Eiq 'Shop Products|Suhas E-Com' /tmp/suhas-group-live.html
               echo "SUHAS GROUP live homepage verified."
-              curl --fail --silent --show-error https://suhasgroup.pages.dev/suhas-net/ -o /tmp/suhas-net-live.html
-              curl --fail --silent --show-error https://suhasgroup.pages.dev/suhas-net/manifest.webmanifest -o /tmp/suhas-net-manifest.json
-              curl --fail --silent --show-error https://suhasgroup.pages.dev/suhas-net/sw.js -o /tmp/suhas-net-sw.js
-              curl --fail --silent --show-error https://suhasgroup.pages.dev/assets/suhas-net-icon-192.png -o /tmp/suhas-net-icon-192.png
-              curl --fail --silent --show-error https://suhasgroup.pages.dev/assets/suhas-net-icon-512.png -o /tmp/suhas-net-icon-512.png
+              for path in /suhas-net/ /suhas-net/manifest.webmanifest /suhas-net/sw.js /assets/suhas-net-icon-192.png /assets/suhas-net-icon-512.png; do
+                code=$(curl --location --silent --show-error -o /tmp/suhas-net-check -w '%{http_code}' "https://suhasgroup.pages.dev$path")
+                echo "Suhas Net asset check: $path -> HTTP $code"
+                test "$code" = "200"
+              done
+              curl --fail --location --silent --show-error https://suhasgroup.pages.dev/suhas-net/ -o /tmp/suhas-net-live.html
+              curl --fail --location --silent --show-error https://suhasgroup.pages.dev/suhas-net/manifest.webmanifest -o /tmp/suhas-net-manifest.json
+              curl --fail --location --silent --show-error https://suhasgroup.pages.dev/suhas-net/sw.js -o /tmp/suhas-net-sw.js
               grep -q "serviceWorker.register('/suhas-net/sw.js'" /tmp/suhas-net-live.html
               grep -qi 'Suhas Net' /tmp/suhas-net-live.html
               python3 -c "import json; m=json.load(open('/tmp/suhas-net-manifest.json')); assert m['name']=='Suhas Net' and m['start_url']=='/suhas-net/' and m['scope']=='/suhas-net/' and m['display']=='standalone'"
-              echo "Suhas Net dedicated route and standalone manifest verified."
+              echo "Suhas Net dedicated route, worker, icons and standalone manifest verified."
               exit 0
             fi
             sleep 5
