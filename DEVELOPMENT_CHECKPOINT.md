@@ -1468,3 +1468,11 @@ Date: 2026-11-10
 
 ## 2026-12-07 Messenger 2.2.0
 - Call settings screen (alert style, ringtone, volume, gradual volume, vibration pattern/strength, ring duration, silent-mode follow, lock-screen wake, message sound/vibration, reliability checklist, test, reset). Native store: CallPrefs.java; ringing: CallRingService.java; UI: openCallSettings() in assets/suhas-messenger.js.
+
+
+## Suhas Net standalone PWA scope correction — 2026-12-30
+- User clarified that installing Suhas Net on mobile must open it as its own standalone app, not as part of the SUHAS GROUP main-site app.
+- Created pre-change backup branch: `backup/suhas-net-scope-fix-before-2026-12-30`.
+- Updated `suhas-net.webmanifest` scope from `/` to `/social`; retained app name, id, start_url, standalone display mode, icons and shortcuts. The `/social.html` launch path remains inside the narrower `/social` scope.
+- Manifest update commit: `3954cf4edc4102456eebd356abd829a1acd22e5e`.
+- Deployment and physical-device install/open behavior are pending verification; do not claim completion until checked.
