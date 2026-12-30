@@ -108,7 +108,7 @@ document.getElementById('signup-form').addEventListener('submit',async function(
   }
   showMsg('msg','Account created successfully. Please log in with your new email and password. Check your email first if confirmation is requested.',true);
   btn.textContent='Account created';
-  setTimeout(function(){location.replace('login.html?registered=1&email='+encodeURIComponent(emailVal));},900);
+  var next=window.safeNext?window.safeNext(new URLSearchParams(location.search).get('next')):'main-menu.html';var loginUrl='login.html?registered=1&email='+encodeURIComponent(emailVal);if(next!=='main-menu.html')loginUrl+='&next='+encodeURIComponent(next);setTimeout(function(){location.replace(loginUrl);},900);
  }catch(err){showMsg('msg','Unable to complete sign up. Please check your connection and try again.',false);reset();}
 });
 </script>
