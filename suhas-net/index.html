@@ -581,6 +581,59 @@ async function profMenu(btn,id){const M=window.SuhasMessenger,own=id===me,p=PC[i
  if(own){items.push({l:'✎ Edit profile',fn:editProfile},{l:'⚙ Settings & privacy',href:'#/settings'})}
  else{items.push({l:'💬 Send message',fn:()=>startMsg(id)});if(relOf(id)==='conn')items.push({l:'❌ Remove connection',fn:()=>disconnect(id)})}
  M.popMenu(btn,items)}
+// ---------- SUHAS NET phone push registration ----------
+function suhasPushApplicationKey(value){
+ const padded=value+'='.repeat((4-value.length%4)%4);
+ const base64=padded.replace(/-/g,'+').replace(/_/g,'/');
+ const raw=atob(base64);
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function enableSuhasNetPush(){
+ const button=$('st-notif'),status=$('st-push-status');
+ if(button){button.disabled=true;button.textContent='Enabling…'}
+ if(status)status.textContent='Requesting notification permission…';
+ try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))
+   throw new Error('This browser does not support background push notifications. Open Suhas Net in Android Chrome and install it.');
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted')throw new Error('Notification permission was not granted. Allow notifications in your phone settings.');
+  const sessionResult=await sb.auth.getSession();
+  const session=sessionResult.data&&sessionResult.data.session;
+  if(!session)throw new Error('Please sign in to Suhas Net again.');
+  const config=window.SUHAS_CONFIG||{};
+  const base=String(config.SUPABASE_URL||'').replace(/\\/$/,'');
+  if(!base||!config.SUPABASE_PUBLISHABLE_KEY)throw new Error('Suhas Net push configuration is unavailable.');
+  const keyResponse=await fetch(base+'/functions/v1/suhas-push-dispatch?action=public-key',{
+   headers:{apikey:config.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token}
+  });
+  const keyData=await keyResponse.json().catch(()=>({}));
+  if(!keyResponse.ok||!keyData.publicKey)throw new Error(keyData.error||'Push server key is not configured yet.');
+  const registration=await navigator.serviceWorker.register('/suhas-net/sw.js',{scope:'/suhas-net/'});
+  await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+   subscription=await registration.pushManager.subscribe({
+    userVisibleOnly:true,
+    applicationServerKey:suhasPushApplicationKey(keyData.publicKey)
+   });
+  }
+  const serialized=subscription.toJSON();
+  if(!serialized.keys||!serialized.keys.p256dh||!serialized.keys.auth)throw new Error('The browser did not return secure push keys.');
+  const saved=await sb.from('suhas_push_subscriptions').upsert({
+   user_id:session.user.id,endpoint:subscription.endpoint,
+   p256dh:serialized.keys.p256dh,auth:serialized.keys.auth
+  },{onConflict:'endpoint'});
+  if(saved.error)throw saved.error;
+  if(status)status.textContent='Phone pop-up notifications are ON for new posts, comments and messages.';
+  if(button)button.textContent='Notifications: ON ✓';
+  toast('Suhas Net phone notifications are ON');
+ }catch(error){
+  const message=error&&error.message?error.message:'Could not enable phone notifications.';
+  if(status)status.textContent=message;
+  if(button)button.textContent='Enable phone pop-up notifications';
+  toast(message,true);
+ }finally{if(button)button.disabled=false}
+}
 // ---------- settings ----------
 async function vSettings(_,v){
  const ls=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
@@ -588,12 +641,12 @@ async function vSettings(_,v){
  app.innerHTML=`<div class="wrap wide"><section><div class="card pad"><h2>Settings &amp; privacy</h2></div>
  <div class="card sec"><h3>Account</h3><div class="c">Signed in as <b>${esc(sess.user.email||'')}</b><div class="row" style="margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/in/me">View profile</a><button class="btn" id="st-edit">Edit profile</button><button class="btn g" id="st-out">Sign out</button></div></div></div>
  <div class="card sec"><h3>Privacy</h3><div class="c"><label class="fld">Default audience for new posts<select id="st-aud"><option value="public">Anyone</option><option value="friends">Connections only</option><option value="only_me">Only me</option></select></label><div class="sm mut" style="margin-top:6px">You can still change the audience on every post, or later from the post’s ⋯ menu.</div></div></div>
- <div class="card sec"><h3>Messaging &amp; calls</h3><div class="c"><label class="row" style="margin-bottom:10px"><input type="checkbox" id="st-ring" ${ls('sm-silent','0')==='1'?'':'checked'}> Play ringtone for incoming calls</label><div class="row" style="flex-wrap:wrap"><button class="btn" id="st-notif">Browser notifications: ${esc(perm)}${perm==='granted'?' ✓':''}</button><a class="btn" href="/messenger.html">Open Suhas Messenger</a></div><div class="sm mut" style="margin-top:8px">Calls use your browser’s microphone and camera. Both people must be online in Suhas Net or Messenger to receive a call.</div></div></div>
+ <div class="card sec"><h3>Messaging &amp; calls</h3><div class="c"><label class="row" style="margin-bottom:10px"><input type="checkbox" id="st-ring" ${ls('sm-silent','0')==='1'?'':'checked'}> Play ringtone for incoming calls</label><div class="row" style="flex-wrap:wrap"><button class="btn" id="st-notif">Enable phone pop-up notifications</button><a class="btn" href="/messenger.html">Open Suhas Messenger</a></div><div id="st-push-status" class="sm mut" style="margin-top:8px">Browser permission: ${esc(perm)}. Enable pop-ups for new public posts from people you follow, comments and direct messages.</div><div class="sm mut" style="margin-top:6px">Calls use your browser’s microphone and camera. Both people must be online in Suhas Net or Messenger to receive a call.</div></div></div>
  <div class="card sec"><h3>Hidden posts</h3><div class="c"><button class="btn g" id="st-unhide">Show posts I hid on this device</button></div></div>
  <div class="card sec"><h3>Help</h3><div class="c"><a href="/privacy-policy.html">Privacy policy</a> · <a href="/contact.html">Contact support</a> · <a href="/home.html">SUHAS GROUP</a></div></div></section></div>`;
  $('st-aud').value=ls('sn-aud','public');$('st-aud').onchange=e=>{try{localStorage.setItem('sn-aud',e.target.value)}catch(x){}toast('Default audience saved')};
  $('st-ring').onchange=e=>{try{localStorage.setItem('sm-silent',e.target.checked?'0':'1')}catch(x){}};
- $('st-notif').onclick=()=>{if(!('Notification' in window))return toast('Not supported on this browser',true);Notification.requestPermission().then(()=>route())};
+ $('st-notif').onclick=enableSuhasNetPush;
  $('st-unhide').onclick=()=>{try{localStorage.removeItem('sn-hidden-posts')}catch(x){}toast('Hidden posts restored')};
  $('st-edit').onclick=()=>{location.hash='#/in/me';setTimeout(editProfile,500)};$('st-out').onclick=()=>$('signout').click()}
 // ---------- notifications ----------
