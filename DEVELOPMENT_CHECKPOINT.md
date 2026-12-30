@@ -1497,3 +1497,13 @@ Date: 2026-11-10
 - Cloudflare production deployment: `2a3d9537-36e4-4c17-9f6e-c07eb7904e9b`, URL `https://2a3d9537.suhasgroup.pages.dev`, status `success`, created `2026-12-30T14:39:24.876254Z`.
 - The separate route should now be available at `https://suhasgroup.pages.dev/suhas-net/`. Direct HTTP verification of that exact route and its manifest was blocked in this session (web access and runtime DNS unavailable); physical Android Chrome install/open verification remains pending.
 - The independent Site quality workflow reported failure only for two pre-existing unrelated links: root `index.html` → `/download`, and `suhasnet/download/index.html` → `/sapi/media/apk/Suhas-Net.apk`. The checker reported no broken references or inline-script syntax errors in the new `suhas-net/index.html`. These unrelated routes were not changed.
+
+
+## 2026-12-30 — SUHAS NET background notification hardening
+- Created backup branch `backup/suhas-net-notifications-before-2026-12-30` before the notification changes.
+- Added additive migration `20261230215500_suhas_net_new_post_notifications.sql`: public posts now create `new_post` notifications for followers only; private/connections-only posts do not generate follower alerts. Existing comment, message, like and friend-request triggers remain intact.
+- Updated dedicated `suhas-net/index.html` Settings with an explicit browser push opt-in. It requests permission on tap, fetches the public VAPID key, registers the dedicated `/suhas-net/sw.js` worker, and saves the user's own subscription under RLS.
+- Added background `push` and `notificationclick` handlers to `suhas-net/sw.js`; clicks stay inside the dedicated SUHAS NET route.
+- Updated `suhas-push-dispatch` payload branding and click target; deployed Supabase Edge Function version 30 (ACTIVE, verify_jwt=false preserved). VAPID public key endpoint returned HTTP 200 and confirmed the private key is configured.
+- Production database confirms the new-post constraint and trigger. Existing push subscription table contains two devices; the active SUHAS NET member session checked during this task has one registered web-push device.
+- Cloudflare Pages deployment and an actual phone popup are still pending verification. The user must open SUHAS NET Settings and tap “Enable phone pop-up notifications” if this browser has not already granted/registered push. The native Android APK currently has no dedicated FCM messaging service/token registration, so do not claim background popup delivery from the APK itself; no unapproved Firebase dependency was added.
