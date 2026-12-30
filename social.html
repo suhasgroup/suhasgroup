@@ -6,7 +6,11 @@
 <title>Suhas Net – Professional Network | Jobs, Connections & Careers | SUHAS GROUP</title>
 <meta name="description" content="Suhas Net is the SUHAS GROUP professional network: build your profile, connect, share posts, find jobs, follow companies and message with Suhas Messenger.">
 <meta name="theme-color" content="#0b5fff">
-<!-- Browser web page: no PWA install banner. Native APK remains in the three-dot menu. -->
+<link rel="manifest" href="/suhas-net.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Suhas Net">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/suhas-net-icon-192.png">
 <link rel="apple-touch-icon" href="assets/suhas-net-icon-180.png">
 <meta property="og:title" content="Suhas Net — Professional Network">
@@ -171,6 +175,7 @@ body.sm-fs{overflow:hidden;padding-bottom:0}body.sm-fs .top,body.sm-fs .bnav{dis
 </div></header>
 <div class="menu-backdrop" id="menu-backdrop"></div><div class="menu" id="menu"><div class="menu-title"><b>SUHAS NET MENU</b><button id="menu-close" type="button" aria-label="Close menu">×</button></div><div class="row"><img class="av l" id="mm-av" src="assets/suhas-net-logo-96.png" alt=""><div><b id="mm-name">Member</b><div class="sm mut" id="mm-head"></div></div></div>
  <a class="btn" style="margin:10px 0;display:block;text-align:center" id="mm-view" href="#/in/me">View profile</a>
+ <button class="btn p" type="button" id="suhas-net-install" style="margin:0 0 10px;width:100%;text-align:center;background:#0b5fff;color:#fff;border:1px solid #0b5fff">Install Suhas Net</button>
  <div class="menu-label">MY SUHAS NET</div><a class="web-menu-item" href="#/home">⌂ Home</a><a class="web-menu-item" href="#/network">👥 My Network</a><a class="web-menu-item" href="#/jobs">💼 Jobs</a><a class="web-menu-item" href="#/messaging">💬 Messaging</a><a class="web-menu-item" href="#/notifications">🔔 Notifications</a>
  <div class="menu-label">COMMUNITY &amp; MANAGE</div><a href="messenger.html"><img src="assets/suhas-messenger-icon-96.png" alt="" style="width:20px;height:20px;border-radius:5px;vertical-align:-4px"> Suhas Messenger</a><a href="#/companies">🏢 Companies</a><a href="#/groups">👥 Groups</a><a href="#/events">📅 Events</a><a href="#/saved">🔖 Saved items</a><a href="#/jobs/applied">📄 My applications</a><a href="#/jobs/mine">➕ Post &amp; manage jobs</a>
  <div class="menu-label">SETTINGS &amp; HELP</div><a href="#/settings">⚙ Settings &amp; privacy</a><a class="web-menu-item" href="privacy-policy.html">🔒 Privacy policy</a><a class="web-menu-item" href="contact.html">❔ Contact support</a><a class="sep" href="home.html">SUHAS GROUP home</a><button id="signout">Sign out</button></div>
@@ -830,6 +835,32 @@ function showStartupPermissionGuide(){
   });
 }
 try{showStartupPermissionGuide()}catch(e){console.warn('Permission guide unavailable',e)}
+
+// Installable Suhas Net PWA. Keep the existing site-wide service-worker policy unchanged.
+let suhasNetInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  suhasNetInstallPrompt = event;
+});
+document.getElementById('suhas-net-install')?.addEventListener('click', async () => {
+  if (suhasNetInstallPrompt) {
+    suhasNetInstallPrompt.prompt();
+    const choice = await suhasNetInstallPrompt.userChoice;
+    suhasNetInstallPrompt = null;
+    if (choice?.outcome === 'accepted') toast('Suhas Net installation started.');
+    else toast('Installation was cancelled.');
+    return;
+  }
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  toast(isIOS
+    ? 'To install Suhas Net: tap Share, then Add to Home Screen.'
+    : 'To install Suhas Net: open your browser menu and choose Install app or Add to Home screen.');
+});
+window.addEventListener('appinstalled', () => {
+  suhasNetInstallPrompt = null;
+  toast('Suhas Net is installed.');
+});
 
 countNotif();
 route();
