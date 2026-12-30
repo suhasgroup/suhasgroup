@@ -14,7 +14,7 @@
     return name || 'index.html';
   }
   var routeEarly=canonicalPageName(routeParts[routeParts.length-1]||'index.html');
-  var isSuhasMaxRoute=['home.html','social.html','messenger.html','suhas-max-ai.html','max-profile.html'].indexOf(routeEarly)!==-1 || (routeEarly==='login.html' && new URLSearchParams(location.search).get('max')==='1');
+  var isSuhasMaxRoute=['home.html','social.html','suhas-net.html','messenger.html','suhas-max-ai.html','max-profile.html'].indexOf(routeEarly)!==-1 || (routeEarly==='login.html' && new URLSearchParams(location.search).get('max')==='1');
   // Public authentication pages live only at the site root.
   var isRootAuthRoute=routeParts.length<=1;
   var publicEarly=['index.html','login.html','signup.html','reset.html'];
