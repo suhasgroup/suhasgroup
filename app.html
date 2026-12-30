@@ -570,6 +570,21 @@ body.has-tabbar{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!impo
 .tabbar a.on{color:#0758a7!important;background:linear-gradient(145deg,#d8efff,#fff)!important;border-color:#80bde1!important;box-shadow:inset 0 0 0 1px #fff,0 4px 0 #83b8d8,0 8px 14px #125c9526!important}
 @media(max-width:380px){.tabbar{gap:3px!important;padding-left:4px!important;padding-right:4px!important}.tabbar a,.tabbar button{font-size:10px!important}.tabbar a span{font-size:10px!important}.tabbar svg{width:24px!important;height:24px!important;flex-basis:24px!important}}
 
+
+/* Individual app buildings generated from the existing live app directory */
+#suhas-open-world{min-height:720px!important}
+.world-map{height:100%;min-height:720px}
+.world-building.world-app{width:clamp(82px,15vw,128px);text-align:center;gap:5px}
+.world-building.world-app .world-house{width:clamp(70px,12vw,105px);height:clamp(65px,11vw,92px);border-radius:12px 12px 7px 7px}
+.world-building.world-app .world-house:before{top:-20px;height:28px}
+.world-building.world-app .world-house:after{height:27px;width:18px}
+.world-building.world-app .world-house .windows{inset:12px 7px 12px}
+.world-building.world-app .world-house .windows i{width:11px;height:14px}
+.world-building.world-app strong{font-size:clamp(9px,1.5vw,12px);max-width:100%;overflow-wrap:anywhere}
+.world-building.world-app small{font-size:9px}
+.world-building.world-app .world-app-icon{position:absolute;z-index:2;top:8px;left:50%;transform:translateX(-50%);font-size:22px;filter:drop-shadow(0 2px 2px #fff)}
+@media(max-width:600px){#suhas-open-world{min-height:820px!important}.world-map{min-height:820px}.world-building.world-app{width:29vw}.world-building.world-app .world-house{width:65px;height:62px}.world-building.world-app .world-app-icon{font-size:19px}}
+
 </style>
 </head><body class="entry-locked"><section class="entry-gate" id="entryGate" aria-label="SUHAS GROUP secure entry"><div class="entry-card"><img class="entry-logo" src="./assets/logo.png?v=34" alt="SUHAS GROUP logo"><div class="entry-kicker">Secure Business Workspace</div><h1 aria-label="Welcome to SUHAS GROUP"><span class="entry-title entry-title-welcome">Welcome</span><span class="entry-title-to">to</span><span class="entry-title entry-title-brand">SUHAS GROUP</span></h1><p>Your global workspace, company tools and services are protected. Create your account or log in to continue.</p><div class="entry-actions"><a class="entry-signup" href="signup.html?next=app.html">Create Account · Sign Up</a><a class="entry-login" href="login.html?next=app.html">Already registered? Login</a></div><div class="entry-secure"><span></span> SECURE ACCESS · SUPABASE AUTHENTICATION</div></div></section>
 <main class="workspace"><div class="w-shell">
@@ -583,11 +598,11 @@ body.has-tabbar{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!impo
  <div class="world-label">SUHAS GROUP · OPEN SKY CITY</div>
  <div class="world-controls"><button type="button" id="worldZoomIn" aria-label="Zoom in">+</button><button type="button" id="worldZoomOut" aria-label="Zoom out">−</button><button type="button" id="worldReset" aria-label="Reset view">⌂</button></div>
  <div class="world-map" id="worldMap">
-  <a class="world-building world-ai" href="/suhasaitech/download/" aria-label="Open SUHAS AI Tech"><span class="world-house"><span class="windows"><i></i><i></i><i></i></span></span><strong>SUHAS AI TECH</strong><small>AI Headquarters</small></a>
-  <a class="world-building world-net" href="/suhas-net/" aria-label="Open SUHAS NET"><span class="world-house"><span class="windows"><i></i><i></i><i></i></span></span><strong>SUHAS NET</strong><small>Social City</small></a>
-  <a class="world-building world-messenger" href="/suhasmess/download/" aria-label="Open SUHAS Messenger"><span class="world-house"><span class="windows"><i></i><i></i><i></i></span></span><strong>MESSENGER</strong><small>Communication Hub</small></a>
-  <a class="world-building world-ecom" href="https://suhasmax.pages.dev/" aria-label="Open SUHAS E-Com"><span class="world-house"><span class="windows"><i></i><i></i><i></i></span></span><strong>SUHAS E-COM</strong><small>Commerce House</small></a>
-  <a class="world-building world-career" href="jobs.html" aria-label="Open SUHAS Careers"><span class="world-house"><span class="windows"><i></i><i></i><i></i></span></span><strong>CAREERS</strong><small>Opportunity Center</small></a>
+  
+  
+  
+  
+  
   <i class="world-person" aria-hidden="true"></i><i class="world-car" aria-hidden="true"></i><i class="world-bike" aria-hidden="true"></i>
  </div>
  <div class="world-hint">Drag to explore · Pinch or use + / − to zoom · Tap a building to enter</div>
@@ -744,6 +759,34 @@ document.getElementById('main-menu-logout')?.addEventListener('click',async func
 (function(){
  const stage=document.getElementById('suhas-open-world'),map=document.getElementById('worldMap');
  if(!stage||!map)return;
+
+ function buildAppBuildings(){
+  const sources=[...document.querySelectorAll('#workspacePanel .app-tile')];
+  if(!sources.length||map.dataset.built==='1')return;
+  const cols=window.innerWidth<600?3:5, rows=Math.ceil(sources.length/cols);
+  stage.style.height=Math.max(window.innerWidth<600?820:720,rows*132+140)+'px';
+  sources.forEach((source,i)=>{
+   const link=document.createElement('a');link.className='world-building world-app';
+   link.href=source.getAttribute('href')||'#';
+   const title=source.querySelector('strong')?.textContent.trim()||'SUHAS App';
+   const desc=source.querySelector('small')?.textContent.trim()||'Open service';
+   link.setAttribute('aria-label','Open '+title);
+   const house=document.createElement('span');house.className='world-house';
+   const icon=document.createElement('span');icon.className='world-app-icon';icon.textContent=source.querySelector('.app-ico')?.textContent.trim().slice(0,3)||'🏢';
+   const windows=document.createElement('span');windows.className='windows';windows.innerHTML='<i></i><i></i><i></i>';
+   house.append(icon,windows);
+   const name=document.createElement('strong');name.textContent=title;
+   const detail=document.createElement('small');detail.textContent=desc;
+   link.append(house,name,detail);
+   const col=i%cols,row=Math.floor(i/cols);
+   link.style.left=(3+col*(94/cols))+'%';
+   link.style.top=(5+row* (100/Math.max(rows,1)))+'%';
+   map.appendChild(link);
+  });
+  map.dataset.built='1';
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(buildAppBuildings,900),{once:true});else setTimeout(buildAppBuildings,900);
+
  let scale=1,x=0,y=0,drag=null;
  function draw(){map.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';}
  function zoom(next){scale=Math.max(.72,Math.min(2.6,next));draw();}
