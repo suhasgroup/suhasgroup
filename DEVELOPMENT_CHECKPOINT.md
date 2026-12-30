@@ -1490,3 +1490,10 @@ Date: 2026-11-10
 - Build execution, Cloudflare deployment, live URL/manifest HTTP checks, Android Chrome installation, and standalone launch behavior are pending. Do not claim the final link is live until those checks pass.
 - Existing `/social.html`, `/suhasnet` compatibility rewrites, SUHAS GROUP root manifest, user records, and other app modules were not deleted or intentionally changed.
 - Next step: run the repository build and verify `https://suhasgroup.pages.dev/suhas-net/` plus its manifest after deployment; then test install/open behavior on Android Chrome.
+
+
+### Deployment and CI follow-up — 2026-12-30
+- Cloudflare Pages GitHub Actions run `52771971905` completed successfully. The `validate` job passed, including `scripts/build-sites.sh`; the publish folder contained the new Suhas Net route and manifest. Cloudflare deployment and the workflow's SUHAS GROUP homepage verification both passed.
+- Cloudflare production deployment: `2a3d9537-36e4-4c17-9f6e-c07eb7904e9b`, URL `https://2a3d9537.suhasgroup.pages.dev`, status `success`, created `2026-12-30T14:39:24.876254Z`.
+- The separate route should now be available at `https://suhasgroup.pages.dev/suhas-net/`. Direct HTTP verification of that exact route and its manifest was blocked in this session (web access and runtime DNS unavailable); physical Android Chrome install/open verification remains pending.
+- The independent Site quality workflow reported failure only for two pre-existing unrelated links: root `index.html` → `/download`, and `suhasnet/download/index.html` → `/sapi/media/apk/Suhas-Net.apk`. The checker reported no broken references or inline-script syntax errors in the new `suhas-net/index.html`. These unrelated routes were not changed.
