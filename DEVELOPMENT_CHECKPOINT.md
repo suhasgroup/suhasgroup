@@ -1476,3 +1476,17 @@ Date: 2026-11-10
 - Updated `suhas-net.webmanifest` scope from `/` to `/social`; retained app name, id, start_url, standalone display mode, icons and shortcuts. The `/social.html` launch path remains inside the narrower `/social` scope.
 - Manifest update commit: `3954cf4edc4102456eebd356abd829a1acd22e5e`.
 - Deployment and physical-device install/open behavior are pending verification; do not claim completion until checked.
+
+
+## 2026-12-30 — Dedicated Suhas Net route and standalone PWA entry
+- User confirmed the dedicated route should be hosted on the existing SUHAS GROUP Pages domain, with a separate Suhas Net app link.
+- Created safety backup branch before edits: `backup/suhas-net-separate-route-before-2026-12-30` (from the then-current main head).
+- Added `suhas-net/index.html` as a dedicated Suhas Net entry, preserving the existing social page content and changing its asset/navigation references to root-absolute paths so the nested route loads the same assets correctly.
+- Added `suhas-net/manifest.webmanifest` with app identity `Suhas Net`, start URL and scope both `/suhas-net/`, standalone display, and the existing Suhas Net icons. This isolates the installed app's navigation scope from the SUHAS GROUP root PWA.
+- Updated `assets/auth.js` route allowlist so the dedicated `/suhas-net/` route is handled as the Suhas Net social app route.
+- Updated `scripts/build-sites.sh` to fail the build if the dedicated route or manifest is missing.
+- Commits: route page `7e31d3667f511bb6f9783656cb5456fed575379d`; manifest `d8aa8f2f53da4890b20d862728be1c5c84292bbf`; auth route `3c76cd1781314c3197a5ce45de52293c8ac43bf6`; build validation `c47ed75ffd3d9831fb5b52644b5b743c8395f9e7`.
+- Static source checks: dedicated manifest link present; route and manifest files confirmed on main; manifest start_url/scope are dedicated; auth route allowlist includes `suhas-net.html`; no unresolved static relative asset/page references found in the copied page.
+- Build execution, Cloudflare deployment, live URL/manifest HTTP checks, Android Chrome installation, and standalone launch behavior are pending. Do not claim the final link is live until those checks pass.
+- Existing `/social.html`, `/suhasnet` compatibility rewrites, SUHAS GROUP root manifest, user records, and other app modules were not deleted or intentionally changed.
+- Next step: run the repository build and verify `https://suhasgroup.pages.dev/suhas-net/` plus its manifest after deployment; then test install/open behavior on Android Chrome.
