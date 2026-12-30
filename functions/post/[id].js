@@ -88,7 +88,7 @@ export async function onRequestGet({ params, request }) {
   const avatar = safe(p.avatar);
   const thumbnail = safe(p.thumbnail);
   const image = video ? (thumbnail || logo) : audio ? (thumbnail || avatar || logo) : imageMedia ? (media || thumbnail || logo) : (thumbnail || avatar || logo);
-  const text = String(p.text || "").trim();
+  const text = String(p.text || "").replace(/\\r\\n|\\n|\\r/g, "\n").replace(/\r\n?/g, "\n").trim();
   const description = (text || (video ? "Watch this video on SUHAS NET" : audio ? "Listen on SUHAS NET" : "View this post on SUHAS NET"))
     .replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 240);
   const title = (p.author || "SUHAS NET member") + " shared a post on SUHAS NET";
