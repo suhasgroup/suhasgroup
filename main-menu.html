@@ -196,6 +196,33 @@ body{position:fixed;inset:0}
 #sg-main-menu-install[hidden]{display:none!important}
 #sg-main-menu-install:active{transform:translate(-50%,2px)}
 @media(prefers-reduced-motion:reduce){#sg-main-menu-install{transition:none}}
+
+/* SUHAS bright daylight welcome */
+html,body{background:#bfeaff!important;color:#163b5d!important}
+.menu-wrap{background:linear-gradient(180deg,#54baf2 0%,#b8eaff 46%,#dff8ff 72%,#b7e4a8 100%)!important}
+.menu-wrap:after{background:linear-gradient(180deg,#ffffff05,#ffffff10)!important}
+.menu-wrap:before{opacity:.18}
+.welcome-kicker{color:#855b12!important;text-shadow:0 1px 0 #fff!important}
+.welcome-title{background:linear-gradient(180deg,#fff 0%,#e9f8ff 28%,#6eafd9 58%,#f2d17d 82%,#a56b22 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 5px 0 #82b4d3) drop-shadow(0 12px 14px #285f7b55)!important}
+.welcome-title span{color:#174e75!important;-webkit-text-fill-color:#174e75!important;filter:drop-shadow(0 1px 0 #fff)!important}
+.welcome-subtitle{color:#235879!important;text-shadow:0 1px 0 #fff!important}
+.welcome-values{color:#285c77!important;text-shadow:0 1px 0 #fff}
+.welcome-values span+span:before{color:#bd851d!important}
+.welcome-divider{background:linear-gradient(90deg,transparent,#e4b84d,#fff,transparent)!important}
+.welcome-orbit{border-color:#fff8!important;box-shadow:0 0 65px #fff8,inset 0 0 45px #fff5!important}
+.welcome-orbit:before,.welcome-orbit:after{box-shadow:0 0 20px #fff!important}
+.welcome-stars{opacity:.12}
+.logo-halo{box-shadow:0 0 0 8px #ffffff55,0 0 0 17px #ffffff30,0 20px 50px #286b8b55,inset 0 3px 8px #fff!important}
+.ambient-showcase{background:linear-gradient(180deg,#68c9f4,#d6f4ff 62%,#83c88a)!important;border:2px solid #ffffff!important;box-shadow:0 18px 38px #1b648a35,inset 0 1px #fff!important}
+.ambient-fallback{background:linear-gradient(180deg,#63c7f7 0%,#d8f4ff 55%,#8fd38b 56%,#4c9d68 100%)!important}
+.ambient-scene-copy,.ambient-caption{text-shadow:0 1px 3px #fff!important}
+.ambient-scene-copy b,.ambient-caption b{color:#15486a!important}
+.ambient-scene-copy small,.ambient-caption span{color:#316c8b!important}
+.ambient-scene-copy b,.ambient-scene-copy small{background:#ffffffc9!important}
+.ambient-live-dot{background:#16a46a!important;box-shadow:0 0 10px #16a46a!important}
+.scene-office-sign,.factory-building span,.school-building span,.visit-building span{background:#ffffffdc!important;color:#174b6c!important;text-shadow:none!important}
+@media(max-width:600px){.menu-wrap{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}}
+
 </style></head><body><main class="menu-wrap"><div class="welcome-stars"></div><section class="welcome-stage" aria-label="Welcome to SUHAS GROUP"><div class="welcome-orbit"></div><div class="logo-halo"><img src="assets/logo.png" alt="SUHAS GROUP logo"></div><div class="welcome-kicker">A world of opportunities</div><h1 class="welcome-title"><span>Welcome to</span>SUHAS GROUP</h1><div class="welcome-divider"></div><p class="welcome-subtitle">One vision. One community. Endless possibilities.<br>We are delighted to have you with us.</p><div class="welcome-values"><span>Careers</span><span>Quality</span><span>Design</span><span>Innovation</span></div>
 <section class="ambient-showcase" id="suhas-ambient-showcase" aria-label="SUHAS GROUP visual showcase">
   <video id="suhas-ambient-video" class="ambient-video" muted playsinline autoplay preload="none" aria-label="SUHAS GROUP cinematic showcase"></video>
