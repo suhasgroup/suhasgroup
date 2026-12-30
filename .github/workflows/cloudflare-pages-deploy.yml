@@ -71,6 +71,11 @@ jobs:
               grep -qi 'SUHAS GROUP' /tmp/suhas-group-live.html
               ! grep -Eiq 'Shop Products|Suhas E-Com' /tmp/suhas-group-live.html
               echo "SUHAS GROUP live homepage verified."
+              curl --fail --silent --show-error https://suhasgroup.pages.dev/suhas-net/ -o /tmp/suhas-net-live.html
+              curl --fail --silent --show-error https://suhasgroup.pages.dev/suhas-net/manifest.webmanifest -o /tmp/suhas-net-manifest.json
+              grep -qi 'Suhas Net' /tmp/suhas-net-live.html
+              python3 -c "import json; m=json.load(open('/tmp/suhas-net-manifest.json')); assert m['name']=='Suhas Net' and m['start_url']=='/suhas-net/' and m['scope']=='/suhas-net/' and m['display']=='standalone'"
+              echo "Suhas Net dedicated route and standalone manifest verified."
               exit 0
             fi
             sleep 5
