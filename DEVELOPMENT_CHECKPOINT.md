@@ -15,7 +15,10 @@
 - Verified that the existing 192px and 512px Suhas Net manifest icon assets exist.
 - Did not register or alter the site-wide service worker; this avoids changing caching behavior for SUHAS GROUP or other apps. Offline behavior is not claimed.
 - Commit: `a5feeedf9709c63c52499afdfb6815c211a5ec86`.
-- Static source checks: manifest link, install button, prompt handler and iOS instructions are present in committed `social.html`; browser/device installation and live deployment still require verification.
+- Static source checks: manifest link, install button, prompt handler and iOS instructions are present in committed `social.html`.
+- Cloudflare Pages production deployment completed successfully: deployment `4bac247e-4823-4e44-89d5-0598ee652d8d` (2026-12-30 14:21:52 UTC); GitHub Actions validate and Cloudflare deploy jobs passed, and the workflow's live SUHAS GROUP homepage verification passed.
+- Datadog synthetic checks passed. The separate Site quality checks workflow failed on two pre-existing broken local links (`/download\\n` in `index.html` and `/sapi/media/apk/Suhas-Net.apk` in `suhasnet/download/index.html`); these are outside this PWA increment and were not modified.
+- The live PWA install prompt has not yet been tested on a physical Android/iOS device; direct browser fetch of the manifest was unavailable in this verification session.
 - Next step: verify Cloudflare Pages deployment and inspect live `social.html` + `suhas-net.webmanifest`; then test Android Chrome and iOS Safari install flows.
 - Recovery: revert only commit `a5feeedf9709c63c52499afdfb6815c211a5ec86` if the install UI causes a regression; preserve all user data and existing app routes.
 
