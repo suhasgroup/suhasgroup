@@ -7,6 +7,18 @@
 - Supabase project ref: ehvgxbifqtyajeersnvq
 - Production branch: main
 
+## Suhas Net installable PWA increment — 2026-12-30
+- Objective: make the existing Suhas Net web app independently installable from its own web manifest while preserving the existing SUHAS GROUP site and data.
+- Backup branch created before editing: `backup/suhas-net-pwa-before-enable-2026-12-30`.
+- Updated `social.html` to link the existing `/suhas-net.webmanifest` (id and start_url already target `/social.html`) and added Apple/iOS web-app metadata.
+- Added an Install Suhas Net control with Android/desktop `beforeinstallprompt` support and iOS Share → Add to Home Screen guidance.
+- Verified that the existing 192px and 512px Suhas Net manifest icon assets exist.
+- Did not register or alter the site-wide service worker; this avoids changing caching behavior for SUHAS GROUP or other apps. Offline behavior is not claimed.
+- Commit: `a5feeedf9709c63c52499afdfb6815c211a5ec86`.
+- Static source checks: manifest link, install button, prompt handler and iOS instructions are present in committed `social.html`; browser/device installation and live deployment still require verification.
+- Next step: verify Cloudflare Pages deployment and inspect live `social.html` + `suhas-net.webmanifest`; then test Android Chrome and iOS Safari install flows.
+- Recovery: revert only commit `a5feeedf9709c63c52499afdfb6815c211a5ec86` if the install UI causes a regression; preserve all user data and existing app routes.
+
 ## Current objective
 Establish the SUHAS-MAX product identity consistently while preserving the existing SUHAS GROUP portal and all prior modules. Continue the repository and backend audit before feature expansion.
 
