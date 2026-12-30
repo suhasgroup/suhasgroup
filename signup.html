@@ -82,7 +82,7 @@ body .tabbar,body .social-mobile-nav,body .mobile-bottom-nav,body .bottom-nav,bo
 <script src="assets/auth.js?v=20261111-independent-max"></script>
 <script src="assets/script.js"></script>
 <script>
-(async function(){var s=(await sb.auth.getSession()).data.session;if(s){location.replace('main-menu.html');}})();
+(async function(){var s=(await sb.auth.getSession()).data.session;if(s){var next=window.safeNext?window.safeNext(new URLSearchParams(location.search).get('next')):'main-menu.html';location.replace(next);}})();
 var installPromptEvent=null;
 window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();installPromptEvent=ev;document.getElementById('install-note').style.display='block';});
 function checkO5Email(){var isO5=document.getElementById('email').value.trim().toLowerCase().endsWith('@o5-intl.com');document.getElementById('role-wrap').style.display=isO5?'none':'';document.getElementById('o5-note').style.display=isO5?'block':'none';return isO5;}
