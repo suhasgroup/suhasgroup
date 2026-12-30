@@ -264,11 +264,11 @@ Deno.serve(async (req: Request) => {
     if ((subscriptions || []).length > 0) pushKeys();
 
     const payload = JSON.stringify({
-      title: "SUHAS-MAX",
+      title: "Suhas Net",
       body: notification.message || "You have a new notification",
       kind: notification.kind,
       notificationId: notification.id,
-      url: "/social.html?tab=notifications",
+      url: "/suhas-net/#/notifications",
     });
     const results = await Promise.all((subscriptions || []).map(async (sub: any) => {
       try {
