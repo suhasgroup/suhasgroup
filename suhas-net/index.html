@@ -601,7 +601,8 @@ async function enableSuhasNetPush(){
   const session=sessionResult.data&&sessionResult.data.session;
   if(!session)throw new Error('Please sign in to Suhas Net again.');
   const config=window.SUHAS_CONFIG||{};
-  const base=String(config.SUPABASE_URL||'').replace(/\\/$/,'');
+  let base=String(config.SUPABASE_URL||'');
+  while(base.endsWith('/'))base=base.slice(0,-1);
   if(!base||!config.SUPABASE_PUBLISHABLE_KEY)throw new Error('Suhas Net push configuration is unavailable.');
   const keyResponse=await fetch(base+'/functions/v1/suhas-push-dispatch?action=public-key',{
    headers:{apikey:config.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token}
