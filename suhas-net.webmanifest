@@ -5,7 +5,7 @@
   "description": "Suhas Net — professional network: connect, share, find jobs, message and call.",
   "lang": "en",
   "start_url": "/social.html",
-  "scope": "/",
+  "scope": "/social",
   "display": "standalone",
   "background_color": "#ffe900",
   "theme_color": "#0b5fff",
