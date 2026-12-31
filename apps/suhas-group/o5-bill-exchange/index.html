@@ -14,7 +14,7 @@ main{max-width:1120px;margin:24px auto;padding:0 16px 60px}.hero{background:line
 .upload{border:2px dashed #9cb6d4;background:#f8fbff;border-radius:14px;padding:20px;text-align:center}.upload strong{display:block;color:var(--navy);font-size:15px}.upload p{margin:5px 0 13px;color:var(--muted);font-size:13px}
 button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:11px 15px;font-weight:800;cursor:pointer;font-size:13px}.file-btn{display:inline-block}.secondary{background:#eaf1fb;color:#16477f;border:1px solid #cbdcf0}.gold{background:linear-gradient(120deg,#f4d78c,#d9a83d);color:#362608}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.file-meta{font-size:12px;color:var(--muted);margin-top:9px;overflow-wrap:anywhere}
 .progress{height:8px;background:#e9eff7;border-radius:99px;overflow:hidden;margin:13px 0 6px}.progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#1c72d8,#49b5a6);transition:width .25s}
-#factoryAdminForm .factory-admin-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row;gap:10px}#factoryAdminForm .factory-admin-fields .field{min-width:0}#factoryAdminForm .factory-admin-fields .field input{width:100%;min-width:0;padding:10px;font-size:13px}
+#factoryListViewport tbody tr{height:48px}#factoryListViewport td{padding:10px 8px}#factoryAdminForm .factory-admin-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row;gap:10px}#factoryAdminForm .factory-admin-fields .field{min-width:0}#factoryAdminForm .factory-admin-fields .field input{width:100%;min-width:0;padding:10px;font-size:13px}
 .status{font-size:12px;color:#51647d;min-height:18px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.field label{display:block;font-size:12px;font-weight:800;color:#52647c;margin-bottom:5px}.field input,.field select{width:100%;min-height:44px;border:1px solid #cbd7e5;border-radius:9px;padding:11px;font:inherit;color:var(--ink);background:#fff}
 .preview{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px;max-height:76vh;min-height:360px;background:#fff}.preview table{width:max-content;min-width:100%;border-collapse:collapse;font-size:13px}#previewTable td[contenteditable=true]{background:#fffdf0;outline:1px dashed #d6a53b;outline-offset:-2px;min-width:72px}#previewTable td:focus{outline:2px solid #2474ce;background:#fff}#previewTable th,#previewTable td{white-space:pre-wrap;min-width:72px;max-width:260px;overflow-wrap:anywhere}td,th{padding:8px 10px;border-bottom:1px solid #e8eef5;text-align:left}th{position:sticky;top:0;background:#eef4fb;color:#23466e}
 .note{border-left:3px solid var(--gold);background:#fff9e9;color:#6d5522;padding:11px 13px;border-radius:8px;font-size:12px;margin-top:13px}
@@ -50,12 +50,14 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
   </div>
   <div class="row" style="margin-top:10px"><button id="factorySaveBtn" type="button">Save Factory</button><button id="factoryCancelBtn" type="button" class="secondary">Clear</button></div>
   <div class="status" id="factoryStatus" aria-live="polite" style="margin-top:8px">Admin access check…</div>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 8px">
-   <strong>Saved Factory List</strong>
-   <div class="row"><button id="factoryPrevBtn" type="button" class="secondary">Previous</button><span id="factoryPageLabel" class="status">Page 1</span><button id="factoryNextBtn" type="button" class="secondary">Next</button></div>
-  </div>
-  <div class="preview" style="min-height:140px;max-height:460px;overflow:auto"><table><thead><tr><th>Serial</th><th>Division / District</th><th>Factory Name</th><th>Address</th><th>EPZ</th><th>Action</th></tr></thead><tbody id="factoryRows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
  </section>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 8px">
+  <strong>Factory List</strong><span class="status" id="factoryListHint">Scroll to browse all saved factories.</span>
+ </div>
+ <div id="factoryListViewport" class="preview" style="height:336px;min-height:336px;max-height:336px;overflow:auto">
+  <table><thead><tr><th>Serial</th><th>Division / District</th><th>Factory Name</th><th>Address</th><th>EPZ</th><th id="factoryActionHead" style="display:none">Action</th></tr></thead><tbody id="factoryRows"><tr><td colspan="6">Loading…</td></tr></tbody></table>
+ </div>
+ <div class="status" id="factoryListStatus" aria-live="polite" style="margin-top:8px">Loading factory records…</div>
 </section>
 <div class="grid">
 <section class="card">
@@ -249,14 +251,16 @@ shareBtn.addEventListener('click',async function(){
  catch(e){if(e.name!=='AbortError')document.getElementById('agentStatus').textContent='Sharing unavailable here. Download the file and open it in WPS Office.';}
 });
 
-// Persistent factory directory: searchable for signed-in O5 users; edits restricted to the owner admin.
-var factoryAdmin=false,factoryEditingId=null,factoryPage=0,factoryPageSize=100,factoryTotal=0,factorySearchTimer=null;
+// Persistent factory directory: all signed-in users can read; only the owner admin can add/edit.
+var factoryAdmin=false,factoryEditingId=null,factoryPage=0,factoryPageSize=100,factoryTotal=0,factorySearchTimer=null,factoryLoading=false,factoryHasMore=true;
 var factoryPanel=document.getElementById('o5FactoryDirectory');
 var factoryStatus=document.getElementById('factoryStatus');
 var factoryRows=document.getElementById('factoryRows');
+var factoryListViewport=document.getElementById('factoryListViewport');
 function factoryVal(id){return document.getElementById(id).value.trim();}
+function setFactoryStatus(message){var el=document.getElementById('factoryListStatus');if(el)el.textContent=message;if(factoryStatus)factoryStatus.textContent=message;}
 function clearFactoryForm(){factoryEditingId=null;['factoryName','factoryAddress','factoryDivisionDistrict','factoryEpzName'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('factorySaveBtn').textContent='Save Factory';}
-function factoryEpzLabel(row){return row.zone_type==='epz'?(row.epz_name||'EPZ'):(row.zone_type==='economic_zone'?'Economic Zone':(row.zone_type==='unknown'?'To verify':'Non-EPZ'));}
+function factoryEpzLabel(row){return row.zone_type==='epz'?(row.epz_name||'EPZ'):(row.zone_type==='economic_zone'?(row.epz_name||'Economic Zone'):(row.zone_type==='unknown'?'To verify':'Non-EPZ'));}
 function renderFactorySuggestions(rows){
  var box=document.getElementById('factorySuggestions');box.innerHTML='';
  if(!rows.length){box.textContent='No matching factory found.';return;}
@@ -275,6 +279,35 @@ async function searchFactories(){
  if(result.error){box.textContent='Search unavailable: '+result.error.message;return;}
  renderFactorySuggestions(result.data||[]);
 }
+function appendFactoryRows(rows,offset){
+ rows.forEach(function(row,i){
+  var tr=document.createElement('tr'),serial=document.createElement('td');serial.textContent=String(offset+i+1);
+  var place=document.createElement('td');place.textContent=[row.division,row.district].filter(Boolean).join(' / ');
+  var name=document.createElement('td');name.textContent=row.factory_name;
+  var address=document.createElement('td');address.textContent=row.address||'Address not added';
+  var epz=document.createElement('td');epz.textContent=factoryEpzLabel(row);
+  tr.append(serial,place,name,address,epz);
+  if(factoryAdmin){var action=document.createElement('td'),btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Edit';
+   btn.addEventListener('click',function(){factoryEditingId=row.id;document.getElementById('factoryName').value=row.factory_name||'';document.getElementById('factoryAddress').value=row.address||'';document.getElementById('factoryDivisionDistrict').value=[row.division,row.district].filter(Boolean).join(' / ');document.getElementById('factoryEpzName').value=row.zone_type==='epz'?(row.epz_name||'EPZ'):(row.zone_type==='economic_zone'?(row.epz_name||'Economic Zone'):(row.zone_type==='non_epz'?'Non-EPZ':''));document.getElementById('factorySaveBtn').textContent='Update Factory';setFactoryStatus('Editing '+row.factory_name);});
+   action.appendChild(btn);tr.appendChild(action);
+  }
+  factoryRows.appendChild(tr);
+ });
+}
+async function loadFactoryDirectory(reset){
+ if(factoryLoading||(!factoryHasMore&&!reset))return;
+ factoryLoading=true;
+ if(reset){factoryPage=0;factoryHasMore=true;factoryRows.innerHTML='';setFactoryStatus('Loading factory records…');}
+ var from=factoryPage*factoryPageSize,to=from+factoryPageSize-1;
+ var result=await window.sb.from('o5_factory_directory').select('id,factory_name,address,division,district,zone_type,epz_name',{count:'exact'}).order('factory_name',{ascending:true}).range(from,to);
+ if(result.error){setFactoryStatus('Could not load directory: '+result.error.message);factoryLoading=false;return;}
+ factoryTotal=result.count||0;var rows=result.data||[];
+ if(reset&&rows.length===0)factoryRows.innerHTML='<tr><td colspan="6">No factory records saved yet.</td></tr>';
+ appendFactoryRows(rows,from);factoryHasMore=rows.length===factoryPageSize;factoryPage++;
+ var count=document.getElementById('factoryCount');if(count)count.textContent=factoryTotal+' saved factories';
+ setFactoryStatus('Showing '+Math.min(factoryRows.querySelectorAll('tr').length,factoryTotal)+' of '+factoryTotal+' factories. Scroll down to load more.');
+ factoryLoading=false;
+}
 async function initFactoryDirectory(){
  try{
   if(!window.sb||!window.sb.auth)throw new Error('Supabase session unavailable.');
@@ -282,51 +315,27 @@ async function initFactoryDirectory(){
   if(!user)return;
   factoryPanel.style.display='block';
   factoryAdmin=String(user.email||'').toLowerCase()==='suhasgroup.in@gmail.com';
-  if(factoryAdmin){document.getElementById('factoryAdminForm').style.display='block';await loadFactoryDirectory();}
+  if(factoryAdmin){document.getElementById('factoryAdminForm').style.display='block';document.getElementById('factoryActionHead').style.display='';}
   document.getElementById('factorySearch').addEventListener('input',function(){clearTimeout(factorySearchTimer);factorySearchTimer=setTimeout(searchFactories,180);});
+  await loadFactoryDirectory(true);
+  factoryListViewport.addEventListener('scroll',function(){if(factoryListViewport.scrollTop+factoryListViewport.clientHeight>=factoryListViewport.scrollHeight-80)loadFactoryDirectory(false);});
  }catch(e){var st=document.getElementById('factoryCount');if(st)st.textContent='Directory unavailable';}
 }
-async function loadFactoryDirectory(){
- if(!factoryAdmin)return;
- factoryStatus.textContent='Loading saved factory records…';
- var from=factoryPage*factoryPageSize,to=from+factoryPageSize-1;
- var result=await window.sb.from('o5_factory_directory').select('id,factory_name,address,division,district,zone_type,epz_name,verification_status',{count:'exact'}).order('division',{ascending:true}).order('district',{ascending:true}).order('zone_type',{ascending:true}).order('epz_name',{ascending:true}).order('factory_name',{ascending:true}).range(from,to);
- if(result.error){factoryStatus.textContent='Could not load directory: '+result.error.message;return;}
- factoryTotal=result.count||0;factoryRows.innerHTML='';
- (result.data||[]).forEach(function(row){
-  var tr=document.createElement('tr'),serial=document.createElement('td');serial.textContent=String(from+result.data.indexOf(row)+1);
-  var place=document.createElement('td');place.textContent=[row.division,row.district].filter(Boolean).join(' / ');
-  var name=document.createElement('td');name.textContent=row.factory_name;
-  var address=document.createElement('td');address.textContent=row.address;
-  var epz=document.createElement('td');epz.textContent=factoryEpzLabel(row);
-  var action=document.createElement('td'),btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Edit';
-  btn.addEventListener('click',function(){factoryEditingId=row.id;document.getElementById('factoryName').value=row.factory_name||'';document.getElementById('factoryAddress').value=row.address||'';document.getElementById('factoryDivisionDistrict').value=[row.division,row.district].filter(Boolean).join(' / ');document.getElementById('factoryEpzName').value=row.zone_type==='epz'?(row.epz_name||'EPZ'):(row.zone_type==='economic_zone'?(row.epz_name||'Economic Zone'):(row.zone_type==='non_epz'?'Non-EPZ':''));document.getElementById('factorySaveBtn').textContent='Update Factory';factoryStatus.textContent='Editing '+row.factory_name;});
-  action.appendChild(btn);tr.append(serial,place,name,address,epz,action);factoryRows.appendChild(tr);
- });
- if(!factoryRows.children.length)factoryRows.innerHTML='<tr><td colspan="6">No factory records saved yet.</td></tr>';
- document.getElementById('factoryPageLabel').textContent='Page '+(factoryPage+1)+' · '+factoryTotal+' factories';
- document.getElementById('factoryPrevBtn').disabled=factoryPage===0;
- document.getElementById('factoryNextBtn').disabled=from+factoryPageSize>=factoryTotal;
- factoryStatus.textContent='Showing '+(factoryTotal?from+1:0)+'–'+Math.min(from+factoryPageSize,factoryTotal)+' of '+factoryTotal+' records. Supports 8,000+ records.';
- var count=document.getElementById('factoryCount');if(count)count.textContent=factoryTotal+' saved factories';
-}
 async function saveFactoryRecord(){
- if(!factoryAdmin){factoryStatus.textContent='Admin access required.';return;}
+ if(!factoryAdmin){setFactoryStatus('Admin access required.');return;}
  var name=factoryVal('factoryName'),address=factoryVal('factoryAddress');
- if(!name||!address){factoryStatus.textContent='Factory Name and Address are both required.';return;}
+ if(!name||!address){setFactoryStatus('Factory Name and Address are both required.');return;}
  var place=factoryVal('factoryDivisionDistrict'),epzText=factoryVal('factoryEpzName'),zoneType='unknown',epzName=null;if(/non[- ]?epz/i.test(epzText)){zoneType='non_epz';}else if(/economic zone/i.test(epzText)){zoneType='economic_zone';epzName=epzText;}else if(epzText){zoneType='epz';epzName=epzText;}var payload={factory_name:name,address:address,division:place||null,district:null,zone_type:zoneType,epz_name:epzName,short_name:name,short_location:null,verification_status:'user_provided',updated_at:new Date().toISOString()};
- factoryStatus.textContent='Saving…';document.getElementById('factorySaveBtn').disabled=true;
+ setFactoryStatus('Saving…');document.getElementById('factorySaveBtn').disabled=true;
  try{
   var result=factoryEditingId?await window.sb.from('o5_factory_directory').update(payload).eq('id',factoryEditingId):await window.sb.from('o5_factory_directory').insert(payload);
   if(result.error)throw result.error;
-  clearFactoryForm();factoryPage=0;await loadFactoryDirectory();factoryStatus.textContent='Factory record saved.';
- }catch(e){factoryStatus.textContent='Save failed: '+(e.message||'Unknown database error');}
+  clearFactoryForm();factoryListViewport.scrollTop=0;await loadFactoryDirectory(true);setFactoryStatus('Factory record saved.');
+ }catch(e){setFactoryStatus('Save failed: '+(e.message||'Unknown database error'));}
  finally{document.getElementById('factorySaveBtn').disabled=false;}
 }
 document.getElementById('factorySaveBtn').addEventListener('click',saveFactoryRecord);
 document.getElementById('factoryCancelBtn').addEventListener('click',clearFactoryForm);
-document.getElementById('factoryPrevBtn').addEventListener('click',async function(){if(factoryPage>0){factoryPage--;await loadFactoryDirectory();}});
-document.getElementById('factoryNextBtn').addEventListener('click',async function(){if((factoryPage+1)*factoryPageSize<factoryTotal){factoryPage++;await loadFactoryDirectory();}});
 initFactoryDirectory();
 })();
 </script>
