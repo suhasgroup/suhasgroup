@@ -20,6 +20,9 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.util.Base64;
 import java.io.OutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import androidx.core.content.FileProvider;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -122,6 +125,34 @@ public class MainActivity extends Activity {
                     } catch (Exception e) {
                         pendingDownloadBytes = null;
                         Toast.makeText(MainActivity.this, "Could not prepare Excel download.", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+
+            @JavascriptInterface
+            public void shareFile(String base64, String fileName, String mimeType) {
+                if (base64 == null || base64.length() > 40_000_000) return;
+                runOnUiThread(() -> {
+                    try {
+                        byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                        File shareDir = new File(getCacheDir(), "shared");
+                        if (!shareDir.exists() && !shareDir.mkdirs()) throw new java.io.IOException("Cannot create share folder");
+                        String safeName = (fileName == null || fileName.trim().isEmpty())
+                                ? "O5_Bill_Exchange.xlsx" : fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+                        File outFile = new File(shareDir, safeName);
+                        try (FileOutputStream output = new FileOutputStream(outFile)) { output.write(bytes); }
+                        Uri contentUri = FileProvider.getUriForFile(MainActivity.this,
+                                getPackageName() + ".fileprovider", outFile);
+                        String type = (mimeType == null || mimeType.trim().isEmpty())
+                                ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : mimeType;
+                        Intent send = new Intent(Intent.ACTION_SEND);
+                        send.setType(type);
+                        send.putExtra(Intent.EXTRA_STREAM, contentUri);
+                        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        send.setClipData(android.content.ClipData.newUri(getContentResolver(), safeName, contentUri));
+                        startActivity(Intent.createChooser(send, "Open Excel with"));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Could not open the app chooser. Please use Download Excel.", Toast.LENGTH_LONG).show();
                     }
                 });
             }
