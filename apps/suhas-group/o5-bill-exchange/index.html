@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09264b"><title>O5 Bill Exchange | SUHAS GROUP</title>
+<style>
+:root{color-scheme:light;--navy:#09264b;--blue:#1769d2;--gold:#e9b94f;--ink:#172b46;--muted:#64748b;--line:#dce5f0;--bg:#f3f7fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#061b38,#10477f);color:#fff;padding:18px max(16px,calc((100% - 1120px)/2));box-shadow:0 8px 28px #071d3c22}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:900;letter-spacing:.02em}.brand small{display:block;color:#d2e3fa;font-size:11px;letter-spacing:.14em}
+.back{color:#fff;text-decoration:none;border:1px solid #ffffff55;border-radius:10px;padding:8px 12px;font-size:13px}
+main{max-width:1120px;margin:24px auto;padding:0 16px 60px}.hero{background:linear-gradient(130deg,#fff,#eaf2fc);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 10px 32px #102b4c0b}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:.18em;color:#9a6b10;text-transform:uppercase}.hero h1{margin:6px 0;font-size:clamp(27px,5vw,40px);letter-spacing:-.04em;color:var(--navy)}.hero p{margin:0;color:var(--muted);max-width:720px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-top:18px}.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:19px;box-shadow:0 8px 24px #102b4c08;min-width:0}.card h2{font-size:17px;margin:0 0 12px;color:var(--navy)}
+.upload{border:2px dashed #9cb6d4;background:#f8fbff;border-radius:14px;padding:20px;text-align:center}.upload strong{display:block;color:var(--navy);font-size:15px}.upload p{margin:5px 0 13px;color:var(--muted);font-size:13px}
+button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:11px 15px;font-weight:800;cursor:pointer;font-size:13px}.file-btn{display:inline-block}.secondary{background:#eaf1fb;color:#16477f;border:1px solid #cbdcf0}.gold{background:linear-gradient(120deg,#f4d78c,#d9a83d);color:#362608}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.file-meta{font-size:12px;color:var(--muted);margin-top:9px;overflow-wrap:anywhere}
+.progress{height:8px;background:#e9eff7;border-radius:99px;overflow:hidden;margin:13px 0 6px}.progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#1c72d8,#49b5a6);transition:width .25s}
+.status{font-size:12px;color:#51647d;min-height:18px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.field label{display:block;font-size:12px;font-weight:800;color:#52647c;margin-bottom:5px}.field input{width:100%;border:1px solid #cbd7e5;border-radius:9px;padding:11px;font:inherit;color:var(--ink);background:#fff}
+.preview{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px;max-height:310px}table{width:100%;border-collapse:collapse;font-size:12px;min-width:460px}td,th{padding:8px 10px;border-bottom:1px solid #e8eef5;text-align:left}th{position:sticky;top:0;background:#eef4fb;color:#23466e}
+.note{border-left:3px solid var(--gold);background:#fff9e9;color:#6d5522;padding:11px 13px;border-radius:8px;font-size:12px;margin-top:13px}
+.agent{background:linear-gradient(140deg,#102e55,#174f83);color:#fff}.agent h2{color:#fff}.agent p{color:#d7e7f8;font-size:13px}.agent .status{color:#c4d9f1}
+.hidden{display:none!important}.files{font-size:12px;color:var(--muted);margin-top:8px}.footer{font-size:11px;color:#8090a5;text-align:center;margin-top:22px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:19px}.card{padding:16px}.fields{grid-template-columns:1fr}.head{align-items:flex-start}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/assets/config.js"></script><script src="/assets/auth.js?v=20261127-nav-metal3d"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+</head><body>
+<header><div class="head"><div class="brand">SUHAS GROUP <small>O5 INTERNATIONAL WORKSPACE</small></div><a class="back" href="/app.html">← Main Menu</a></div></header>
+<main>
+<section class="hero"><div class="eyebrow">Document workflow</div><h1>O5 Bill Exchange</h1><p>Upload an expense PDF and the Excel template. The tool reads the employee identity from the PDF, fills the matching template fields, previews the workbook and lets you download or share it to WPS.</p></section>
+<div class="grid">
+<section class="card"><h2>1. Upload documents</h2>
+<div class="upload"><strong>Choose PDF expense report</strong><p>PDF files are processed locally in this browser session.</p><label class="file-btn" for="pdfFile">+ Upload PDF</label><input class="hidden" id="pdfFile" type="file" accept=".pdf,application/pdf"></div>
+<div class="upload" style="margin-top:12px"><strong>Choose Excel template</strong><p>Existing workbook layout and cell formatting are retained.</p><label class="file-btn secondary" for="xlsxFile">+ Upload Excel Template</label><input class="hidden" id="xlsxFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>
+<div class="files" id="fileList">No files selected.</div><div class="progress"><span id="progressBar"></span></div><div class="status" id="progressText">Waiting for files.</div>
+<div class="note">For privacy, uploaded files and generated workbooks stay in this browser session; they are not sent to a shared server.</div>
+</section>
+<section class="card"><h2>2. Employee identity</h2>
+<div class="fields"><div class="field"><label for="employeeName">Employee Name</label><input id="employeeName" placeholder="Read from PDF"></div><div class="field"><label for="employeeId">Employee / User ID</label><input id="employeeId" placeholder="Read from PDF"></div></div>
+<div class="row" style="margin-top:14px"><button id="extractBtn" type="button">Read PDF identity</button><button id="buildBtn" type="button" class="gold" disabled>Build Excel</button></div>
+<div class="status" id="identityStatus" style="margin-top:10px">Identity will be detected from the uploaded PDF. Please verify before building.</div>
+</section>
+<section class="card"><h2>3. Excel preview</h2><div class="status" id="previewStatus">Upload a template and build the workbook to see a preview.</div><div class="preview hidden" id="previewWrap"><table id="previewTable"></table></div>
+<div class="row" style="margin-top:14px"><button id="downloadBtn" type="button" disabled>Download Excel</button><button id="shareBtn" type="button" class="secondary" disabled>Share to WPS</button></div></section>
+<section class="card agent"><h2>AI Agent · Review Assistant</h2><p id="agentText">The assistant checks that the required identity fields are present and reminds you to verify the extracted values before exporting. Automated expense-row mapping is not yet enabled for every PDF layout.</p><div class="status" id="agentStatus">Ready for document review.</div></section>
+</div>
+<div class="footer">O5 BILL EXCHANGE · SUHAS GROUP · PRIVATE SESSION PROCESSING</div>
+</main>
+<script>
+(function(){
+'use strict';
+var pdfInput=document.getElementById('pdfFile'),xlsxInput=document.getElementById('xlsxFile');
+var nameInput=document.getElementById('employeeName'),idInput=document.getElementById('employeeId');
+var progressBar=document.getElementById('progressBar'),progressText=document.getElementById('progressText');
+var identityStatus=document.getElementById('identityStatus'),previewStatus=document.getElementById('previewStatus');
+var buildBtn=document.getElementById('buildBtn'),downloadBtn=document.getElementById('downloadBtn'),shareBtn=document.getElementById('shareBtn');
+var pdfText='',workbook=null,outputBlob=null,outputName='O5_Bill_Exchange.xlsx',pdfFile=null,xlsxFile=null;
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+function status(msg,pct){progressText.textContent=msg;if(typeof pct==='number')progressBar.style.width=pct+'%';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function setFiles(){var a=[];if(pdfFile)a.push('PDF: '+pdfFile.name);if(xlsxFile)a.push('Template: '+xlsxFile.name);document.getElementById('fileList').textContent=a.join(' · ')||'No files selected.';buildBtn.disabled=!(pdfFile&&xlsxFile);}
+pdfInput.addEventListener('change',function(){pdfFile=pdfInput.files[0]||null;setFiles();if(pdfFile)readPdf();});
+xlsxInput.addEventListener('change',function(){xlsxFile=xlsxInput.files[0]||null;setFiles();if(xlsxFile){status('Excel template selected.',20);}});
+async function readPdf(){
+ if(!pdfFile)return;
+ try{
+  if(!window.pdfjsLib)throw new Error('PDF reader library did not load. Check internet connection and retry.');
+  status('Reading PDF pages…',10);var bytes=await pdfFile.arrayBuffer();
+  var doc=await pdfjsLib.getDocument({data:bytes}).promise;var pages=[];
+  for(var i=1;i<=doc.numPages;i++){var page=await doc.getPage(i);var content=await page.getTextContent();pages.push(content.items.map(function(x){return x.str;}).join(' '));status('Reading page '+i+' of '+doc.numPages+'…',Math.round(10+70*i/doc.numPages));}
+  pdfText=pages.join('\n');detectIdentity();status('PDF text extracted.',85);
+ }catch(e){identityStatus.textContent=e.message;status('Could not read PDF.',0);}
+}
+function detectIdentity(){
+ var text=pdfText.replace(/\s+/g,' ');
+ var namePatterns=[/(?:employee\s*name|staff\s*name|name)\s*[:：-]\s*([A-Z][A-Z .'-]{2,70}?)(?=\s+(?:employee\s*(?:id|code)|user\s*id|id)\s*[:：-]|\s{2,}|$)/i,/(?:employee\s*name|staff\s*name)\s*[:：-]\s*([^,;|]{3,70})/i];
+ var idPatterns=[/(?:employee\s*(?:id|code)|user\s*id|emp\s*id)\s*[:：-]\s*([A-Z0-9/-]{2,30})/i,/(?:id)\s*[:：-]\s*([A-Z0-9/-]{2,30})/i];
+ var n='',id='';for(var p of namePatterns){var m=text.match(p);if(m){n=m[1].trim().replace(/\s{2,}/g,' ');break;}}
+ for(var q of idPatterns){var z=text.match(q);if(z){id=z[1].trim();break;}}
+ if(n)nameInput.value=n;if(id)idInput.value=id;
+ identityStatus.textContent=(n?'Name detected. ':'Name not found. ')+(id?'Employee ID detected.':'Employee ID not found. Please enter the exact value from the PDF.');
+ document.getElementById('agentStatus').textContent=(n&&id)?'Both identity fields detected. Verify them before export.':'Some identity details need manual confirmation.';
+}
+document.getElementById('extractBtn').addEventListener('click',function(){if(!pdfFile){identityStatus.textContent='Please upload a PDF first.';return;}if(pdfText)detectIdentity();else readPdf();});
+async function build(){
+ try{
+  if(!xlsxFile||!pdfFile)throw new Error('Upload both the PDF report and Excel template.');
+  if(!nameInput.value.trim()||!idInput.value.trim())throw new Error('Employee Name and Employee/User ID are required. Do not guess missing identity values.');
+  if(!window.ExcelJS)throw new Error('Excel workbook library did not load. Check internet connection and retry.');
+  status('Opening Excel template…',88);var bytes=await xlsxFile.arrayBuffer();workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes);
+  var sheet=workbook.worksheets[0];if(!sheet)throw new Error('The uploaded Excel template has no worksheet.');
+  sheet.getCell('B2').value=nameInput.value.trim();sheet.getCell('B3').value=idInput.value.trim();
+  status('Updating identity fields and preparing preview…',95);
+  renderPreview(sheet);var out=await workbook.xlsx.writeBuffer();outputBlob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  outputName=(nameInput.value.trim().replace(/[^a-z0-9_-]+/gi,'_')||'Employee')+'_O5_Bill_Exchange.xlsx';
+  downloadBtn.disabled=false;shareBtn.disabled=false;previewStatus.textContent='Workbook preview ready. Employee identity cells B2 and B3 updated; original template styling retained.';
+  document.getElementById('agentStatus').textContent='Identity validation complete. Expense rows have not been auto-mapped; review and complete them in Excel before final submission.';
+  document.getElementById('agentText').textContent='The source PDF has been read locally and the employee identity fields have been added to the supplied workbook. This version does not claim expense-row extraction; verify expense entries in the workbook before submitting.';
+  status('Excel workbook created.',100);
+ }catch(e){previewStatus.textContent=e.message;status('Build needs attention.',0);}
+}
+function renderPreview(sheet){
+ var table=document.getElementById('previewTable');var rows=Math.min(sheet.rowCount||12,18),cols=Math.min(sheet.columnCount||8,10);var html='<thead><tr><th>Row</th>';
+ for(var c=1;c<=cols;c++)html+='<th>'+esc(sheet.getColumn(c).letter||c)+'</th>';html+='</tr></thead><tbody>';
+ for(var r=1;r<=rows;r++){html+='<tr><th>'+r+'</th>';for(var c=1;c<=cols;c++){var v=sheet.getRow(r).getCell(c).value;if(v&&typeof v==='object')v=v.text||v.result||'';html+='<td>'+esc(v==null?'':v)+'</td>';}html+='</tr>';}
+ html+='</tbody>';table.innerHTML=html;document.getElementById('previewWrap').classList.remove('hidden');
+}
+buildBtn.addEventListener('click',build);
+function download(){if(!outputBlob)return;var url=URL.createObjectURL(outputBlob),a=document.createElement('a');a.href=url;a.download=outputName;a.click();setTimeout(function(){URL.revokeObjectURL(url);},1500);}
+downloadBtn.addEventListener('click',download);
+shareBtn.addEventListener('click',async function(){
+ if(!outputBlob)return;
+ try{var file=new File([outputBlob],outputName,{type:outputBlob.type});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'O5 Bill Exchange'});}
+ else{download();shareBtn.textContent='Downloaded · Open in WPS';document.getElementById('agentStatus').textContent='File downloaded. Open WPS Office and choose this workbook.';}}
+ catch(e){if(e.name!=='AbortError')document.getElementById('agentStatus').textContent='Sharing unavailable here. Download the file and open it in WPS Office.';}
+});
+})();
+</script>
+</body></html>
