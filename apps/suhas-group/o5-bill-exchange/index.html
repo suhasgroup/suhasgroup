@@ -54,12 +54,13 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
    <div class="step missing" id="stepTemplate"><strong>2 · Excel template</strong><span>Checking saved template</span></div>
    <div class="step missing" id="stepIdentity"><strong>3 · Employee details</strong><span>Name and ID required</span></div>
    <div class="step missing" id="stepOutput"><strong>4 · Excel output</strong><span>Not built yet</span></div>
+   <div class="step missing" id="stepAi"><strong>5 · SUHAS AI review</strong><span>Not started</span></div>
   </div>
   <div class="workflow-progress"><span id="workflowProgress"></span></div>
   <div class="workflow-actions"><button id="workflowBuildBtn" class="gold" type="button" disabled>Build / Update Excel</button><button id="workflowDownloadBtn" type="button" disabled>Download Excel</button></div>
   <div style="margin-top:20px"><h2 style="font-size:17px;margin:0;color:var(--navy)">Ask SUHAS AI</h2><p id="agentText">Review the extracted PDF text, verify identity and flag missing or ambiguous information.</p>
    <textarea id="agentPrompt" maxlength="600" placeholder="Ask about this PDF…"></textarea>
-   <div class="row"><button id="agentAskBtn" type="button" class="gold">Ask SUHAS AI</button></div>
+   <div class="row"><button id="agentAskBtn" type="button" class="gold">Ask SUHAS AI</button><button id="editAiBtn" type="button" class="secondary" disabled>Edit AI Review</button></div>
    <div class="status" id="agentStatus" role="status" aria-live="polite">Upload a text-based PDF to begin.</div>
    <div class="agent-answer" id="agentAnswer" aria-live="polite">AI review results will appear here.</div>
   </div>
@@ -95,7 +96,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 document.getElementById('pdfUploadBtn').addEventListener('click',function(){pdfInput.click();});
 document.getElementById('xlsxUploadBtn').addEventListener('click',function(){xlsxInput.click();});
 function setFiles(){var a=[];if(pdfFile)a.push('PDF: '+pdfFile.name);if(xlsxFile)a.push('Template: '+xlsxFile.name);document.getElementById('fileList').textContent=a.join(' · ')||'No files selected.';document.getElementById('pdfPicked').textContent=pdfFile?'Selected PDF: '+pdfFile.name:'No PDF selected yet.';buildBtn.disabled=!(pdfFile&&xlsxFile);syncWorkflow();}
-pdfInput.addEventListener('change',function(){pdfFile=pdfInput.files[0]||null;pdfText='';workbook=null;outputBlob=null;downloadBtn.disabled=true;shareBtn.disabled=true;document.getElementById('previewWrap').classList.add('hidden');setFiles();if(pdfFile)readPdf();syncWorkflow();});
+pdfInput.addEventListener('change',function(){pdfFile=pdfInput.files[0]||null;pdfText='';workbook=null;outputBlob=null;downloadBtn.disabled=true;shareBtn.disabled=true;document.getElementById('previewWrap').classList.add('hidden');setFiles();if(pdfFile){document.getElementById('pdfPicked').textContent='PDF selected · processing now: '+pdfFile.name;document.getElementById('agentAnswer').textContent='PDF received. Text extraction is starting…';status('PDF selected. Processing immediately…',2);readPdf();}syncWorkflow();});
 xlsxInput.addEventListener('change',async function(){var selected=xlsxInput.files[0]||null;if(!selected)return;if(!/\.xlsx$/i.test(selected.name)){status('Please choose an .xlsx Excel template.',0);return;}try{await persistTemplate(selected);xlsxFile=selected;setFiles();status('New Excel template saved and selected.',20);}catch(e){document.getElementById('templateState').textContent=e.message;status('Template was not saved.',0);}});
 async function readPdf(){
  if(!pdfFile)return;
@@ -105,9 +106,9 @@ async function readPdf(){
   var doc=await pdfjsLib.getDocument({data:bytes}).promise;var pages=[];
   for(var i=1;i<=doc.numPages;i++){var page=await doc.getPage(i);var content=await page.getTextContent();pages.push(content.items.map(function(x){return x.str;}).join(' '));status('Reading page '+i+' of '+doc.numPages+'…',Math.round(10+70*i/doc.numPages));}
   pdfText=pages.join('\n').trim();detectIdentity();
-  if(!pdfText){status('PDF opened, but no selectable text was found.',85);identityStatus.textContent='This PDF appears to be scanned/image-only. Text extraction cannot read it yet; please use a text-based PDF or verify the identity manually.';document.getElementById('agentStatus').textContent='No selectable PDF text found. AI review needs readable text.';}
-  else{status('PDF text extracted.',85);document.getElementById('agentStatus').textContent='PDF text is ready. Ask SUHAS AI to review it.';}
- }catch(e){identityStatus.textContent=e.message;status('Could not read PDF.',0);}
+  if(!pdfText){status('PDF opened, but no selectable text was found.',85);document.getElementById('pdfPicked').textContent='✓ PDF selected · scanned/image-only file: '+pdfFile.name;identityStatus.textContent='This PDF appears to be scanned/image-only. Text extraction cannot read it yet; please use a text-based PDF or verify the identity manually.';document.getElementById('agentStatus').textContent='No selectable PDF text found. AI review needs readable text.';}
+  else{status('PDF ready · '+doc.numPages+' page(s) processed.',85);document.getElementById('pdfPicked').textContent='✓ PDF ready · '+pdfFile.name;document.getElementById('agentStatus').textContent='PDF text is ready. Ask SUHAS AI to review it.';}
+ }catch(e){document.getElementById('pdfPicked').textContent='Upload/processing failed · '+pdfFile.name;identityStatus.textContent=e.message;status('Could not read PDF. '+e.message,0);}
 }
 function detectIdentity(){
  var text=pdfText.replace(/\s+/g,' ');
@@ -151,7 +152,7 @@ async function askAgent(){
  if(!window.sb||!window.SUHAS_CONFIG){agentStatus.textContent='SUHAS AI connection is not ready. Reload the page and try again.';return;}
  var question=document.getElementById('agentPrompt').value.trim()||'Review this expense report. Identify the employee name and employee/user ID, summarize the expense rows that are readable, flag missing or ambiguous information, and do not guess.';
  var context='You are the O5 Bill Exchange review assistant. Review the following extracted PDF text. Extract only facts that are present, flag uncertainty, do not invent names, IDs, dates, routes, kilometres or amounts. Do not claim that the Excel workbook has been updated.\n\nUSER QUESTION: '+question+'\n\nEMPLOYEE FIELDS CURRENTLY SHOWN: Name='+nameInput.value.trim()+'; ID='+idInput.value.trim()+'\n\nEXTRACTED PDF TEXT (may be incomplete):\n'+pdfText.slice(0,2800);
- askBtn.disabled=true;agentStatus.textContent='Connecting to SUHAS AI…';answerBox.textContent='Reviewing the extracted PDF text…';
+ askBtn.disabled=true;agentStatus.textContent='SUHAS AI update in progress…';answerBox.textContent='Live status: AI is reviewing the PDF. Results will appear here when ready.';markStep('stepAi',false,'AI review running…');
  try{
   var sessionResult=await window.sb.auth.getSession(),session=sessionResult&&sessionResult.data&&sessionResult.data.session;
   if(!session)throw new Error('Please sign in to SUHAS GROUP before using the AI Agent.');
@@ -170,11 +171,12 @@ async function askAgent(){
    }
   }else{var data=await response.json();resultText=String(data.output||data.message||'');}
   if(!resultText.trim())throw new Error('SUHAS AI returned an empty response. Please try again.');
-  answerBox.textContent=resultText;agentStatus.textContent='AI review complete. Please verify all extracted values against the original PDF.';
- }catch(e){answerBox.textContent='';agentStatus.textContent=e.message||'AI review failed. Please try again.';}
+  answerBox.textContent=resultText;document.getElementById('editAiBtn').disabled=false;agentStatus.textContent='AI review complete. You can edit the review text and employee fields; rebuild Excel after correcting the employee fields.';markStep('stepAi',true,'Review updated · edit review or employee fields');
+ }catch(e){answerBox.textContent='AI review did not complete. '+(e.message||'Please try again.');agentStatus.textContent=e.message||'AI review failed. Please try again.';markStep('stepAi',false,'Review failed · retry Ask SUHAS AI');}
  finally{askBtn.disabled=false;}
 }
 document.getElementById('agentAskBtn').addEventListener('click',askAgent);
+document.getElementById('editAiBtn').addEventListener('click',function(){var box=document.getElementById('agentAnswer'),editing=box.getAttribute('contenteditable')==='true';box.setAttribute('contenteditable',editing?'false':'true');box.style.outline=editing?'none':'2px solid #d8a842';box.style.background=editing?'#f3f7fc':'#fffdf4';this.textContent=editing?'Edit AI Review':'Save AI Review';});
 buildBtn.addEventListener('click',build);document.getElementById('workflowBuildBtn').addEventListener('click',build);document.getElementById('workflowDownloadBtn').addEventListener('click',download);nameInput.addEventListener('input',syncWorkflow);idInput.addEventListener('input',syncWorkflow);
  restoreTemplate();
 function download(){if(!outputBlob)return;var mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
