@@ -35,7 +35,7 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
 <div class="upload"><strong>Choose PDF expense report</strong><p>PDF files are processed locally in this browser session.</p><button class="file-btn" id="pdfUploadBtn" type="button">+ Upload PDF</button><input class="file-input" id="pdfFile" type="file" accept=".pdf,application/pdf" aria-label="Choose PDF expense report"><div class="pdf-picked" id="pdfPicked" aria-live="polite">No PDF selected yet.</div></div>
 <div class="upload" style="margin-top:12px"><strong>Your saved Excel template</strong><p id="templateState">Checking your private saved template…</p><button class="file-btn secondary" id="xlsxUploadBtn" type="button">Upload / Replace Excel Template</button><input class="file-input" id="xlsxFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Choose Excel template"></div>
 <div class="files" id="fileList">No files selected.</div><div class="progress"><span id="progressBar"></span></div><div class="status" id="progressText">Waiting for files.</div>
-<div class="note">Your Excel template is saved persistently in this browser, separately for each signed-in user. Upload a new PDF whenever needed; the saved template stays fixed. Upload another Excel file only to replace your template. If you press “Ask SUHAS AI”, only extracted PDF text and your question are sent to the authenticated SUHAS AI service; the original PDF and Excel file are not uploaded.</div>
+<div class="note">Your Excel template is saved persistently in this browser, separately for each signed-in user. Upload a new PDF whenever needed; the saved template stays fixed. Upload another Excel file only to replace your template. If you press “Ask O5 AI”, only extracted PDF text and your question are sent to the authenticated O5 AI service; the original PDF and Excel file are not uploaded.</div>
 </section>
 <section class="card"><h2>2. Employee identity</h2>
 <div class="fields"><div class="field"><label for="employeeName">Employee Name</label><input id="employeeName" placeholder="Read from PDF"></div><div class="field"><label for="employeeId">Employee / User ID</label><input id="employeeId" placeholder="Read from PDF"></div></div>
@@ -54,13 +54,13 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
    <div class="step missing" id="stepTemplate"><strong>2 · Excel template</strong><span>Checking saved template</span></div>
    <div class="step missing" id="stepIdentity"><strong>3 · Employee details</strong><span>Name and ID required</span></div>
    <div class="step missing" id="stepOutput"><strong>4 · Excel output</strong><span>Not built yet</span></div>
-   <div class="step missing" id="stepAi"><strong>5 · SUHAS AI review</strong><span>Not started</span></div>
+   <div class="step missing" id="stepAi"><strong>5 · O5 AI review</strong><span>Not started</span></div>
   </div>
   <div class="workflow-progress"><span id="workflowProgress"></span></div>
   <div class="workflow-actions"><button id="workflowBuildBtn" class="gold" type="button" disabled>Build / Update Excel</button><button id="workflowDownloadBtn" type="button">Download Excel</button></div>
-  <div style="margin-top:20px"><h2 style="font-size:17px;margin:0;color:var(--navy)">Ask SUHAS AI</h2><p id="agentText">Review the extracted PDF text, verify identity and flag missing or ambiguous information.</p>
+  <div style="margin-top:20px"><h2 style="font-size:17px;margin:0;color:var(--navy)">Ask O5 AI</h2><p id="agentText">Review the extracted PDF text, verify identity and flag missing or ambiguous information.</p>
    <textarea id="agentPrompt" maxlength="600" placeholder="Ask about this PDF…"></textarea>
-   <div class="row"><button id="agentAskBtn" type="button" class="gold">Ask SUHAS AI</button><button id="editAiBtn" type="button" class="secondary" disabled>Edit AI Review</button></div>
+   <div class="row"><button id="agentAskBtn" type="button" class="gold">Ask O5 AI</button><button id="editAiBtn" type="button" class="secondary" disabled>Edit AI Review</button></div>
    <div class="status" id="agentStatus" role="status" aria-live="polite">Upload a text-based PDF to begin.</div>
    <div class="agent-answer" id="agentAnswer" aria-live="polite">AI review results will appear here.</div>
   </div>
@@ -133,7 +133,7 @@ async function build(){
  buildInProgress=true;buildBtn.disabled=true;document.getElementById('workflowBuildBtn').disabled=true;
  try{
   if(!pdfFile||!pdfText.trim())throw new Error('Upload and finish processing the PDF report first.');if(!xlsxFile)throw new Error('Upload your Excel template once; it will be saved for future PDF reports.');
-  if(!aiExpenseData){status('SUHAS AI is extracting expense rows…',28);var reviewed=await askAgent();if(!reviewed||!aiExpenseData)throw new Error('SUHAS AI could not extract a verified transaction table. Review the AI message and retry.');}
+  if(!aiExpenseData){status('O5 AI is extracting expense rows…',28);var reviewed=await askAgent();if(!reviewed||!aiExpenseData)throw new Error('O5 AI could not extract a verified transaction table. Review the AI message and retry.');}
   if(!nameInput.value.trim()||!idInput.value.trim())throw new Error('Employee Name and Employee/User ID are required. Do not guess missing identity values.');
   if(!window.ExcelJS)throw new Error('Excel workbook library did not load. Check internet connection and retry.');
   status('Reading saved Excel template…',38);if(!window.ExcelJS)throw new Error('ExcelJS could not load. Check your connection and reload.');
@@ -143,22 +143,35 @@ async function build(){
   sheet.getCell('B2').value=nameInput.value.trim();sheet.getCell('B3').value=idInput.value.trim();var claimDate=parseO5Date(aiExpenseData.expenseClaimDate);if(claimDate)sheet.getCell('B4').value=claimDate;if(aiExpenseData.expenseClaimName)sheet.getCell('B5').value=String(aiExpenseData.expenseClaimName);
   var hr=sheet.getRow(7),hm={};for(var h=1;h<=hr.cellCount;h++){var hv=String(hr.getCell(h).value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(hv)hm[hv]=h;}function col(names){for(var n of names){var k=n.toLowerCase().replace(/[^a-z0-9]/g,'');if(hm[k])return hm[k];}return 0;}
   var C={date:col(['Date']),claim:col(['Claim Number']),factory:col(['Factories/Customer Name']),details:col(['Details for Claim (Start-End place)','Details for Claim']),type:col(['Expenses Type']),account:col(['Account']),unit:col(['Unit']),sub:col(['Sub Unit']),amount:col(['Amount']),cur:col(['Cur']),total:col(['TOTAL BDT'])};if(!C.date||!C.claim||!C.factory||!C.details||!C.type||!C.amount||!C.cur)throw new Error('Data Input headers do not match the supported O5 template.');
-  var tx=Array.isArray(aiExpenseData.transactions)?aiExpenseData.transactions.slice():[];if(!tx.length)throw new Error('SUHAS AI found no expense transactions.');tx=tx.map(function(t,i){return {t:t,i:i,d:parseO5Date(t.date)};}).sort(function(a,b){return (a.d&&b.d?a.d-b.d:a.d?-1:b.d?1:0)||a.i-b.i;});
+  var tx=Array.isArray(aiExpenseData.transactions)?aiExpenseData.transactions.slice():[];if(!tx.length)throw new Error('O5 AI found no expense transactions.');tx=tx.map(function(t,i){return {t:t,i:i,d:parseO5Date(t.date)};}).sort(function(a,b){return (a.d&&b.d?a.d-b.d:a.d?-1:b.d?1:0)||a.i-b.i;});
   function lookup(type){var wanted=String(type||'').trim().toLowerCase();for(var r=2;r<=dataSheet.rowCount;r++){var dr=dataSheet.getRow(r);if(String(dr.getCell(5).value||'').trim().toLowerCase()===wanted)return {account:dr.getCell(3).value,cur:dr.getCell(4).value,unit:dr.getCell(1).value,sub:dr.getCell(2).value};}return null;}
   var first=8,last=first+tx.length-1;for(var rr=first;rr<=Math.max(28,last);rr++){var target=sheet.getRow(rr);for(var cc=1;cc<=11;cc++)target.getCell(cc).value=null;if(rr>28){var base=sheet.getRow(8);target.height=base.height;for(var sc=1;sc<=11;sc++){var src=base.getCell(sc),dst=target.getCell(sc);dst.style=JSON.parse(JSON.stringify(src.style||{}));if(src.numFmt)dst.numFmt=src.numFmt;}}}
   for(var i=0;i<tx.length;i++){var item=tx[i].t,rowNo=first+i,row=sheet.getRow(rowNo),lk=lookup(item.expenseType);if(!tx[i].d)throw new Error('Expense row '+(i+1)+' has no reliable date.');if(item.amount===null||item.amount===undefined||item.amount===''||!Number.isFinite(Number(item.amount)))throw new Error('Expense row '+(i+1)+' has no reliable amount.');
    row.getCell(C.date).value=tx[i].d;row.getCell(C.claim).value=item.claimNumber||'NEEDS CONFIRMATION';row.getCell(C.factory).value=item.factory||'NEEDS CONFIRMATION';var detailText=String(item.details||'NEEDS CONFIRMATION');if(item.distanceKm!==null&&item.distanceKm!==undefined&&item.distanceKm!==''&&!/\bKM\b/i.test(detailText))detailText+=' ('+String(item.distanceKm)+' KM)';row.getCell(C.details).value=detailText;row.getCell(C.type).value=item.expenseType||'NEEDS CONFIRMATION';if(C.account)row.getCell(C.account).value=item.account||(lk&&lk.account)||null;if(C.unit)row.getCell(C.unit).value=item.unit||(lk&&lk.unit)||null;if(C.sub)row.getCell(C.sub).value=item.subUnit||(lk&&lk.sub)||null;row.getCell(C.amount).value=Number(item.amount);row.getCell(C.cur).value=item.currency||(lk&&lk.cur)||'BDT';if(C.total&&String(item.currency||'BDT').toUpperCase()==='BDT')row.getCell(C.total).value='=I'+rowNo;
   }
   ['G1','G2'].forEach(function(cell){var v=sheet.getCell(cell).value;if(typeof v==='string'&&v.indexOf('SUM(')>=0)sheet.getCell(cell).value='=SUM(K8:K'+last+')';});status('Mapped '+tx.length+' expense rows. Preparing live preview…',95);renderPreview(sheet);var out=await workbook.xlsx.writeBuffer();outputBlob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  outputName=(nameInput.value.trim().replace(/[^a-z0-9_-]+/gi,'_')||'Employee')+'_O5_Bill_Exchange.xlsx';
+  outputName=makeO5OutputName(tx,aiExpenseData,pdfFile,nameInput.value);
   downloadBtn.disabled=false;shareBtn.disabled=false;syncWorkflow();previewStatus.textContent='Workbook preview ready. Employee identity cells B2 and B3 updated; original template styling retained.';
   document.getElementById('agentStatus').textContent='Identity and '+tx.length+' expense rows mapped into Data Input. Review the live preview and flagged exceptions.';
-  document.getElementById('agentText').textContent='SUHAS AI extracted the PDF expense rows and the app mapped them into the saved template. Verify the preview and exceptions before submission.';
+  document.getElementById('agentText').textContent='O5 AI extracted the PDF expense rows and the app mapped them into the saved template. Verify the preview and exceptions before submission.';
   status('Excel workbook created.',100);
  }catch(e){previewStatus.textContent='Build failed: '+(e&&e.message?e.message:String(e));status('Build failed: '+(e&&e.message?e.message:'Please reselect the Excel template.'),0);document.getElementById('agentStatus').textContent='Excel build did not complete. Your selected files are still available; check the error above and retry.';}
  finally{buildInProgress=false;syncWorkflow();}
 }
 function parseO5Date(value){if(!value)return null;if(value instanceof Date&&!isNaN(value.getTime()))return value;var s=String(value).trim(),m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));var d=new Date(s);return isNaN(d.getTime())?null:d;}
+function makeO5OutputName(sortedTransactions,aiData,sourcePdf,employeeName){
+ var sourceName=String(sourcePdf&&sourcePdf.name||'').replace(/\\.[^.]+$/,'');
+ var explicit=sourceName.match(/(?:^|[^0-9])(\\d{4})_(\\d{2})_CON_([A-Z0-9_-]+)_([123])$/i);
+ if(explicit){var ey=Number(explicit[1]),em=Number(explicit[2]);if(em<1||em>12)throw new Error('PDF filename has an invalid month; please correct the filename.');return ey+'_'+String(em).padStart(2,'0')+'_CON_'+explicit[3].toUpperCase()+'_'+explicit[4]+'.xlsx';}
+ var dates=sortedTransactions.map(function(x){return x.d;}).filter(Boolean);
+ if(!dates.length)throw new Error('O5 AI cannot determine the bill year, month and slot from the PDF. Please confirm the PDF filename or dates.');
+ var y=dates[0].getFullYear(),m=dates[0].getMonth()+1,slot=dates[0].getDate()>=20?1:(dates[0].getDate()<=10?2:3);
+ for(var i=0;i<dates.length;i++){var d=dates[i],dslot=d.getDate()>=20?1:(d.getDate()<=10?2:3);if(d.getFullYear()!==y||d.getMonth()+1!==m||dslot!==slot)throw new Error('PDF transactions span more than one month or bill slot. O5 AI will not guess a filename; please confirm the correct slot.');}
+ var raw=String((aiData&&aiData.employeeName)||employeeName||'').trim().replace(/^(?:MD\\.?|MR\\.?|MRS\\.?|MS\\.?)[\\s_-]*/i,'');
+ var user=raw.normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').toUpperCase();
+ if(!user)throw new Error('Employee name is missing; O5 AI cannot create the required filename.');
+ return y+'_'+String(m).padStart(2,'0')+'_CON_'+user+'_'+slot+'.xlsx';
+}
 function renderPreview(sheet){
  var table=document.getElementById('previewTable');var rows=Math.min(sheet.rowCount||12,60),cols=Math.min(sheet.columnCount||8,16);var html='<thead><tr><th>Row</th>';
  for(var c=1;c<=cols;c++)html+='<th>'+esc(sheet.getColumn(c).letter||c)+'</th>';html+='</tr></thead><tbody>';
@@ -170,10 +183,10 @@ async function askAgent(){
  var askBtn=document.getElementById('agentAskBtn'),answerBox=document.getElementById('agentAnswer'),agentStatus=document.getElementById('agentStatus');
  if(!pdfFile){agentStatus.textContent='Upload a PDF first.';return;}
  if(!pdfText.trim()){agentStatus.textContent='No selectable text is available from this PDF. Scanned PDF OCR is not enabled yet.';return;}
- if(!window.sb||!window.SUHAS_CONFIG){agentStatus.textContent='SUHAS AI connection is not ready. Reload the page and try again.';return;}
+ if(!window.sb||!window.SUHAS_CONFIG){agentStatus.textContent='O5 AI connection is not ready. Reload the page and try again.';return;}
  var question=document.getElementById('agentPrompt').value.trim()||'Review this expense report. Identify the employee name and employee/user ID, summarize the expense rows that are readable, flag missing or ambiguous information, and do not guess.';
  var context='O5 BILL EXCHANGE DATA EXTRACTION. Return ONLY valid JSON, no Markdown or commentary, with this schema: {"employeeName":"string or null","employeeId":"string or null","expenseClaimDate":"YYYY-MM-DD or null","expenseClaimName":"string or null","transactions":[{"date":"YYYY-MM-DD or null","claimNumber":"string or null","factory":"string or null","details":"string or null","distanceKm":number or null,"expenseType":"string or null","account":"string or null","unit":"string or null","subUnit":"string or null","amount":number or null,"currency":"BDT or source currency or null"}],"exceptions":["string"]}. Include one transaction per PDF row, preserve duplicates and all amounts exactly, never calculate or round. Use only source facts; unclear fields must be null and explained in exceptions. Preserve factory names. Keep source order for same-day rows and sort dates ascending.\n\nUSER REQUEST: '+question+'\n\nEMPLOYEE FIELDS SHOWN: Name='+nameInput.value.trim()+'; ID='+idInput.value.trim()+'\n\nPDF TEXT:\n'+pdfText.slice(0,18000);
- askBtn.disabled=true;agentStatus.textContent='SUHAS AI update in progress…';answerBox.textContent='Live status: AI is reviewing the PDF. Results will appear here when ready.';markStep('stepAi',false,'AI review running…');
+ askBtn.disabled=true;agentStatus.textContent='O5 AI update in progress…';answerBox.textContent='Live status: AI is reviewing the PDF. Results will appear here when ready.';markStep('stepAi',false,'AI review running…');
  try{
   var sessionResult=await window.sb.auth.getSession(),session=sessionResult&&sessionResult.data&&sessionResult.data.session;
   if(!session)throw new Error('Please sign in to SUHAS GROUP before using the AI Agent.');
@@ -184,16 +197,16 @@ async function askAgent(){
    signal:AbortSignal.timeout(45000)
   });
   var contentType=response.headers.get('content-type')||'',resultText='';
-  if(!response.ok){var errRaw=await response.text();var err={};try{err=JSON.parse(errRaw);}catch(_){}throw new Error(err.error||err.message||('SUHAS AI returned HTTP '+response.status));}
+  if(!response.ok){var errRaw=await response.text();var err={};try{err=JSON.parse(errRaw);}catch(_){}throw new Error(err.error||err.message||('O5 AI returned HTTP '+response.status));}
   if(contentType.indexOf('text/event-stream')!==-1&&response.body){
    var reader=response.body.getReader(),decoder=new TextDecoder(),buffer='';
    while(true){var part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});var lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';
     for(var line of lines){if(!line.startsWith('data:'))continue;var payload=line.slice(5).trim();if(!payload||payload==='[DONE]')continue;try{var event=JSON.parse(payload);var delta=(event&&event.candidates&&event.candidates[0]&&event.candidates[0].content&&event.candidates[0].content.parts||[]).map(function(x){return x.text||'';}).join('');if(delta){resultText+=delta;answerBox.textContent=resultText;}}catch(_){}}
    }
   }else{var data=await response.json();resultText=String(data.output||data.message||'');}
-  if(!resultText.trim())throw new Error('SUHAS AI returned an empty response. Please try again.');
+  if(!resultText.trim())throw new Error('O5 AI returned an empty response. Please try again.');
   var clean=resultText.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim(),start=clean.indexOf('{'),end=clean.lastIndexOf('}');if(start<0||end<=start)throw new Error('AI did not return structured expense data. Please retry.');aiExpenseData=JSON.parse(clean.slice(start,end+1));if(!Array.isArray(aiExpenseData.transactions)||!aiExpenseData.transactions.length)throw new Error('No expense rows were extracted from this PDF.');if(aiExpenseData.employeeName)nameInput.value=String(aiExpenseData.employeeName);if(aiExpenseData.employeeId)idInput.value=String(aiExpenseData.employeeId);syncWorkflow();answerBox.textContent='AI extraction complete: '+aiExpenseData.transactions.length+' expense row(s). '+((aiExpenseData.exceptions||[]).length?aiExpenseData.exceptions.length+' item(s) need review.':'No exceptions reported.');document.getElementById('editAiBtn').disabled=false;agentStatus.textContent='Structured expense data is ready. Build Excel will populate the Data Input sheet.';markStep('stepAi',true,aiExpenseData.transactions.length+' rows extracted');return true;
- }catch(e){aiExpenseData=null;answerBox.textContent='AI extraction did not complete. '+(e.message||'Please try again.');agentStatus.textContent=e.message||'AI extraction failed. Please try again.';markStep('stepAi',false,'Extraction failed · retry Ask SUHAS AI');return false;}
+ }catch(e){aiExpenseData=null;answerBox.textContent='AI extraction did not complete. '+(e.message||'Please try again.');agentStatus.textContent=e.message||'AI extraction failed. Please try again.';markStep('stepAi',false,'Extraction failed · retry Ask O5 AI');return false;}
  finally{askBtn.disabled=false;}
 }
 document.getElementById('agentAskBtn').addEventListener('click',askAgent);
