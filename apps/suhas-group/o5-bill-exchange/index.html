@@ -44,6 +44,10 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
   <div class="fields" style="grid-template-columns:1fr 2fr;gap:8px">
    <div class="field"><label for="factoryName">Factory Name</label><input id="factoryName" maxlength="240" placeholder="A&A Trousers Ltd."></div>
    <div class="field"><label for="factoryAddress">Address (one line)</label><input id="factoryAddress" maxlength="700" placeholder="Haribari Tek, Pubail College Gate, Gazipur Dhaka"></div>
+   <div class="field"><label for="factoryDivision">Division</label><select id="factoryDivision"><option value="">Select Division</option><option>Barishal</option><option>Chattogram</option><option>Dhaka</option><option>Khulna</option><option>Mymensingh</option><option>Rajshahi</option><option>Rangpur</option><option>Sylhet</option></select></div>
+   <div class="field"><label for="factoryDistrict">District</label><input id="factoryDistrict" maxlength="100" placeholder="e.g. Gazipur"></div>
+   <div class="field"><label for="factoryZoneType">EPZ Category</label><select id="factoryZoneType"><option value="unknown">To verify</option><option value="epz">EPZ</option><option value="non_epz">Non-EPZ</option><option value="economic_zone">Economic Zone</option></select></div>
+   <div class="field" id="factoryEpzNameWrap"><label for="factoryEpzName">EPZ / Economic Zone Name (if applicable)</label><input id="factoryEpzName" maxlength="160" placeholder="e.g. Dhaka EPZ"></div>
   </div>
   <div class="row" style="margin-top:10px"><button id="factorySaveBtn" type="button">Save Factory</button><button id="factoryCancelBtn" type="button" class="secondary">Clear</button></div>
   <div class="status" id="factoryStatus" aria-live="polite" style="margin-top:8px">Admin access check…</div>
@@ -252,7 +256,7 @@ var factoryPanel=document.getElementById('o5FactoryDirectory');
 var factoryStatus=document.getElementById('factoryStatus');
 var factoryRows=document.getElementById('factoryRows');
 function factoryVal(id){return document.getElementById(id).value.trim();}
-function clearFactoryForm(){factoryEditingId=null;['factoryName','factoryAddress'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('factorySaveBtn').textContent='Save Factory';}
+function clearFactoryForm(){factoryEditingId=null;['factoryName','factoryAddress','factoryDivision','factoryDistrict','factoryEpzName'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('factoryZoneType').value='unknown';document.getElementById('factorySaveBtn').textContent='Save Factory';}
 function factoryEpzLabel(row){return row.zone_type==='epz'?(row.epz_name||'EPZ'):(row.zone_type==='economic_zone'?'Economic Zone':(row.zone_type==='unknown'?'To verify':'Non-EPZ'));}
 function renderFactorySuggestions(rows){
  var box=document.getElementById('factorySuggestions');box.innerHTML='';
@@ -297,7 +301,7 @@ async function loadFactoryDirectory(){
   var address=document.createElement('td');address.textContent=row.address;
   var epz=document.createElement('td');epz.textContent=factoryEpzLabel(row);
   var action=document.createElement('td'),btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Edit';
-  btn.addEventListener('click',function(){factoryEditingId=row.id;document.getElementById('factoryName').value=row.factory_name||'';document.getElementById('factoryAddress').value=row.address||'';document.getElementById('factorySaveBtn').textContent='Update Factory';factoryStatus.textContent='Editing '+row.factory_name;});
+  btn.addEventListener('click',function(){factoryEditingId=row.id;document.getElementById('factoryName').value=row.factory_name||'';document.getElementById('factoryAddress').value=row.address||'';document.getElementById('factoryDivision').value=row.division||'';document.getElementById('factoryDistrict').value=row.district||'';document.getElementById('factoryZoneType').value=row.zone_type||'unknown';document.getElementById('factoryEpzName').value=row.epz_name||'';document.getElementById('factorySaveBtn').textContent='Update Factory';factoryStatus.textContent='Editing '+row.factory_name;});
   action.appendChild(btn);tr.append(serial,place,name,address,epz,action);factoryRows.appendChild(tr);
  });
  if(!factoryRows.children.length)factoryRows.innerHTML='<tr><td colspan="6">No factory records saved yet.</td></tr>';
@@ -311,7 +315,7 @@ async function saveFactoryRecord(){
  if(!factoryAdmin){factoryStatus.textContent='Admin access required.';return;}
  var name=factoryVal('factoryName'),address=factoryVal('factoryAddress');
  if(!name||!address){factoryStatus.textContent='Factory Name and Address are both required.';return;}
- var payload={factory_name:name,address:address,short_name:name,short_location:null,verification_status:'user_provided',updated_at:new Date().toISOString()};
+ var zoneType=factoryVal('factoryZoneType'),epzName=factoryVal('factoryEpzName');if(zoneType==='epz'&&!epzName){factoryStatus.textContent='Enter the EPZ name for an EPZ factory.';return;}if(zoneType!=='epz'&&zoneType!=='economic_zone')epzName='';var payload={factory_name:name,address:address,division:factoryVal('factoryDivision')||null,district:factoryVal('factoryDistrict')||null,zone_type:zoneType,epz_name:epzName||null,short_name:name,short_location:null,verification_status:'user_provided',updated_at:new Date().toISOString()};
  factoryStatus.textContent='Saving…';document.getElementById('factorySaveBtn').disabled=true;
  try{
   var result=factoryEditingId?await window.sb.from('o5_factory_directory').update(payload).eq('id',factoryEditingId):await window.sb.from('o5_factory_directory').insert(payload);
@@ -320,11 +324,11 @@ async function saveFactoryRecord(){
  }catch(e){factoryStatus.textContent='Save failed: '+(e.message||'Unknown database error');}
  finally{document.getElementById('factorySaveBtn').disabled=false;}
 }
-document.getElementById('factorySaveBtn').addEventListener('click',saveFactoryRecord);
+document.getElementById('factoryZoneType').addEventListener('change',function(){var z=this.value;document.getElementById('factoryEpzNameWrap').style.display=(z==='epz'||z==='economic_zone')?'block':'none';});document.getElementById('factorySaveBtn').addEventListener('click',saveFactoryRecord);
 document.getElementById('factoryCancelBtn').addEventListener('click',clearFactoryForm);
 document.getElementById('factoryPrevBtn').addEventListener('click',async function(){if(factoryPage>0){factoryPage--;await loadFactoryDirectory();}});
 document.getElementById('factoryNextBtn').addEventListener('click',async function(){if((factoryPage+1)*factoryPageSize<factoryTotal){factoryPage++;await loadFactoryDirectory();}});
-initFactoryDirectory();
+document.getElementById('factoryZoneType').dispatchEvent(new Event('change'));\ninitFactoryDirectory();
 })();
 </script>
 </body></html>
