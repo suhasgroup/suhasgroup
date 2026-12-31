@@ -97,7 +97,21 @@ document.getElementById('pdfUploadBtn').addEventListener('click',function(){pdfI
 document.getElementById('xlsxUploadBtn').addEventListener('click',function(){xlsxInput.click();});
 function setFiles(){var a=[];if(pdfFile)a.push('PDF: '+pdfFile.name);if(xlsxFile)a.push('Template: '+xlsxFile.name);document.getElementById('fileList').textContent=a.join(' · ')||'No files selected.';document.getElementById('pdfPicked').textContent=pdfFile?'Selected PDF: '+pdfFile.name:'No PDF selected yet.';buildBtn.disabled=!(pdfFile&&xlsxFile);syncWorkflow();}
 pdfInput.addEventListener('change',function(){pdfFile=pdfInput.files[0]||null;pdfText='';workbook=null;outputBlob=null;downloadBtn.disabled=true;shareBtn.disabled=true;document.getElementById('previewWrap').classList.add('hidden');setFiles();if(pdfFile){document.getElementById('pdfPicked').textContent='PDF selected · processing now: '+pdfFile.name;document.getElementById('agentAnswer').textContent='PDF received. Text extraction is starting…';status('PDF selected. Processing immediately…',2);readPdf();}syncWorkflow();});
-xlsxInput.addEventListener('change',async function(){var selected=xlsxInput.files[0]||null;if(!selected)return;if(!/\.xlsx$/i.test(selected.name)){status('Please choose an .xlsx Excel template.',0);return;}try{await persistTemplate(selected);xlsxFile=selected;setFiles();status('New Excel template saved and selected.',20);}catch(e){document.getElementById('templateState').textContent=e.message;status('Template was not saved.',0);}});
+xlsxInput.addEventListener('change',async function(){var selected=xlsxInput.files&&xlsxInput.files[0]||null;if(!selected)return;
+ if(!/\.xlsx$/i.test(selected.name)){document.getElementById('templateState').textContent='Unsupported file type. Please choose an Excel .xlsx file (not .xls, CSV or a renamed file).';status('Only valid .xlsx workbooks are supported.',0);xlsxInput.value='';return;}
+ xlsxFile=selected;workbook=null;outputBlob=null;downloadBtn.disabled=true;shareBtn.disabled=true;document.getElementById('previewWrap').classList.add('hidden');setFiles();status('Checking Excel file: '+selected.name,12);document.getElementById('templateState').textContent='Excel selected: '+selected.name+' · validating workbook…';
+ try{
+  if(!window.ExcelJS)throw new Error('Excel reader library is unavailable. Reload the page and retry.');
+  var validationBytes=await selected.arrayBuffer();if(!validationBytes.byteLength)throw new Error('The selected Excel file is empty.');
+  var checkBook=new ExcelJS.Workbook();await checkBook.xlsx.load(new Uint8Array(validationBytes));
+  if(!checkBook.worksheets||!checkBook.worksheets.length)throw new Error('This Excel file has no worksheet.');
+  document.getElementById('templateState').textContent='✓ Excel ready: '+selected.name+' · '+checkBook.worksheets.length+' worksheet(s).';
+  status('Excel template validated and ready.',25);
+  try{await persistTemplate(selected);document.getElementById('templateState').textContent='✓ Excel ready and saved for this account: '+selected.name;}
+  catch(storageError){document.getElementById('templateState').textContent='✓ Excel ready for this session: '+selected.name+'. Persistent save unavailable: '+storageError.message;}
+  setFiles();
+ }catch(e){xlsxFile=null;document.getElementById('templateState').textContent='Excel could not be opened: '+(e.message||'Invalid workbook')+'. Please select a valid .xlsx file.';status('Excel upload validation failed.',0);setFiles();}
+});
 async function readPdf(){
  if(!pdfFile)return;
  try{
@@ -121,12 +135,15 @@ function detectIdentity(){
  document.getElementById('agentStatus').textContent=(n&&id)?'Both identity fields detected. Verify them before export.':'Some identity details need manual confirmation.';
 }
 document.getElementById('extractBtn').addEventListener('click',function(){if(!pdfFile){identityStatus.textContent='Please upload a PDF first.';return;}if(pdfText)detectIdentity();else readPdf();});
+var buildInProgress=false;
 async function build(){
+ if(buildInProgress)return;
+ buildInProgress=true;buildBtn.disabled=true;document.getElementById('workflowBuildBtn').disabled=true;
  try{
   if(!pdfFile)throw new Error('Upload a PDF report first.');if(!xlsxFile)throw new Error('Upload your Excel template once; it will be saved for future PDF reports.');
   if(!nameInput.value.trim()||!idInput.value.trim())throw new Error('Employee Name and Employee/User ID are required. Do not guess missing identity values.');
   if(!window.ExcelJS)throw new Error('Excel workbook library did not load. Check internet connection and retry.');
-  status('Opening Excel template…',88);var bytes=await xlsxFile.arrayBuffer();workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes);
+  status('Opening Excel template…',88);var bytes=await xlsxFile.arrayBuffer();if(!bytes||!bytes.byteLength)throw new Error('Excel template is empty or could not be read. Please upload it again.');workbook=new ExcelJS.Workbook();await workbook.xlsx.load(new Uint8Array(bytes));
   var sheet=workbook.worksheets[0];if(!sheet)throw new Error('The uploaded Excel template has no worksheet.');
   sheet.getCell('B2').value=nameInput.value.trim();sheet.getCell('B3').value=idInput.value.trim();
   status('Updating identity fields and preparing preview…',95);
@@ -136,7 +153,8 @@ async function build(){
   document.getElementById('agentStatus').textContent='Identity validation complete. Expense rows have not been auto-mapped; review and complete them in Excel before final submission.';
   document.getElementById('agentText').textContent='The source PDF has been read locally and the employee identity fields have been added to the supplied workbook. This version does not claim expense-row extraction; verify expense entries in the workbook before submitting.';
   status('Excel workbook created.',100);
- }catch(e){previewStatus.textContent=e.message;status('Build needs attention.',0);}
+ }catch(e){previewStatus.textContent='Build failed: '+(e&&e.message?e.message:String(e));status('Build failed: '+(e&&e.message?e.message:'Please reselect the Excel template.'),0);document.getElementById('agentStatus').textContent='Excel build did not complete. Your selected files are still available; check the error above and retry.';}
+ finally{buildInProgress=false;syncWorkflow();}
 }
 function renderPreview(sheet){
  var table=document.getElementById('previewTable');var rows=Math.min(sheet.rowCount||12,18),cols=Math.min(sheet.columnCount||8,10);var html='<thead><tr><th>Row</th>';
