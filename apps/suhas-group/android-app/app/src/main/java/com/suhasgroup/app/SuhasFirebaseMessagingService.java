@@ -98,14 +98,14 @@ public class SuhasFirebaseMessagingService extends FirebaseMessagingService {
                             .putExtra("suhas_target_url", url)
                             .setAction(Intent.ACTION_VIEW)
                             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                    .setIcon(IconCompat.createWithResource(this, R.drawable.ic_launcher_logo))
+                    .setIcon(IconCompat.createWithResource(this, R.drawable.ic_launcher))
                     .build();
             ShortcutManagerCompat.pushDynamicShortcut(this, shortcut);
         }
 
         Person person = new Person.Builder().setName(personName).build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_MESSAGES)
-                .setSmallIcon(R.drawable.ic_launcher_logo)
+                .setSmallIcon(R.drawable.ic_launcher)
                 .setContentTitle(personName)
                 .setContentText(body)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
