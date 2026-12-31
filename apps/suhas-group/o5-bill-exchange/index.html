@@ -43,7 +43,7 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
 <div class="status" id="identityStatus" style="margin-top:10px">Identity will be detected from the uploaded PDF. Please verify before building.</div>
 </section>
 <section class="card"><h2>3. Excel preview</h2><div class="status" id="previewStatus">Upload a template and build the workbook to see a preview.</div><div class="preview hidden" id="previewWrap"><table id="previewTable"></table></div>
-<div class="row" style="margin-top:14px"><button id="downloadBtn" type="button" disabled>Download Excel</button><button id="shareBtn" type="button" class="secondary" disabled>Share to WPS</button></div></section>
+<div class="row" style="margin-top:14px"><button id="downloadBtn" type="button">Download Excel</button><button id="shareBtn" type="button" class="secondary" disabled>Share to WPS</button></div></section>
 
 </div>
 <section class="workflow" aria-label="O5 Bill Exchange full workflow">
@@ -57,7 +57,7 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
    <div class="step missing" id="stepAi"><strong>5 · SUHAS AI review</strong><span>Not started</span></div>
   </div>
   <div class="workflow-progress"><span id="workflowProgress"></span></div>
-  <div class="workflow-actions"><button id="workflowBuildBtn" class="gold" type="button" disabled>Build / Update Excel</button><button id="workflowDownloadBtn" type="button" disabled>Download Excel</button></div>
+  <div class="workflow-actions"><button id="workflowBuildBtn" class="gold" type="button" disabled>Build / Update Excel</button><button id="workflowDownloadBtn" type="button">Download Excel</button></div>
   <div style="margin-top:20px"><h2 style="font-size:17px;margin:0;color:var(--navy)">Ask SUHAS AI</h2><p id="agentText">Review the extracted PDF text, verify identity and flag missing or ambiguous information.</p>
    <textarea id="agentPrompt" maxlength="600" placeholder="Ask about this PDF…"></textarea>
    <div class="row"><button id="agentAskBtn" type="button" class="gold">Ask SUHAS AI</button><button id="editAiBtn" type="button" class="secondary" disabled>Edit AI Review</button></div>
