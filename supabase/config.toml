@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.ecom-assistant]
 verify_jwt = false
+
+[functions.o5-whatsapp-worker]
+verify_jwt = true
