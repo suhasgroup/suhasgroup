@@ -27,13 +27,13 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
 </head><body>
 <header><div class="head"><div class="brand">SUHAS GROUP <small>O5 INTERNATIONAL WORKSPACE</small></div><a class="back" href="/app.html">← Main Menu</a></div></header>
 <main>
-<section class="hero"><div class="eyebrow">Document workflow</div><h1>O5 Bill Exchange</h1><p>Upload an expense PDF and the Excel template. The tool reads the employee identity from the PDF, fills the matching template fields, previews the workbook and lets you download or share it to WPS.</p></section>
+<section class="hero"><div class="eyebrow">Document workflow</div><h1>O5 Bill Exchange</h1><p>Upload your Excel template once. It is saved privately in this browser for your signed-in account. Later, upload only a new PDF; upload another Excel file only when you want to replace your saved template.</p></section>
 <div class="grid">
 <section class="card"><h2>1. Upload documents</h2>
 <div class="upload"><strong>Choose PDF expense report</strong><p>PDF files are processed locally in this browser session.</p><button class="file-btn" id="pdfUploadBtn" type="button">+ Upload PDF</button><input class="file-input" id="pdfFile" type="file" accept=".pdf,application/pdf" aria-label="Choose PDF expense report"></div>
-<div class="upload" style="margin-top:12px"><strong>Choose Excel template</strong><p>Existing workbook layout and cell formatting are retained.</p><button class="file-btn secondary" id="xlsxUploadBtn" type="button">+ Upload Excel Template</button><input class="file-input" id="xlsxFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Choose Excel template"></div>
+<div class="upload" style="margin-top:12px"><strong>Your saved Excel template</strong><p id="templateState">Checking your private saved template…</p><button class="file-btn secondary" id="xlsxUploadBtn" type="button">Upload / Replace Excel Template</button><input class="file-input" id="xlsxFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Choose Excel template"></div>
 <div class="files" id="fileList">No files selected.</div><div class="progress"><span id="progressBar"></span></div><div class="status" id="progressText">Waiting for files.</div>
-<div class="note">The original PDF and Excel file stay in this browser session. If you press “Ask SUHAS AI”, only the extracted PDF text and your question are sent to the authenticated SUHAS AI service for review; the original file is not uploaded.</div>
+<div class="note">Your Excel template is saved persistently in this browser, separately for each signed-in user. Upload a new PDF whenever needed; the saved template stays fixed. Upload another Excel file only to replace your template. If you press “Ask SUHAS AI”, only extracted PDF text and your question are sent to the authenticated SUHAS AI service; the original PDF and Excel file are not uploaded.</div>
 </section>
 <section class="card"><h2>2. Employee identity</h2>
 <div class="fields"><div class="field"><label for="employeeName">Employee Name</label><input id="employeeName" placeholder="Read from PDF"></div><div class="field"><label for="employeeId">Employee / User ID</label><input id="employeeId" placeholder="Read from PDF"></div></div>
@@ -44,7 +44,7 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
 <div class="row" style="margin-top:14px"><button id="downloadBtn" type="button" disabled>Download Excel</button><button id="shareBtn" type="button" class="secondary" disabled>Share to WPS</button></div></section>
 <section class="card agent"><h2>AI Agent · O5 Bill Review</h2><p id="agentText">Ask SUHAS AI to review the selectable text extracted from your uploaded PDF, check employee identity, or explain expense entries. It will not invent missing details. This version does not automatically write expense rows into Excel.</p><textarea id="agentPrompt" maxlength="600" placeholder="Ask about this PDF… (e.g. Check employee name, ID and expense entries)"></textarea><div class="row"><button id="agentAskBtn" type="button" class="gold">Ask SUHAS AI</button></div><div class="status" id="agentStatus" role="status" aria-live="polite">Upload a text-based PDF to begin.</div><div class="agent-answer" id="agentAnswer" aria-live="polite">AI review results will appear here.</div></section>
 </div>
-<div class="footer">O5 BILL EXCHANGE · SUHAS GROUP · PRIVATE SESSION PROCESSING</div>
+<div class="footer">O5 BILL EXCHANGE · SUHAS GROUP · PRIVATE PER-ACCOUNT TEMPLATE · LOCAL BROWSER STORAGE</div>
 </main>
 <script>
 (function(){
@@ -54,7 +54,7 @@ var nameInput=document.getElementById('employeeName'),idInput=document.getElemen
 var progressBar=document.getElementById('progressBar'),progressText=document.getElementById('progressText');
 var identityStatus=document.getElementById('identityStatus'),previewStatus=document.getElementById('previewStatus');
 var buildBtn=document.getElementById('buildBtn'),downloadBtn=document.getElementById('downloadBtn'),shareBtn=document.getElementById('shareBtn');
-var pdfText='',workbook=null,outputBlob=null,outputName='O5_Bill_Exchange.xlsx',pdfFile=null,xlsxFile=null;
+var pdfText='',workbook=null,outputBlob=null,outputName='O5_Bill_Exchange.xlsx',pdfFile=null,xlsxFile=null,currentUserId='',templateDb=null;
 function setPdfWorker(){if(window.pdfjsLib&&pdfjsLib.GlobalWorkerOptions)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';}
 async function ensurePdfJs(){
  if(window.pdfjsLib){setPdfWorker();return;}
@@ -63,12 +63,17 @@ async function ensurePdfJs(){
  setPdfWorker();
 }
 function status(msg,pct){progressText.textContent=msg;if(typeof pct==='number')progressBar.style.width=pct+'%';}
+ function openTemplateDb(){return new Promise(function(resolve,reject){if(!window.indexedDB){reject(new Error('Persistent browser storage is unavailable.'));return;}var req=indexedDB.open('suhas-o5-bill-exchange',1);req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains('templates'))db.createObjectStore('templates',{keyPath:'userId'});};req.onsuccess=function(){resolve(req.result);};req.onerror=function(){reject(req.error||new Error('Could not open private template storage.'));};});}
+ function templateStore(mode,record){return new Promise(function(resolve,reject){if(!templateDb){reject(new Error('Template storage is not ready.'));return;}var tx=templateDb.transaction('templates',mode),store=tx.objectStore('templates'),req=record?store.put(record):store.get(currentUserId);req.onsuccess=function(){resolve(req.result);};req.onerror=function(){reject(req.error||new Error('Template storage failed.'));};});}
+ async function getSignedInUser(){if(!window.sb||!window.sb.auth)throw new Error('Please sign in before saving your Excel template.');var r=await window.sb.auth.getSession(),s=r&&r.data&&r.data.session;if(!s||!s.user||!s.user.id)throw new Error('Please sign in before saving your Excel template.');return s.user.id;}
+ async function restoreTemplate(){var state=document.getElementById('templateState');try{currentUserId=await getSignedInUser();templateDb=await openTemplateDb();var saved=await templateStore('readonly');if(saved&&saved.blob){xlsxFile=new File([saved.blob],saved.name||'O5_Template.xlsx',{type:saved.type||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});state.textContent='Saved template ready: '+xlsxFile.name+' · Upload another only to replace it.';setFiles();}else{state.textContent='No saved template yet. Upload your Excel template once.';}}catch(e){state.textContent=e.message+' Template can still be used for this session.';}}
+ async function persistTemplate(file){if(!currentUserId||!templateDb)throw new Error('Could not verify your signed-in account for private template storage.');await templateStore('readwrite',{userId:currentUserId,name:file.name,type:file.type||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',blob:file,lastUpdated:new Date().toISOString()});document.getElementById('templateState').textContent='Template saved for this account: '+file.name+' · It will be reused for future PDFs on this browser.';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 document.getElementById('pdfUploadBtn').addEventListener('click',function(){pdfInput.click();});
 document.getElementById('xlsxUploadBtn').addEventListener('click',function(){xlsxInput.click();});
 function setFiles(){var a=[];if(pdfFile)a.push('PDF: '+pdfFile.name);if(xlsxFile)a.push('Template: '+xlsxFile.name);document.getElementById('fileList').textContent=a.join(' · ')||'No files selected.';buildBtn.disabled=!(pdfFile&&xlsxFile);}
-pdfInput.addEventListener('change',function(){pdfFile=pdfInput.files[0]||null;setFiles();if(pdfFile)readPdf();});
-xlsxInput.addEventListener('change',function(){xlsxFile=xlsxInput.files[0]||null;setFiles();if(xlsxFile){status('Excel template selected.',20);}});
+pdfInput.addEventListener('change',function(){pdfFile=pdfInput.files[0]||null;pdfText='';workbook=null;outputBlob=null;downloadBtn.disabled=true;shareBtn.disabled=true;document.getElementById('previewWrap').classList.add('hidden');setFiles();if(pdfFile)readPdf();});
+xlsxInput.addEventListener('change',async function(){var selected=xlsxInput.files[0]||null;if(!selected)return;if(!/\.xlsx$/i.test(selected.name)){status('Please choose an .xlsx Excel template.',0);return;}try{await persistTemplate(selected);xlsxFile=selected;setFiles();status('New Excel template saved and selected.',20);}catch(e){document.getElementById('templateState').textContent=e.message;status('Template was not saved.',0);}});
 async function readPdf(){
  if(!pdfFile)return;
  try{
@@ -94,7 +99,7 @@ function detectIdentity(){
 document.getElementById('extractBtn').addEventListener('click',function(){if(!pdfFile){identityStatus.textContent='Please upload a PDF first.';return;}if(pdfText)detectIdentity();else readPdf();});
 async function build(){
  try{
-  if(!xlsxFile||!pdfFile)throw new Error('Upload both the PDF report and Excel template.');
+  if(!pdfFile)throw new Error('Upload a PDF report first.');if(!xlsxFile)throw new Error('Upload your Excel template once; it will be saved for future PDF reports.');
   if(!nameInput.value.trim()||!idInput.value.trim())throw new Error('Employee Name and Employee/User ID are required. Do not guess missing identity values.');
   if(!window.ExcelJS)throw new Error('Excel workbook library did not load. Check internet connection and retry.');
   status('Opening Excel template…',88);var bytes=await xlsxFile.arrayBuffer();workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes);
@@ -148,6 +153,7 @@ async function askAgent(){
 }
 document.getElementById('agentAskBtn').addEventListener('click',askAgent);
 buildBtn.addEventListener('click',build);
+ restoreTemplate();
 function download(){if(!outputBlob)return;var url=URL.createObjectURL(outputBlob),a=document.createElement('a');a.href=url;a.download=outputName;a.click();setTimeout(function(){URL.revokeObjectURL(url);},1500);}
 downloadBtn.addEventListener('click',download);
 shareBtn.addEventListener('click',async function(){
