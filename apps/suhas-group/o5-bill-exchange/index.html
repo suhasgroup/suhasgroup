@@ -135,7 +135,7 @@ async function askAgent(){
   if(!response.ok){var errRaw=await response.text();var err={};try{err=JSON.parse(errRaw);}catch(_){}throw new Error(err.error||err.message||('SUHAS AI returned HTTP '+response.status));}
   if(contentType.indexOf('text/event-stream')!==-1&&response.body){
    var reader=response.body.getReader(),decoder=new TextDecoder(),buffer='';
-   while(true){var part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});var lines=buffer.split(/\\r?\\n/);buffer=lines.pop()||'';
+   while(true){var part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});var lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';
     for(var line of lines){if(!line.startsWith('data:'))continue;var payload=line.slice(5).trim();if(!payload||payload==='[DONE]')continue;try{var event=JSON.parse(payload);var delta=(event&&event.candidates&&event.candidates[0]&&event.candidates[0].content&&event.candidates[0].content.parts||[]).map(function(x){return x.text||'';}).join('');if(delta){resultText+=delta;answerBox.textContent=resultText;}}catch(_){}}
    }
   }else{var data=await response.json();resultText=String(data.output||data.message||'');}
