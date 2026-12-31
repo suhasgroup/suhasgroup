@@ -106,6 +106,15 @@
             "assets/script.js",
             "assets/owner.jpg"
           ]
+        },
+        {
+          "id": "o5-bill-exchange",
+          "legacyEntry": null,
+          "status": "new-module-added",
+          "moduleEntry": "apps/suhas-group/o5-bill-exchange/index.html",
+          "menuEntry": "app.html#o5-bill-exchange",
+          "integration": "O5 menu; same authenticated Group origin; Android WebView loads the same route",
+          "processing": "browser-local PDF identity extraction and Excel template identity update; expense-row automation pending"
         }
       ]
     },
