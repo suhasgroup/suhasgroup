@@ -42,7 +42,7 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
 <section class="card preview-card"><h2>2. Live Excel Preview</h2><div class="status" id="previewStatus">Your completed Excel sheet will appear here automatically.</div><div class="row preview-actions"><button id="previewEditBtn" class="secondary" type="button" disabled>Edit Excel</button><button id="previewSaveBtn" type="button" disabled>Save Excel Changes</button><span class="files" id="previewEditStatus">Preview appears automatically after AI processing.</span></div><div class="preview hidden" id="previewWrap"><table id="previewTable"></table></div>
 <div class="row" style="margin-top:14px"><button id="downloadBtn" type="button" class="download-ready" disabled>Download Your Excel File</button><button id="shareBtn" type="button" class="secondary" disabled>Share to WPS</button></div></section>
 </div>
-<div class="hidden" aria-hidden="true"><input id="employeeName"><input id="employeeId"><button id="buildBtn" type="button"></button><button id="extractBtn" type="button"></button><div id="identityStatus"></div></div>
+<div class="hidden" aria-hidden="true"><div id="fileList"></div><input id="employeeName"><input id="employeeId"><button id="buildBtn" type="button"></button><button id="extractBtn" type="button"></button><div id="identityStatus"></div></div>
 <section class="workflow hidden" aria-label="O5 Bill Exchange internal workflow">
  <div class="workflow-head"><h2>O5 Full Access · Live Workflow</h2><p>Upload, verify, build, download and review — progress and missing items are shown here.</p></div>
  <div class="workflow-body">
