@@ -91,6 +91,13 @@ jobs:
                   target = (root / parsed.path.lstrip("/")).resolve()
                   if target.is_dir():
                       target = target / "index.html"
+                  # Cloudflare Pages serves extensionless HTML routes (for example
+                  # /download) from the matching .html file (download.html).
+                  # Accept that documented clean-URL mapping before reporting a broken link.
+                  if not target.exists() and not target.suffix:
+                      clean_html_target = target.with_suffix(".html")
+                      if clean_html_target.exists():
+                          target = clean_html_target
                   if not target.exists():
                       errors.append(f"{page}: broken local {attr}={value}")
 
