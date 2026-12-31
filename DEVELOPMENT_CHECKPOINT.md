@@ -1507,3 +1507,12 @@ Date: 2026-11-10
 - Updated `suhas-push-dispatch` payload branding and click target; deployed Supabase Edge Function version 30 (ACTIVE, verify_jwt=false preserved). VAPID public key endpoint returned HTTP 200 and confirmed the private key is configured.
 - Production database confirms the new-post constraint and trigger. Existing push subscription table contains two devices; the active SUHAS NET member session checked during this task has one registered web-push device.
 - Cloudflare Pages deployment and an actual phone popup are still pending verification. The user must open SUHAS NET Settings and tap “Enable phone pop-up notifications” if this browser has not already granted/registered push. The native Android APK currently has no dedicated FCM messaging service/token registration, so do not claim background popup delivery from the APK itself; no unapproved Firebase dependency was added.
+
+
+## 2027-01-01 — Home page: 3D robotics world, app launcher, colourful bottom navigation
+- Backup branch: `backup/home-robot-world-before-2027-01-01`.
+- `main-menu.html`: one added script tag (`assets/home3d/home3d.js`). The old showcase stays in the page and is hidden by that script.
+- New: `assets/home3d/`, `apps/suhas-group/home3d-src/`. The Android app loads the same site, so no APK change.
+- Home page now scrolls (world, 12 app shortcuts, previous welcome text).
+- Checks: local headless Chromium screenshots, shortcut route to jobs.html, `scripts/build-sites.sh` pass. Physical phone check pending.
+- Rollback: remove the script tag from `main-menu.html`.
