@@ -29,6 +29,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final int APP_PERMISSIONS_REQUEST = 4101;
+    private static final int WEB_MEDIA_PERMISSION_REQUEST = 4103;
     private static final String HOME_URL = "https://suhasgroup.pages.dev/";
     private static final String TRUSTED_HOST = "suhasgroup.pages.dev";
 
@@ -38,6 +39,8 @@ public class MainActivity extends Activity {
     private boolean pageLoaded;
     private static final int FILE_CHOOSER_REQUEST = 4102;
     private ValueCallback<Uri[]> filePathCallback;
+    private PermissionRequest pendingWebPermissionRequest;
+    private String[] pendingWebPermissionResources = new String[0];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -123,8 +126,7 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
-                // Calling is restricted to the dedicated SUHAS NET and SUHAS Messenger apps.
-                request.deny();
+                runOnUiThread(() -> handleWebPermissionRequest(request));
             }
 
             @Override
@@ -141,6 +143,53 @@ public class MainActivity extends Activity {
             }
 
         });
+    }
+
+    private void handleWebPermissionRequest(PermissionRequest request) {
+        if (request == null) return;
+        Uri origin = request.getOrigin();
+        if (origin == null || !"https".equalsIgnoreCase(origin.getScheme())
+                || !TRUSTED_HOST.equalsIgnoreCase(origin.getHost())) {
+            request.deny();
+            return;
+        }
+
+        List<String> androidPermissions = new ArrayList<>();
+        List<String> webResources = new ArrayList<>();
+        for (String resource : request.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                webResources.add(resource);
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                    androidPermissions.add(Manifest.permission.RECORD_AUDIO);
+            } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                webResources.add(resource);
+                if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+                    androidPermissions.add(Manifest.permission.CAMERA);
+            } else {
+                // Deny unsupported WebView capabilities rather than granting broad access.
+                request.deny();
+                return;
+            }
+        }
+
+        if (webResources.isEmpty()) {
+            request.deny();
+            return;
+        }
+        if (pendingWebPermissionRequest != null) {
+            pendingWebPermissionRequest.deny();
+            pendingWebPermissionRequest = null;
+            pendingWebPermissionResources = new String[0];
+        }
+
+        if (androidPermissions.isEmpty()) {
+            request.grant(webResources.toArray(new String[0]));
+            return;
+        }
+
+        pendingWebPermissionRequest = request;
+        pendingWebPermissionResources = webResources.toArray(new String[0]);
+        requestPermissions(androidPermissions.toArray(new String[0]), WEB_MEDIA_PERMISSION_REQUEST);
     }
 
     private void requestAppPermissions() {
@@ -192,6 +241,26 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == WEB_MEDIA_PERMISSION_REQUEST) {
+            PermissionRequest pending = pendingWebPermissionRequest;
+            String[] resources = pendingWebPermissionResources;
+            pendingWebPermissionRequest = null;
+            pendingWebPermissionResources = new String[0];
+            if (pending == null) return;
+
+            List<String> grantedResources = new ArrayList<>();
+            for (String resource : resources) {
+                String permission = PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                        ? Manifest.permission.RECORD_AUDIO
+                        : PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                                ? Manifest.permission.CAMERA : null;
+                if (permission != null && checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED)
+                    grantedResources.add(resource);
+            }
+            if (grantedResources.isEmpty()) pending.deny();
+            else pending.grant(grantedResources.toArray(new String[0]));
+            return;
+        }
         if (requestCode != APP_PERMISSIONS_REQUEST) return;
 
         loadHome();
@@ -221,6 +290,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pendingWebPermissionRequest != null) {
+            pendingWebPermissionRequest.deny();
+            pendingWebPermissionRequest = null;
+        }
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
