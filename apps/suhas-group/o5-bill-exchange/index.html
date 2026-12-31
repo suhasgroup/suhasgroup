@@ -60,7 +60,7 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
   <div class="workflow-actions"><button id="workflowBuildBtn" class="gold" type="button" disabled>Build / Update Excel</button><button id="workflowDownloadBtn" type="button" disabled>Download Excel</button></div>
   <div style="margin-top:20px"><h2 style="font-size:17px;margin:0;color:var(--navy)">Ask SUHAS AI</h2><p id="agentText">Review the extracted PDF text, verify identity and flag missing or ambiguous information.</p>
    <textarea id="agentPrompt" maxlength="600" placeholder="Ask about this PDF…"></textarea>
-   <div class="row"><button id="agentAskBtn" type="button" class="gold">Ask SUHAS AI</button></div>
+   <div class="row"><button id="agentAskBtn" type="button" class="gold">Ask SUHAS AI</button><button id="editAiBtn" type="button" class="secondary" disabled>Edit AI Review</button></div>
    <div class="status" id="agentStatus" role="status" aria-live="polite">Upload a text-based PDF to begin.</div>
    <div class="agent-answer" id="agentAnswer" aria-live="polite">AI review results will appear here.</div>
   </div>
@@ -171,11 +171,12 @@ async function askAgent(){
    }
   }else{var data=await response.json();resultText=String(data.output||data.message||'');}
   if(!resultText.trim())throw new Error('SUHAS AI returned an empty response. Please try again.');
-  answerBox.textContent=resultText;agentStatus.textContent='AI review complete. Please verify all extracted values against the original PDF.';markStep('stepAi',true,'Review updated · edit fields below and rebuild Excel');
+  answerBox.textContent=resultText;document.getElementById('editAiBtn').disabled=false;agentStatus.textContent='AI review complete. You can edit the review text and employee fields; rebuild Excel after correcting the employee fields.';markStep('stepAi',true,'Review updated · edit review or employee fields');
  }catch(e){answerBox.textContent='AI review did not complete. '+(e.message||'Please try again.');agentStatus.textContent=e.message||'AI review failed. Please try again.';markStep('stepAi',false,'Review failed · retry Ask SUHAS AI');}
  finally{askBtn.disabled=false;}
 }
 document.getElementById('agentAskBtn').addEventListener('click',askAgent);
+document.getElementById('editAiBtn').addEventListener('click',function(){var box=document.getElementById('agentAnswer'),editing=box.getAttribute('contenteditable')==='true';box.setAttribute('contenteditable',editing?'false':'true');box.style.outline=editing?'none':'2px solid #d8a842';box.style.background=editing?'#f3f7fc':'#fffdf4';this.textContent=editing?'Edit AI Review':'Save AI Review';});
 buildBtn.addEventListener('click',build);document.getElementById('workflowBuildBtn').addEventListener('click',build);document.getElementById('workflowDownloadBtn').addEventListener('click',download);nameInput.addEventListener('input',syncWorkflow);idInput.addEventListener('input',syncWorkflow);
  restoreTemplate();
 function download(){if(!outputBlob)return;var mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
