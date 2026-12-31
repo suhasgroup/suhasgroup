@@ -171,8 +171,8 @@ async function askAgent(){
    }
   }else{var data=await response.json();resultText=String(data.output||data.message||'');}
   if(!resultText.trim())throw new Error('SUHAS AI returned an empty response. Please try again.');
-  answerBox.textContent=resultText;agentStatus.textContent='AI review complete. Please verify all extracted values against the original PDF.';
- }catch(e){answerBox.textContent='';agentStatus.textContent=e.message||'AI review failed. Please try again.';}
+  answerBox.textContent=resultText;agentStatus.textContent='AI review complete. Please verify all extracted values against the original PDF.';markStep('stepAi',true,'Review updated · edit fields below and rebuild Excel');
+ }catch(e){answerBox.textContent='AI review did not complete. '+(e.message||'Please try again.');agentStatus.textContent=e.message||'AI review failed. Please try again.';markStep('stepAi',false,'Review failed · retry Ask SUHAS AI');}
  finally{askBtn.disabled=false;}
 }
 document.getElementById('agentAskBtn').addEventListener('click',askAgent);
