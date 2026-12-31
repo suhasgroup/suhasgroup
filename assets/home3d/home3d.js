@@ -76,7 +76,7 @@
       }).catch(function (e) { console.warn('SUHAS 3D world:', e); box.style.display = 'none'; }); // apps below keep working
     }
     el.querySelector('.sgc').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !world) return; if (b.dataset.z) world.zoom(+b.dataset.z); else world.reset(); });
-    if (navigator.connection && navigator.connection.saveData) { msg.textContent = '▶ 3D চালু করুন (প্রায় 1.5 MB)'; msg.onclick = start; msg.style.cursor = 'pointer'; }
+    if (navigator.connection && navigator.connection.saveData) { msg.textContent = '▶ 3D চালু করুন (প্রায় 2 MB)'; msg.onclick = start; msg.style.cursor = 'pointer'; }
     else if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
