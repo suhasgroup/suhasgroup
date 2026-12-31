@@ -1,0 +1,89 @@
+name: Build and publish SUHAS GROUP native app update
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/suhas-group/android-app/**'
+      - '.github/workflows/suhas-group-native-update.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: suhas-group-native-update
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout main source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Decode and verify shared Android release keystore
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SUHAS_NET_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SUHAS_NET_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SUHAS_NET_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SUHAS_NET_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required shared Android signing secret: $name"
+              exit 1
+            fi
+          done
+          KEYSTORE_PATH="$RUNNER_TEMP/suhas-unified-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" >/dev/null
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        working-directory: apps/suhas-group/android-app
+        env:
+          APP_VERSION_CODE: '2'
+          APP_VERSION_NAME: '1.0.1'
+        run: gradle --no-daemon assembleRelease
+
+      - name: Verify APK and publish stable release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK="apps/suhas-group/android-app/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          mkdir -p dist
+          cp "$APK" dist/SuhasGroup.apk
+          if gh release view suhas-group-native-latest >/dev/null 2>&1; then
+            gh release edit suhas-group-native-latest --title "SUHAS GROUP Android App" --notes "SuhasGroup versionCode: 2"
+          else
+            gh release create suhas-group-native-latest dist/SuhasGroup.apk \
+              --title "SUHAS GROUP Android App" \
+              --notes "SuhasGroup versionCode: 2" --target main
+            exit 0
+          fi
+          gh release upload suhas-group-native-latest dist/SuhasGroup.apk --clobber
