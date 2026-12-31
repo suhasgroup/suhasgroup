@@ -147,7 +147,7 @@ async function askAgent(){
  finally{askBtn.disabled=false;}
 }
 document.getElementById('agentAskBtn').addEventListener('click',askAgent);
-\nbuildBtn.addEventListener('click',build);
+buildBtn.addEventListener('click',build);
 function download(){if(!outputBlob)return;var url=URL.createObjectURL(outputBlob),a=document.createElement('a');a.href=url;a.download=outputName;a.click();setTimeout(function(){URL.revokeObjectURL(url);},1500);}
 downloadBtn.addEventListener('click',download);
 shareBtn.addEventListener('click',async function(){
