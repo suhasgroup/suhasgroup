@@ -115,6 +115,15 @@
           "menuEntry": "app.html#o5-bill-exchange",
           "integration": "O5 menu; same authenticated Group origin; Android WebView loads the same route",
           "processing": "browser-local PDF identity extraction and Excel template identity update; expense-row automation pending"
+        },
+        {
+          "id": "document-studio",
+          "legacyEntry": null,
+          "status": "new-module-added",
+          "moduleEntry": "apps/suhas-group/document-studio/index.html",
+          "menuEntry": "app.html#document-studio",
+          "integration": "Separate Document Studio folder in SUHAS GROUP Main App; same authenticated Group origin and Android WebView route",
+          "processing": "Browser-local conversions for pictures-to-PDF, PDF-to-PNG, PDF text extraction, Excel-to-PDF/CSV, DOCX text/image rendering, text-to-PowerPoint and simple form-to-PDF"
         }
       ]
     },
