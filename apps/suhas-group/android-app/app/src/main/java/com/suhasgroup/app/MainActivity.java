@@ -134,9 +134,33 @@ public class MainActivity extends Activity {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
                 try {
-                    startActivityForResult(params.createIntent(), FILE_CHOOSER_REQUEST);
+                    Intent chooserIntent;
+                    try {
+                        chooserIntent = params.createIntent();
+                    } catch (Exception ignored) {
+                        chooserIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        chooserIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                        chooserIntent.setType("*/*");
+                    }
+                    chooserIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                    String[] acceptTypes = params.getAcceptTypes();
+                    if (acceptTypes != null && acceptTypes.length > 0) {
+                        List<String> validTypes = new ArrayList<>();
+                        for (String type : acceptTypes) {
+                            if (type != null && !type.trim().isEmpty()) validTypes.add(type.trim());
+                        }
+                        if (validTypes.size() == 1) chooserIntent.setType(validTypes.get(0));
+                        else if (!validTypes.isEmpty()) {
+                            chooserIntent.setType("*/*");
+                            chooserIntent.putExtra(Intent.EXTRA_MIME_TYPES, validTypes.toArray(new String[0]));
+                        }
+                    }
+                    chooserIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+                            params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
+                    startActivityForResult(chooserIntent, FILE_CHOOSER_REQUEST);
                 } catch (Exception e) {
                     filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "Unable to open file picker. Please check your Android file access.", Toast.LENGTH_LONG).show();
                     return false;
                 }
                 return true;
