@@ -328,7 +328,8 @@ document.getElementById('factoryZoneType').addEventListener('change',function(){
 document.getElementById('factoryCancelBtn').addEventListener('click',clearFactoryForm);
 document.getElementById('factoryPrevBtn').addEventListener('click',async function(){if(factoryPage>0){factoryPage--;await loadFactoryDirectory();}});
 document.getElementById('factoryNextBtn').addEventListener('click',async function(){if((factoryPage+1)*factoryPageSize<factoryTotal){factoryPage++;await loadFactoryDirectory();}});
-document.getElementById('factoryZoneType').dispatchEvent(new Event('change'));\ninitFactoryDirectory();
+document.getElementById('factoryZoneType').dispatchEvent(new Event('change'));
+initFactoryDirectory();
 })();
 </script>
 </body></html>
