@@ -64,7 +64,9 @@ async function ensurePdfJs(){
 }
 function status(msg,pct){progressText.textContent=msg;if(typeof pct==='number')progressBar.style.width=pct+'%';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-document.getElementById('pdfUploadBtn').addEventListener('click',function(){pdfInput.click();});\ndocument.getElementById('xlsxUploadBtn').addEventListener('click',function(){xlsxInput.click();});\nfunction setFiles(){var a=[];if(pdfFile)a.push('PDF: '+pdfFile.name);if(xlsxFile)a.push('Template: '+xlsxFile.name);document.getElementById('fileList').textContent=a.join(' · ')||'No files selected.';buildBtn.disabled=!(pdfFile&&xlsxFile);}
+document.getElementById('pdfUploadBtn').addEventListener('click',function(){pdfInput.click();});
+document.getElementById('xlsxUploadBtn').addEventListener('click',function(){xlsxInput.click();});
+function setFiles(){var a=[];if(pdfFile)a.push('PDF: '+pdfFile.name);if(xlsxFile)a.push('Template: '+xlsxFile.name);document.getElementById('fileList').textContent=a.join(' · ')||'No files selected.';buildBtn.disabled=!(pdfFile&&xlsxFile);}
 pdfInput.addEventListener('change',function(){pdfFile=pdfInput.files[0]||null;setFiles();if(pdfFile)readPdf();});
 xlsxInput.addEventListener('change',function(){xlsxFile=xlsxInput.files[0]||null;setFiles();if(xlsxFile){status('Excel template selected.',20);}});
 async function readPdf(){
