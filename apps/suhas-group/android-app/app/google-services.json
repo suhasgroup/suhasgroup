@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "675417449313",
+    "project_id": "suhasgroupbd",
+    "storage_bucket": "suhasgroupbd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675417449313:android:679c0a2aba982ff7ca1b20",
+        "android_client_info": {
+          "package_name": "com.suhasgroup.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHtU5OucRYd8Jm_8qiLytCbkhshuCqfLw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
