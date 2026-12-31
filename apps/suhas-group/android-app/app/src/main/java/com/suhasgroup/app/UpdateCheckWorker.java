@@ -154,7 +154,7 @@ public class UpdateCheckWorker extends Worker {
                 .setContentText("Install now — new SUHAS GROUP update (" + releaseTag + ").")
                 .setStyle(new NotificationCompat.BigTextStyle()
                         .bigText("A new SUHAS GROUP update is available. Tap Install now to download and update."))
-                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_launcher_logo))
+                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_launcher))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
