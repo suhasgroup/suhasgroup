@@ -6,7 +6,9 @@
  const canvas=document.createElement('canvas');
  canvas.id='suhas-world-3d';canvas.setAttribute('aria-label','Interactive 3D SUHAS GROUP city');
  Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'1',display:'block',pointerEvents:'none'});
- stage.prepend(canvas);\n stage.querySelectorAll('.world-sky,.world-cloud,.world-terrain,.world-river,.world-road').forEach(el=>el.style.display='none');\n const map=stage.querySelector('.world-map');if(map)map.style.zIndex='2';
+ stage.prepend(canvas);
+ stage.querySelectorAll('.world-sky,.world-cloud,.world-terrain,.world-river,.world-road').forEach(el=>el.style.display='none');
+ const map=stage.querySelector('.world-map');if(map)map.style.zIndex='2';
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
  if(!gl){canvas.remove();stage.classList.add('world-3d-fallback');return;}
  const vs='attribute vec3 p;attribute vec3 c;uniform mat4 mvp;varying vec3 col;void main(){gl_Position=mvp*vec4(p,1.0);col=c;}';
