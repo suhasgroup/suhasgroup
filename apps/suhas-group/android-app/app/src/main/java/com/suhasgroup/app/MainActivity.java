@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
                     if (acceptTypes != null && acceptTypes.length > 0) {
                         List<String> validTypes = new ArrayList<>();
                         for (String type : acceptTypes) {
-                            if (type != null && !type.trim().isEmpty()) validTypes.add(type.trim());
+                            if (type != null && type.trim().contains("/")) validTypes.add(type.trim());
                         }
                         if (validTypes.size() == 1) chooserIntent.setType(validTypes.get(0));
                         else if (!validTypes.isEmpty()) {
