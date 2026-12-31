@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "product": "suhas-group",
+  "architecture": "single-web-source-dual-client",
+  "sourceOfTruth": {
+    "repository": "suhasgroup/suhasgroup",
+    "branch": "main",
+    "webOrigin": "https://suhasgroup.pages.dev"
+  },
+  "clients": {
+    "pwa": {
+      "entry": "/",
+      "installable": true,
+      "routeMode": "canonical-web-routes"
+    },
+    "android": {
+      "package": "com.suhasgroup.app",
+      "entry": "/",
+      "routeMode": "same-canonical-web-routes",
+      "shell": "Android WebView",
+      "nativeBridge": "capability-gated-only"
+    }
+  },
+  "updateChannels": {
+    "sharedWeb": {
+      "source": "GitHub main -> Cloudflare Pages",
+      "metadata": "/release.json",
+      "appliesTo": [
+        "pwa",
+        "android-webview"
+      ],
+      "userAction": "PWA update prompt / page refresh after release activation"
+    },
+    "androidNative": {
+      "source": "signed Android release workflow",
+      "appliesTo": [
+        "android"
+      ],
+      "userAction": "Software Updated -> Install now -> Android installer confirmation"
+    }
+  },
+  "sharedServices": [
+    "Supabase Auth",
+    "Supabase database with existing RLS",
+    "Supabase Storage",
+    "same-origin Cloudflare Pages assets and APIs"
+  ],
+  "modules": [
+    {
+      "id": "main-menu",
+      "label": "Main Menu",
+      "path": "/app.html",
+      "access": "authenticated",
+      "surfaces": [
+        "pwa",
+        "android"
+      ]
+    },
+    {
+      "id": "job",
+      "label": "Jobs",
+      "path": "/apps/suhas-group/job/job.html",
+      "legacyPaths": [
+        "/job.html"
+      ],
+      "access": "existing-policy",
+      "surfaces": [
+        "pwa",
+        "android"
+      ]
+    },
+    {
+      "id": "o5-intl",
+      "label": "O5 International",
+      "path": "/apps/suhas-group/o5-intl/o5-all-in-one.html",
+      "legacyPaths": [
+        "/o5-all-in-one.html"
+      ],
+      "access": "existing-policy",
+      "surfaces": [
+        "pwa",
+        "android"
+      ]
+    },
+    {
+      "id": "career-profile",
+      "label": "Career Profile",
+      "path": "/apps/suhas-group/career-profile/profile.html",
+      "legacyPaths": [
+        "/profile.html"
+      ],
+      "access": "existing-policy",
+      "surfaces": [
+        "pwa",
+        "android"
+      ]
+    },
+    {
+      "id": "career-content",
+      "label": "Career Content",
+      "paths": [
+        "/apps/suhas-group/career-content/departments.html",
+        "/apps/suhas-group/career-content/factories.html",
+        "/apps/suhas-group/career-content/quality.html",
+        "/apps/suhas-group/career-content/religion.html",
+        "/apps/suhas-group/career-content/technical.html"
+      ],
+      "access": "existing-policy",
+      "surfaces": [
+        "pwa",
+        "android"
+      ]
+    },
+    {
+      "id": "contact",
+      "label": "Contact",
+      "path": "/apps/suhas-group/contact/contact.html",
+      "legacyPaths": [
+        "/contact.html"
+      ],
+      "access": "existing-policy",
+      "surfaces": [
+        "pwa",
+        "android"
+      ]
+    },
+    {
+      "id": "team-leadership",
+      "label": "Team",
+      "path": "/apps/suhas-group/team/team.html",
+      "access": "existing-policy",
+      "surfaces": [
+        "pwa",
+        "android"
+      ]
+    },
+    {
+      "id": "o5-bill-exchange",
+      "label": "O5 Bill Exchange",
+      "path": "/apps/suhas-group/o5-bill-exchange/index.html",
+      "access": "authenticated",
+      "surfaces": [
+        "pwa",
+        "android"
+      ],
+      "limitations": [
+        "Expense-row extraction remains pending",
+        "AI review helper is not yet connected to a live model"
+      ]
+    }
+  ],
+  "compatibility": {
+    "preserveLegacyPaths": true,
+    "preserveQueryAndHash": true,
+    "doNotDuplicateModuleImplementations": true,
+    "noCrossUserDataMixing": true,
+    "noSupabaseSchemaOrRlsChangesInRoutingWork": true
+  },
+  "validation": {
+    "required": [
+      "PWA route smoke tests",
+      "Android WebView route smoke tests",
+      "auth/session parity",
+      "file picker and download parity",
+      "push/update behavior",
+      "module access and RLS checks"
+    ],
+    "productionDeployAllowedOnlyAfter": "all required checks pass"
+  }
+}
