@@ -18,6 +18,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.util.Base64;
+import java.io.OutputStream;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -38,6 +40,9 @@ public class MainActivity extends Activity {
     private volatile boolean pageAtTop = true;
     private boolean pageLoaded;
     private static final int FILE_CHOOSER_REQUEST = 4102;
+    private static final int CREATE_EXCEL_REQUEST = 4104;
+    private byte[] pendingDownloadBytes;
+    private String pendingDownloadMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingWebPermissionRequest;
     private String[] pendingWebPermissionResources = new String[0];
@@ -98,6 +103,27 @@ public class MainActivity extends Activity {
             @JavascriptInterface
             public String getFcmToken() {
                 return getSharedPreferences("suhas_push", MODE_PRIVATE).getString("fcm_token", "");
+            }
+
+            @JavascriptInterface
+            public void saveFile(String base64, String fileName, String mimeType) {
+                if (base64 == null || base64.length() > 40_000_000) return;
+                runOnUiThread(() -> {
+                    try {
+                        pendingDownloadBytes = Base64.decode(base64, Base64.DEFAULT);
+                        pendingDownloadMime = (mimeType == null || mimeType.trim().isEmpty())
+                                ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : mimeType;
+                        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        create.addCategory(Intent.CATEGORY_OPENABLE);
+                        create.setType(pendingDownloadMime);
+                        create.putExtra(Intent.EXTRA_TITLE,
+                                (fileName == null || fileName.trim().isEmpty()) ? "O5_Bill_Exchange.xlsx" : fileName);
+                        startActivityForResult(create, CREATE_EXCEL_REQUEST);
+                    } catch (Exception e) {
+                        pendingDownloadBytes = null;
+                        Toast.makeText(MainActivity.this, "Could not prepare Excel download.", Toast.LENGTH_LONG).show();
+                    }
+                });
             }
         }, "SuhasApp");
 
@@ -301,6 +327,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CREATE_EXCEL_REQUEST) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingDownloadBytes != null) {
+                try (OutputStream output = getContentResolver().openOutputStream(data.getData())) {
+                    if (output == null) throw new java.io.IOException("Unable to open destination");
+                    output.write(pendingDownloadBytes);
+                    Toast.makeText(this, "Excel file saved successfully.", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "Excel save failed. Please try again.", Toast.LENGTH_LONG).show();
+                }
+            }
+            pendingDownloadBytes = null;
+            return;
+        }
         if (requestCode != FILE_CHOOSER_REQUEST || filePathCallback == null) return;
         filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
         filePathCallback = null;
