@@ -269,8 +269,10 @@ async function loadFactoryDirectory(){
  (result.data||[]).forEach(function(row){
   var tr=document.createElement('tr');
   var serial=document.createElement('td');serial.textContent=String(row.id);
+  var place=document.createElement('td');place.textContent=[row.division,row.district,row.upazila,row.industrial_area].filter(Boolean).join(' / ');
   var name=document.createElement('td');name.textContent=row.factory_name;
   var address=document.createElement('td');address.textContent=row.address;
+  var epz=document.createElement('td');epz.textContent=row.zone_type==='epz'?(row.epz_name||'EPZ'):(row.zone_type==='economic_zone'?'Economic Zone':'Non-EPZ');
   var action=document.createElement('td'),btn=document.createElement('button');btn.type='button';btn.className='factory-edit secondary';btn.textContent='Edit';btn.addEventListener('click',function(){factoryEditingId=row.id;document.getElementById('factoryName').value=row.factory_name||'';document.getElementById('factoryAddress').value=row.address||'';document.getElementById('factoryDivision').value=row.division||'';document.getElementById('factoryDistrict').value=row.district||'';document.getElementById('factoryUpazila').value=row.upazila||'';document.getElementById('factoryIndustrialArea').value=row.industrial_area||'';document.getElementById('factoryZoneType').value=row.zone_type||'non_epz';document.getElementById('factoryEpzName').value=row.epz_name||'';document.getElementById('factoryShortName').value=row.short_name||'';document.getElementById('factoryShortLocation').value=row.short_location||'';document.getElementById('factorySource').value=row.source_name||'';document.getElementById('factorySourceUrl').value=row.source_url||'';document.getElementById('factorySaveBtn').textContent='Update Factory';factoryStatus.textContent='Editing Serial '+row.id+' · '+(row.verification_status||'pending');});
   action.appendChild(btn);tr.append(serial,place,name,address,epz,action);factoryRows.appendChild(tr);
  });
