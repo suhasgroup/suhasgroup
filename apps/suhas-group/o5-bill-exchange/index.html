@@ -21,6 +21,7 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
 .hidden{display:none!important}.file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.agent textarea{display:block;width:100%;min-height:84px;resize:vertical;border:1px solid #8aa9cc;border-radius:10px;padding:11px;background:#fff;color:#172b46;font:14px/1.45 system-ui;margin:12px 0}.agent .agent-answer{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;color:#172b46;border-radius:10px;padding:12px;margin-top:12px;min-height:48px;font-size:13px}.agent button:disabled{opacity:.55;cursor:wait}.files{font-size:12px;color:var(--muted);margin-top:8px}.pdf-picked{display:block;margin:12px auto 0;padding:9px 12px;border-radius:10px;background:#e8f3ff;color:#174b82;font-size:12px;font-weight:800;overflow-wrap:anywhere}.pdf-picked:empty{display:none}
 .workflow{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 34px #102b4c12;overflow:hidden}.workflow-head{background:linear-gradient(120deg,#061b38,#14528d);color:#fff;padding:18px 20px}.workflow-head h2{margin:0;font-size:20px}.workflow-head p{margin:4px 0 0;color:#d4e6fa;font-size:13px}.workflow-body{padding:18px 20px}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.step{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;color:#53657d;background:#f8fbff}.step strong{display:block;color:#173b65;margin-bottom:3px}.step.done{border-color:#9acfb2;background:#effaf3}.step.missing{border-color:#e6a2a2;background:#fff1f1;color:#a12e2e}.workflow-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.workflow-actions button{min-height:44px}.workflow .agent-answer{background:#f3f7fc;border:1px solid var(--line);color:var(--ink);min-height:55px}.workflow textarea{display:block;width:100%;min-height:76px;resize:vertical;border:1px solid #cbd7e5;border-radius:10px;padding:11px;font:14px/1.45 system-ui;margin:12px 0}.workflow .status{margin-top:8px}.workflow-progress{height:9px;background:#e9eff7;border-radius:99px;overflow:hidden;margin-top:14px}.workflow-progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#1c72d8,#49b5a6);transition:width .25s}
 .auto-stage{display:flex;align-items:center;gap:12px;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#f8fbff}.auto-spinner{width:28px;height:28px;border:3px solid #dce8f5;border-top-color:#1769d2;border-radius:50%;animation:o5spin .8s linear infinite;flex:0 0 auto}.auto-spinner.done{border-color:#b9e6c8;border-top-color:#16a34a;animation:none;position:relative}.auto-spinner.done:after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#15803d;font-weight:900;font-size:18px}@keyframes o5spin{to{transform:rotate(360deg)}}.auto-message{font-weight:800;color:var(--navy)}.auto-sub{font-size:12px;color:var(--muted)}.download-ready{background:#15803d!important;color:#fff!important;font-size:15px!important;padding:14px 20px!important}
+#o5FactoryDirectory .fields{margin-top:8px}#o5FactoryDirectory .preview{margin-top:14px}#o5FactoryDirectory td{vertical-align:top}#o5FactoryDirectory .factory-edit{padding:7px 10px;font-size:12px}#o5FactoryDirectory input{min-width:0}
 @media(max-width:600px){.steps{grid-template-columns:1fr 1fr}.workflow-head,.workflow-body{padding:15px}.workflow-head h2{font-size:18px}}.footer{font-size:11px;color:#8090a5;text-align:center;margin-top:22px}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:19px}.card{padding:16px}.fields{grid-template-columns:1fr}.head{align-items:flex-start}}
 </style>
@@ -31,6 +32,21 @@ button,.file-btn{border:0;border-radius:10px;background:var(--blue);color:#fff;p
 <header><div class="head"><div class="brand">SUHAS GROUP <small>O5 INTERNATIONAL WORKSPACE</small></div><a class="back" href="/app.html">← Main Menu</a></div></header>
 <main>
 <section class="hero"><div class="eyebrow">Document workflow</div><h1>O5 Bill Exchange</h1><p>Your Excel template is saved once for this signed-in account in this browser. Upload only a PDF for each new bill; the saved template stays unchanged.</p></section>
+<section class="card" id="o5FactoryDirectory" style="margin-top:18px;display:none">
+ <h2>Bangladesh Garments Factory Directory · Admin</h2>
+ <p style="margin:0 0 12px;color:#64748b;font-size:13px">Add and maintain verified factory records. O5 AI will use saved full addresses and short locations after worker integration.</p>
+ <div class="fields">
+  <div class="field"><label for="factoryName">Full Factory / Company Name *</label><input id="factoryName" maxlength="240" placeholder="Full legal / registered name"></div>
+  <div class="field"><label for="factoryAddress">Full Factory Address *</label><input id="factoryAddress" maxlength="700" placeholder="Full address including road, area, upazila, district"></div>
+  <div class="field"><label for="factoryShortName">Recognizable Short Name</label><input id="factoryShortName" maxlength="160" placeholder="Short factory name for route descriptions"></div>
+  <div class="field"><label for="factoryShortLocation">Short Locality / Landmark</label><input id="factoryShortLocation" maxlength="180" placeholder="e.g. Pubail College Gate"></div>
+  <div class="field"><label for="factorySource">Source Name</label><input id="factorySource" maxlength="180" placeholder="BGMEA / International Accord / Google Maps"></div>
+  <div class="field"><label for="factorySourceUrl">Source URL</label><input id="factorySourceUrl" maxlength="700" type="url" placeholder="https://..."></div>
+ </div>
+ <div class="row" style="margin-top:12px"><button id="factorySaveBtn" type="button">Save Factory</button><button id="factoryCancelBtn" type="button" class="secondary">Clear</button><button id="factoryRefreshBtn" type="button" class="secondary">Refresh List</button></div>
+ <div class="status" id="factoryStatus" aria-live="polite" style="margin-top:10px">Checking admin access…</div>
+ <div class="preview" style="min-height:180px;max-height:460px"><table><thead><tr><th>Serial</th><th>Factory Name</th><th>Address</th><th>Action</th></tr></thead><tbody id="factoryRows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
+</section>
 <div class="grid">
 <section class="card">
 <h2>1. Upload PDF</h2>
@@ -222,6 +238,57 @@ shareBtn.addEventListener('click',async function(){
  else{download();shareBtn.textContent='Downloaded · Open in WPS';document.getElementById('agentStatus').textContent='File downloaded. Open WPS Office and choose this workbook.';}}
  catch(e){if(e.name!=='AbortError')document.getElementById('agentStatus').textContent='Sharing unavailable here. Download the file and open it in WPS Office.';}
 });
+
+// Admin-only factory directory. RLS is enforced again by Supabase on every request.
+var factoryAdmin=false,factoryEditingId=null;
+var factoryPanel=document.getElementById('o5FactoryDirectory');
+var factoryStatus=document.getElementById('factoryStatus');
+var factoryRows=document.getElementById('factoryRows');
+function factoryVal(id){return document.getElementById(id).value.trim();}
+function clearFactoryForm(){factoryEditingId=null;['factoryName','factoryAddress','factoryShortName','factoryShortLocation','factorySource','factorySourceUrl'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('factorySaveBtn').textContent='Save Factory';}
+async function initFactoryDirectory(){
+ try{
+  if(!window.sb||!window.sb.auth)throw new Error('Supabase session unavailable.');
+  var auth=await window.sb.auth.getUser(),user=auth&&auth.data&&auth.data.user;
+  if(!user||String(user.email||'').toLowerCase()!=='suhasgroup.in@gmail.com')return;
+  factoryAdmin=true;factoryPanel.style.display='block';await loadFactoryDirectory();
+ }catch(e){factoryStatus.textContent='Factory directory is admin-only. '+(e.message||'Sign in with the authorized admin account.');}
+}
+async function loadFactoryDirectory(){
+ if(!factoryAdmin)return;
+ factoryStatus.textContent='Loading saved factory records…';
+ var result=await window.sb.from('o5_factory_directory').select('id,factory_name,address,short_name,short_location,source_name,source_url,verification_status').order('factory_name',{ascending:true}).range(0,499);
+ if(result.error){factoryStatus.textContent='Could not load directory: '+result.error.message;return;}
+ factoryRows.innerHTML='';
+ (result.data||[]).forEach(function(row){
+  var tr=document.createElement('tr');
+  var serial=document.createElement('td');serial.textContent=String(row.id);
+  var name=document.createElement('td');name.textContent=row.factory_name;
+  var address=document.createElement('td');address.textContent=row.address;
+  var action=document.createElement('td'),btn=document.createElement('button');btn.type='button';btn.className='factory-edit secondary';btn.textContent='Edit';btn.addEventListener('click',function(){factoryEditingId=row.id;document.getElementById('factoryName').value=row.factory_name||'';document.getElementById('factoryAddress').value=row.address||'';document.getElementById('factoryShortName').value=row.short_name||'';document.getElementById('factoryShortLocation').value=row.short_location||'';document.getElementById('factorySource').value=row.source_name||'';document.getElementById('factorySourceUrl').value=row.source_url||'';document.getElementById('factorySaveBtn').textContent='Update Factory';factoryStatus.textContent='Editing Serial '+row.id+' · '+(row.verification_status||'pending');});
+  action.appendChild(btn);tr.append(serial,name,address,action);factoryRows.appendChild(tr);
+ });
+ if(!factoryRows.children.length)factoryRows.innerHTML='<tr><td colspan="4">No factory records imported yet.</td></tr>';
+ factoryStatus.textContent='Loaded '+(result.data||[]).length+' records (first 500). New records are stored in Supabase.';
+}
+async function saveFactoryRecord(){
+ if(!factoryAdmin){factoryStatus.textContent='Admin access required.';return;}
+ var name=factoryVal('factoryName'),address=factoryVal('factoryAddress'),sourceUrl=factoryVal('factorySourceUrl');
+ if(!name||!address){factoryStatus.textContent='Full Factory Name and Full Factory Address are required.';return;}
+ if(sourceUrl&&!/^https:\/\//i.test(sourceUrl)){factoryStatus.textContent='Source URL must start with https://';return;}
+ var payload={factory_name:name,address:address,short_name:factoryVal('factoryShortName')||null,short_location:factoryVal('factoryShortLocation')||null,source_name:factoryVal('factorySource')||null,source_url:sourceUrl||null,verification_status:sourceUrl?'pending':'user_provided',updated_at:new Date().toISOString()};
+ factoryStatus.textContent='Saving…';document.getElementById('factorySaveBtn').disabled=true;
+ try{
+  var result=factoryEditingId?await window.sb.from('o5_factory_directory').update(payload).eq('id',factoryEditingId):await window.sb.from('o5_factory_directory').insert(payload);
+  if(result.error)throw result.error;
+  clearFactoryForm();await loadFactoryDirectory();factoryStatus.textContent='Factory record saved. Verify source/address before O5 AI uses it.';
+ }catch(e){factoryStatus.textContent='Save failed: '+(e.message||'Unknown database error');}
+ finally{document.getElementById('factorySaveBtn').disabled=false;}
+}
+document.getElementById('factorySaveBtn').addEventListener('click',saveFactoryRecord);
+document.getElementById('factoryCancelBtn').addEventListener('click',clearFactoryForm);
+document.getElementById('factoryRefreshBtn').addEventListener('click',loadFactoryDirectory);
+initFactoryDirectory();
 })();
 </script>
 </body></html>
