@@ -1,29 +1,21 @@
-# SUHAS GROUP — E-Commerce service
+# SUHAS E-COM — Independent E-Commerce service
 
-This is the E-Commerce module inside the single SUHAS GROUP app. Customers open it from the SUHAS GROUP app; it is not a separate installable app or PWA.
+SUHAS E-COM is a separately branded E-Commerce service with its own storefront, seller/admin experience, functions and data. It remains independent from SUHAS NET and SUHAS AI.
 
-## Customer shopping
-- Public product catalogue with category filters, search, cart and guest checkout.
-- Cash on Delivery, bKash and Nagad selection.
-- Category filters include common shopping categories and automatically add any custom category used by products.
-- Checkout prices and stock are validated by the Supabase order RPC before an order is created.
-- Customers do not need to create an account to place an order.
+It may be accessed from the SUHAS GROUP ecosystem, but its service identity remains SUHAS E-COM and it is not rebranded as SUHAS GROUP.
 
-## Owner management
-- Open the store URL with `?admin=1` to access the admin sign-in.
-- Admin access is restricted by database RLS to the configured SUHAS GROUP admin account.
-- Admin can add, edit, hide products and update order status.
-- Product categories can be selected from suggestions or entered as a custom category.
-- Product images are entered as public HTTPS image URLs.
-- Admin should publish only real products with verified prices, available stock and accurate photos.
+## Existing functionality
+- Public product catalogue and category browsing
+- Guest checkout and order placement
+- Seller registration, login and Seller Centre
+- Admin login and product/order management
+- Supabase-backed product, order and seller data
+- Existing payment and delivery workflows
 
-## Backend
-- Supabase project: `pokxiylebwzoxunccuwm`.
-- Tables: `suhas_max_products`, `suhas_max_orders`.
-- Guest orders use `place_suhas_max_order`, which reads authoritative product prices and stock from the database.
-- Public users can read active products and submit orders only. Product management and order access are restricted by RLS.
-- Frontend uses the public publishable key only. Never expose a service-role key.
+## Data and compatibility
+- Preserve the existing Supabase project, tables, policies, authentication storage key and all current data.
+- Preserve the existing application route: `/apps/suhas-max-ecommerce/`.
+- The legacy directory name is a technical path and is intentionally not renamed to avoid breaking links or data.
 
-## Deployment
-- Served as a path inside the existing SUHAS GROUP Cloudflare Pages deployment: `/apps/suhas-max-ecommerce/`.
-- The root Pages workflow deploys the repository; no second app or separate install is created.
+## Android
+SUHAS E-COM is intended to have its own Native Android application and package. Do not change the existing storefront layout, styling, controls or behaviour as part of app separation.
