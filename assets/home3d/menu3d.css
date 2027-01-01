@@ -1,0 +1,31 @@
+/* Main Menu: large 3D colourful app icons and colourful bottom navigation. Adds looks only. */
+html body .app-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px 8px!important;padding:8px 8px 18px!important}
+@media (min-width:640px){html body .app-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+html body .app-grid .app-tile{flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;text-align:center!important;gap:9px!important;min-height:0!important;padding:8px 2px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html body .app-grid .app-tile:active{transform:translateY(3px)!important}
+html body .app-grid .app-ico{width:78px!important;height:78px!important;flex:0 0 78px!important;border-radius:24px!important;font-size:38px!important;border:3px solid #fff!important;background:linear-gradient(160deg,var(--a),var(--b))!important;box-shadow:inset 0 3px 6px rgba(255,255,255,.55),inset 0 -6px 9px rgba(0,0,0,.18),0 7px 0 var(--d),0 13px 18px rgba(10,35,70,.28)!important}
+html body .app-grid .app-ico img{width:54px!important;height:54px!important;object-fit:contain!important;border-radius:14px;background:#fff;padding:3px;box-sizing:border-box}
+html body .app-grid .app-ico svg{width:46px!important;height:46px!important}
+html body .app-grid .app-copy{width:100%}
+html body .app-grid .app-copy strong{font-size:12.5px!important;line-height:1.25!important;overflow-wrap:anywhere}
+html body .app-grid .app-copy small{display:none!important}
+html body .app-grid .app-tile:nth-child(7n+1){--a:#5aa2ff;--b:#1769e0;--d:#0d3f8c}
+html body .app-grid .app-tile:nth-child(7n+2){--a:#3ddcae;--b:#0f9f7a;--d:#08664e}
+html body .app-grid .app-tile:nth-child(7n+3){--a:#b18cff;--b:#7c3aed;--d:#4c1d95}
+html body .app-grid .app-tile:nth-child(7n+4){--a:#ff6f91;--b:#e11d48;--d:#8f0f2e}
+html body .app-grid .app-tile:nth-child(7n+5){--a:#ffc94a;--b:#d98a07;--d:#8a5503}
+html body .app-grid .app-tile:nth-child(7n+6){--a:#5fd9ee;--b:#0891b2;--d:#065a70}
+html body .app-grid .app-tile:nth-child(7n+7){--a:#94a3b8;--b:#475569;--d:#27313f}
+html body nav.tabbar{background:linear-gradient(#fff,#e8f1ff)!important;border-top:2px solid #fff!important;box-shadow:0 -8px 22px rgba(12,52,104,.25)!important}
+html body nav.tabbar>a,html body nav.tabbar>button{margin:2px!important;border:0!important;border-radius:15px!important;background:linear-gradient(160deg,var(--a),var(--b))!important;color:#fff!important;box-shadow:inset 0 2px 3px rgba(255,255,255,.55),0 4px 0 var(--d),0 7px 10px rgba(10,35,70,.3)!important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+html body nav.tabbar>a *,html body nav.tabbar>button *{color:#fff!important}
+html body nav.tabbar>a svg,html body nav.tabbar>button svg{stroke:#fff!important}
+html body nav.tabbar>*>img,html body nav.tabbar>* .brand-icon,html body nav.tabbar>* .o5-international-icon{background:#fff;border-radius:7px;padding:1px}
+html body nav.tabbar>:nth-child(7n+1){--a:#5aa2ff;--b:#1769e0;--d:#0d3f8c}
+html body nav.tabbar>:nth-child(7n+2){--a:#3ddcae;--b:#0f9f7a;--d:#08664e}
+html body nav.tabbar>:nth-child(7n+3){--a:#b18cff;--b:#7c3aed;--d:#4c1d95}
+html body nav.tabbar>:nth-child(7n+4){--a:#ff6f91;--b:#e11d48;--d:#8f0f2e}
+html body nav.tabbar>:nth-child(7n+5){--a:#ffc94a;--b:#d98a07;--d:#8a5503}
+html body nav.tabbar>:nth-child(7n+6){--a:#5fd9ee;--b:#0891b2;--d:#065a70}
+html body nav.tabbar>:nth-child(7n+7){--a:#94a3b8;--b:#475569;--d:#27313f}
+html body nav.tabbar>.on{outline:3px solid #ffd75e!important;outline-offset:-1px}
