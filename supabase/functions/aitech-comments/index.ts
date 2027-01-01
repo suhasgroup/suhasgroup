@@ -22,7 +22,7 @@ async function answer(post: string, comment: string) {
   for (const m of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const r = await fetch(\`https://generativelanguage.googleapis.com/v1beta/models/\${m}:generateContent\`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": AI }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: "Post: " + post.slice(0, 600) + "\nComment: " + comment.slice(0, 600) }] }], generationConfig: { maxOutputTokens: 1024, responseMimeType: "application/json" } }), signal: AbortSignal.timeout(20000) });
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": AI }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: "Post: " + post.slice(0, 600) + "\nComment: " + comment.slice(0, 600) }] }], generationConfig: { maxOutputTokens: 1024, responseMimeType: "application/json" } }), signal: AbortSignal.timeout(20000) });
         const d: any = await r.json().catch(() => ({}));
         if (r.ok) {
           const t = (d?.candidates?.[0]?.content?.parts ?? []).map((x: any) => x?.text ?? "").join("").trim();
