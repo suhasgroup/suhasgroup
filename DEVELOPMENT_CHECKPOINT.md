@@ -1525,3 +1525,8 @@ Date: 2026-11-10
 - Robotics city: factories, employee houses with cars, voice button; also shown on `app.html` (old `#suhas-open-world` hidden, not removed).
 - Android app 1.0.2 (versionCode 3): `SuhasApp.speak/stopSpeaking` through the phone text-to-speech engine.
 - Next: LinkedIn-style polish of the profile page, then other function pages.
+
+## 2027-01-02: LinkedIn-style profile and account steps
+- My Profile: `assets/profile-li.css` and `assets/profile-li.js` (additive; existing form and save logic unchanged).
+- signup.html: "How to create your account" steps and rules card.
+- Next: verify live on a signed-in account.
