@@ -1516,3 +1516,6 @@ Date: 2026-11-10
 - Home page now scrolls (world, 12 app shortcuts, previous welcome text).
 - Checks: local headless Chromium screenshots, shortcut route to jobs.html, `scripts/build-sites.sh` pass. Physical phone check pending.
 - Rollback: remove the script tag from `main-menu.html`.
+
+## 2027-01-01 — Main Menu 3D app icons and colourful navigation
+- Added `assets/home3d/menu3d.css` and one stylesheet link in `app.html`: larger 3D colourful app icons, colourful bottom navigation. Looks only; links, search and edit mode unchanged.
