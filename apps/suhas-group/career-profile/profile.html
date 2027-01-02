@@ -162,4 +162,6 @@ document.getElementById('profile-logout')?.addEventListener('click',async functi
  try{const result=await sb.auth.signOut({scope:'local'});if(result.error)throw result.error;location.replace('login.html');}
  catch(error){button.disabled=false;button.textContent='Log out from this device';const msg=document.getElementById('msg');if(msg){msg.textContent='Could not log out: '+(error.message||'Please try again.');msg.style.display='block';msg.style.background='#FDECEA';msg.style.color='#A5321F';}}
 });
-</script></body></html>
+</script><link rel="stylesheet" href="assets/profile-li.css?v=1">
+<script src="assets/profile-li.js?v=1" defer></script>
+</body></html>
