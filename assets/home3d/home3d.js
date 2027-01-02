@@ -2,7 +2,7 @@
    Adds to main-menu.html without removing anything. The same page is what the Android app shows. */
 (function () {
   'use strict';
-  var V = '20270101c';
+  var V = '20270102a';
   var APPS = [
     { k: 'net', t: 'Suhas Net', sub: 'Social network', href: '/suhasnet/download/', icon: '/assets/suhas-net-logo-192.png', emoji: '🌐', color: '#1769e0' },
     { k: 'msg', t: 'Messenger', sub: 'Chat and calls', href: '/suhasmess/download/', icon: '/file_000000002e8082079dbd6e8c784417b5.png', emoji: '💬', color: '#7c3aed' },
@@ -18,14 +18,15 @@
     { k: 'menu', t: 'All Apps', sub: 'Main menu', href: '/app.html', emoji: '🧭', color: '#be185d' }
   ];
   window.SG_APPS = APPS;
-  function css() {
+  function css(welcome) {
     var s = document.createElement('style');
-    s.textContent = [
+    s.textContent = (welcome ? [
       /* the old home was one fixed screen; it now scrolls so the world and apps both fit */
       'html,html body,html body.has-tabbar{position:static!important;height:auto!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important}',
       'body .menu-wrap{height:auto!important;max-height:none!important;overflow:hidden!important;align-items:flex-start!important;padding-top:14px!important;padding-bottom:170px!important}',
       'body .welcome-stage{height:auto!important;max-height:none!important;overflow:visible!important;gap:10px!important}',
-      'body .welcome-kicker{margin-top:12px!important}body .welcome-orbit{display:none!important}body .logo-halo{width:84px!important;height:84px!important}body .logo-halo img{max-width:74px;max-height:74px}',
+      'body .welcome-kicker{margin-top:12px!important}body .welcome-orbit{display:none!important}body .logo-halo{width:84px!important;height:84px!important}body .logo-halo img{max-width:74px;max-height:74px}'
+    ] : []).concat([
       '#sg3d{width:min(100%,720px);margin:2px auto 6px;text-align:left}',
       '#sg3d .sgw{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(#6fb4f7,#dbeeff 55%,#86bd62);border:3px solid #fff;box-shadow:0 8px 0 #b7d2ee,0 22px 38px rgba(12,52,104,.34)}',
       '#sg3d canvas{display:block;width:100%;height:420px}',
@@ -53,20 +54,31 @@
       'nav.tabbar>a:active{transform:translateY(3px)}',
       'html body.has-tabbar nav.tabbar>a.on{background:linear-gradient(160deg,#5aa2ff,#1769e0)!important;outline:3px solid #ffd75e;outline-offset:-1px}',
       'nav.tabbar>a.on:before{display:none!important}',
-      'nav.tabbar>a:nth-child(6){background:linear-gradient(160deg,#ffc94a,#d98a07)!important}'
-    ].join('');
+      'nav.tabbar>a:nth-child(6){background:linear-gradient(160deg,#ffc94a,#d98a07)!important}',
+      'nav.tabbar{min-height:78px!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))!important}',
+      'html body nav.tabbar>a,html body nav.tabbar>button{min-height:64px!important;font-size:11.5px!important;font-weight:800!important;gap:4px!important;padding:6px 1px!important}',
+      'html body nav.tabbar>*>svg{width:30px!important;height:30px!important;flex:0 0 30px!important}',
+      'html body nav.tabbar>*>img,html body nav.tabbar>* .brand-icon,html body nav.tabbar>* .o5-international-icon{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;flex:0 0 34px!important}',
+      'html body nav.tabbar>* span{font-size:11.5px!important}',
+      'html body.has-tabbar{padding-bottom:96px!important}'
+    ]).join('');
     document.head.appendChild(s);
   }
   function load(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src + '?v=' + V; s.onload = ok; s.onerror = bad; document.body.appendChild(s); }); }
   function build() {
     var stage = document.querySelector('.welcome-stage');
-    if (!stage || document.getElementById('sg3d')) return;
-    css();
+    var grid = stage ? null : document.querySelector('.app-grid'); // Main Menu: the city sits above the app folders
+    if ((!stage && !grid) || document.getElementById('sg3d')) return;
+    css(!!stage);
     var el = document.createElement('section'); el.id = 'sg3d'; el.setAttribute('aria-label', 'SUHAS GROUP robotics world and apps');
-    el.innerHTML = '<div class="sgw"><canvas aria-label="3D robotics city. Tap a building to open its app."></canvas><div class="sgm">Robotics World লোড হচ্ছে…</div><div class="sgt">SUHAS ROBOTICS WORLD<small>building-এ tap করে app খুলুন</small></div><div class="sgc"><button type="button" data-z=".8" aria-label="Zoom in">+</button><button type="button" data-z="1.25" aria-label="Zoom out">−</button><button type="button" data-r aria-label="Reset view">⌂</button></div></div><nav class="sga" aria-label="SUHAS apps">' +
-      APPS.map(function (a) { return '<a href="' + a.href + '"><span class="sgi' + (a.icon ? ' img' : '') + '" style="--c:linear-gradient(160deg,' + a.color + 'cc,' + a.color + ')">' + (a.icon ? '<img src="' + a.icon + '" alt="" loading="lazy">' : a.emoji) + '</span><b>' + a.t + '</b></a>'; }).join('') + '</nav>';
-    var before = stage.querySelector('.welcome-divider');
-    stage.insertBefore(el, before || null);
+    el.innerHTML = '<div class="sgw"><canvas aria-label="3D robotics city. Tap a building to open its app."></canvas><div class="sgm">Robotics World লোড হচ্ছে…</div><div class="sgt">SUHAS ROBOTICS WORLD<small>building-এ tap করে app খুলুন</small></div><div class="sgc"><button type="button" data-z=".8" aria-label="Zoom in">+</button><button type="button" data-z="1.25" aria-label="Zoom out">−</button><button type="button" data-r aria-label="Reset view">⌂</button><button type="button" data-v aria-label="Voice on or off" aria-pressed="false">🔇</button></div></div>' + (stage ? '<nav class="sga" aria-label="SUHAS apps">' +
+      APPS.map(function (a) { return '<a href="' + a.href + '"><span class="sgi' + (a.icon ? ' img' : '') + '" style="--c:linear-gradient(160deg,' + a.color + 'cc,' + a.color + ')">' + (a.icon ? '<img src="' + a.icon + '" alt="" loading="lazy">' : a.emoji) + '</span><b>' + a.t + '</b></a>'; }).join('') + '</nav>' : '');
+    if (stage) stage.insertBefore(el, stage.querySelector('.welcome-divider'));
+    else {
+      var oldWorld = document.getElementById('suhas-open-world'), at = oldWorld || grid.parentElement;
+      at.parentElement.insertBefore(el, at); el.style.margin = '6px auto 14px'; el.style.padding = '0 10px';
+      if (oldWorld) oldWorld.style.display = 'none'; // the earlier Main Menu city stays in the page, replaced on screen
+    }
     var old = document.getElementById('suhas-ambient-showcase'); if (old) old.style.display = 'none'; // kept in the page, replaced on screen
     var box = el.querySelector('.sgw'), canvas = el.querySelector('canvas'), msg = el.querySelector('.sgm'), world = null;
     function start() {
@@ -75,7 +87,10 @@
         world = window.SG_WORLD.start(box, canvas); msg.style.display = 'none';
       }).catch(function (e) { console.warn('SUHAS 3D world:', e); box.style.display = 'none'; }); // apps below keep working
     }
-    el.querySelector('.sgc').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !world) return; if (b.dataset.z) world.zoom(+b.dataset.z); else world.reset(); });
+    el.querySelector('.sgc').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !world) return; if (b.hasAttribute('data-v')) {
+      if (!world.canSpeak()) { b.textContent = '🔇'; alert('এই phone-এ voice চালু করতে SUHAS GROUP app-টি update করুন।'); return; }
+      var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '🔊' : '🔇'; world.voice(on); return;
+    } if (b.dataset.z) world.zoom(+b.dataset.z); else world.reset(); });
     if (navigator.connection && navigator.connection.saveData) { msg.textContent = '▶ 3D চালু করুন (প্রায় 2 MB)'; msg.onclick = start; msg.style.cursor = 'pointer'; }
     else if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
   }

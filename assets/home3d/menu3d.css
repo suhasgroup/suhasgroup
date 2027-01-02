@@ -29,3 +29,11 @@ html body nav.tabbar>:nth-child(7n+5){--a:#ffc94a;--b:#d98a07;--d:#8a5503}
 html body nav.tabbar>:nth-child(7n+6){--a:#5fd9ee;--b:#0891b2;--d:#065a70}
 html body nav.tabbar>:nth-child(7n+7){--a:#94a3b8;--b:#475569;--d:#27313f}
 html body nav.tabbar>.on{outline:3px solid #ffd75e!important;outline-offset:-1px}
+/* bigger navigation */
+nav.tabbar{min-height:78px!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))!important}
+html body nav.tabbar>a,html body nav.tabbar>button{min-height:64px!important;font-size:11.5px!important;font-weight:800!important;gap:4px!important;padding:6px 1px!important}
+html body nav.tabbar>*>svg{width:30px!important;height:30px!important;flex:0 0 30px!important}
+html body nav.tabbar>*>img,html body nav.tabbar>* .brand-icon,html body nav.tabbar>* .o5-international-icon{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;flex:0 0 34px!important}
+html body nav.tabbar>* span{font-size:11.5px!important}
+html body.has-tabbar{padding-bottom:96px!important}
+html body nav.tabbar>a.o5-international,html body nav.tabbar>.o5-international.on{background:linear-gradient(160deg,#94a3b8,#475569)!important;box-shadow:0 4px 0 #27313f,0 7px 10px rgba(10,35,70,.3)!important;border-radius:15px!important}
