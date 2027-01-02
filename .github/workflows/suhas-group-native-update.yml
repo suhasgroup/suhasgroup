@@ -65,8 +65,8 @@ jobs:
       - name: Build signed release APK
         working-directory: apps/suhas-group/android-app
         env:
-          APP_VERSION_CODE: '2'
-          APP_VERSION_NAME: '1.0.1'
+          APP_VERSION_CODE: '3'
+          APP_VERSION_NAME: '1.0.2'
         run: gradle --no-daemon assembleRelease
 
       - name: Verify APK and publish stable release
@@ -79,11 +79,11 @@ jobs:
           mkdir -p dist
           cp "$APK" dist/SuhasGroup.apk
           if gh release view suhas-group-native-latest >/dev/null 2>&1; then
-            gh release edit suhas-group-native-latest --title "SUHAS GROUP Android App" --notes "SuhasGroup versionCode: 2"
+            gh release edit suhas-group-native-latest --title "SUHAS GROUP Android App" --notes "SuhasGroup versionCode: 3"
           else
             gh release create suhas-group-native-latest dist/SuhasGroup.apk \
               --title "SUHAS GROUP Android App" \
-              --notes "SuhasGroup versionCode: 2" --target main
+              --notes "SuhasGroup versionCode: 3" --target main
             exit 0
           fi
           gh release upload suhas-group-native-latest dist/SuhasGroup.apk --clobber

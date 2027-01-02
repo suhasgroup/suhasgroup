@@ -88,6 +88,15 @@ public class MainActivity extends Activity {
         requestAppPermissions();
     }
 
+    private android.speech.tts.TextToSpeech speech;
+    private boolean speechReady;
+
+    @Override
+    protected void onPause() {
+        if (speech != null) speech.stop();
+        super.onPause();
+    }
+
     private void configureWebView() {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -99,7 +108,29 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
+        speech = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
+            if (status == android.speech.tts.TextToSpeech.SUCCESS && speech != null) {
+                speech.setLanguage(new java.util.Locale("bn", "BD"));
+                speechReady = true;
+            }
+        });
+
         webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void speak(String text, float pitch) {
+                if (text == null || text.length() > 300) return;
+                runOnUiThread(() -> {
+                    if (!speechReady || speech == null) return;
+                    speech.setPitch(Math.max(0.5f, Math.min(1.6f, pitch)));
+                    speech.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "suhas-world");
+                });
+            }
+
+            @JavascriptInterface
+            public void stopSpeaking() {
+                runOnUiThread(() -> { if (speech != null) speech.stop(); });
+            }
+
             @JavascriptInterface
             public void atTop(boolean top) { pageAtTop = top; }
 
@@ -384,6 +415,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (speech != null) { speech.shutdown(); speech = null; }
         if (pendingWebPermissionRequest != null) {
             pendingWebPermissionRequest.deny();
             pendingWebPermissionRequest = null;

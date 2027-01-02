@@ -104,23 +104,29 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
   /* ---------- roads + cars ---------- */
   var ROAD = 46; // half size of the ring road
+  var CAR = null;
+  function carGeo() {
+    if (CAR) return CAR;
+    var shape = function (pts, depth, bevel) { var s = new T.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]); var g = new T.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 6 }); g.translate(0, 0, -depth / 2); return g; };
+    CAR = { body: shape([[-2.05, .42], [2.05, .42], [2.12, .82], [1.35, 1.02], [-1.9, 1.08], [-2.1, .8]], 1.5, .14), cab: shape([[-1.35, 1.05], [.95, 1.02], [.35, 1.62], [-.95, 1.65]], 1.38, .1), roof: shape([[-.98, 1.64], [.34, 1.61], [.2, 1.72], [-.85, 1.74]], 1.36, .06), wheel: new T.CylinderGeometry(.4, .4, .3, 18), hub: new T.CylinderGeometry(.2, .2, .32, 12) };
+    CAR.wheel.rotateX(Math.PI / 2); CAR.hub.rotateX(Math.PI / 2); return CAR;
+  }
+  function carModel(color) {
+    var c = carGeo(), g = new T.Group(), paint = mat(color, .22, .35);
+    mesh(c.body, paint, 0, 0, 0, g, true); mesh(c.cab, mat(0x8fbbe0, .06, .5), 0, 0, 0, g, true); mesh(c.roof, paint, 0, 0, 0, g, true);
+    [[-1.35, .82], [1.35, .82], [-1.35, -.82], [1.35, -.82]].forEach(function (p) { mesh(c.wheel, mat(0x15181d, .9), p[0], .4, p[1], g, true); mesh(c.hub, mat(0xc9ced6, .3, .8), p[0], .4, p[1] * 1.01, g); });
+    box(.08, .18, 1.2, mat(0xfff7d6, .2), 2.2, .75, 0, g, false); box(.08, .18, 1.2, mat(0xff3b30, .3), -2.2, .82, 0, g, false);
+    return g;
+  }
   function roads(world, lite) {
     var asphalt = mat(0x565d68, .95), line = mat(0xf7f3e3, .8), kerb = mat(0xd7d9dd, .9);
     var strip = function (x, z, w, d, m, y) { var p = new T.Mesh(new T.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); p.receiveShadow = true; world.add(p); };
     [[0, -ROAD, ROAD * 2 + 7, 7], [0, ROAD, ROAD * 2 + 7, 7]].forEach(function (s) { strip(s[0], s[1], s[2], s[3], asphalt, .04); strip(s[0], s[1] - 3.8, s[2], .5, kerb, .05); strip(s[0], s[1] + 3.8, s[2], .5, kerb, .05); for (var x = -ROAD; x <= ROAD; x += 5) strip(x, s[1], 2.4, .22, line, .055); });
     [-ROAD, ROAD].forEach(function (x) { strip(x, 0, 7, ROAD * 2 - 7, asphalt, .041); strip(x - 3.8, 0, .5, ROAD * 2 - 7, kerb, .05); strip(x + 3.8, 0, .5, ROAD * 2 - 7, kerb, .05); for (var z = -ROAD + 5; z < ROAD - 4; z += 5) strip(x, z, .22, 2.4, line, .055); });
     var cars = [], colors = [0xe0433a, 0x2563eb, 0xf8fafc, 0x1f2937, 0xf59e0b, 0x10b981, 0x8b5cf6, 0x94a3b8];
-    var shape = function (pts, depth, bevel) { var s = new T.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]); var g = new T.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 6 }); g.translate(0, 0, -depth / 2); return g; };
-    var body = shape([[-2.05, .42], [2.05, .42], [2.12, .82], [1.35, 1.02], [-1.9, 1.08], [-2.1, .8]], 1.5, .14);
-    var cab = shape([[-1.35, 1.05], [.95, 1.02], [.35, 1.62], [-.95, 1.65]], 1.38, .1);
-    var roof = shape([[-.98, 1.64], [.34, 1.61], [.2, 1.72], [-.85, 1.74]], 1.36, .06);
-    var wheel = new T.CylinderGeometry(.4, .4, .3, 18); wheel.rotateX(Math.PI / 2);
-    var hub = new T.CylinderGeometry(.2, .2, .32, 12); hub.rotateX(Math.PI / 2);
     for (var i = 0; i < (lite ? 6 : 11); i++) {
-      var g = new T.Group(), paint = mat(colors[i % colors.length], .22, .35);
-      mesh(body, paint, 0, 0, 0, g, true); mesh(cab, mat(0x8fbbe0, .06, .5), 0, 0, 0, g, true); mesh(roof, paint, 0, 0, 0, g, true);
-      [[-1.35, .82], [1.35, .82], [-1.35, -.82], [1.35, -.82]].forEach(function (p) { mesh(wheel, mat(0x15181d, .9), p[0], .4, p[1], g, true); mesh(hub, mat(0xc9ced6, .3, .8), p[0], .4, p[1] * 1.01, g); });
-      box(.08, .18, 1.2, mat(0xfff7d6, .2), 2.2, .75, 0, g, false); box(.08, .18, 1.2, mat(0xff3b30, .3), -2.2, .82, 0, g, false);
+      var g = carModel(colors[i % colors.length]);
+      if (i < 3) { var tag = label(['Robot 1-এর private car', 'Robot 2-এর private car', 'Employee bus'][i], null, .55); tag.position.set(0, 3.2, 0); g.add(tag); }
       var dir = i % 2 ? 1 : -1; world.add(g);
       cars.push({ g: g, s: i * (ROAD * 8 / (lite ? 6 : 11)), v: range(5.5, 8) * dir, lane: ROAD + dir * 1.7 });
     }
@@ -163,7 +169,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
       box(w + .5, .45, d + .5, mat(0xffffff, .7), 0, h + .6, 0, g);
       for (var i = 1; i < rows; i++) box(w + .2, .14, d + .2, mat(0xffffff, .7), 0, h * i / rows + .4, 0, g, false);
       if (p.type === 'tower') { box(w * .6, 1.6, d * .6, mat(p.col, .3, .3), 0, h + 1.6, 0, g); mesh(new T.CylinderGeometry(.08, .08, 3.5, 6), mat(0x8792a3, .4, .7), 0, h + 4, 0, g); top = h + 5; }
-      else if (p.type === 'hall') { var dome = mesh(new T.SphereGeometry(w * .26, 24, 12, 0, 6.29, 0, 1.57), mat(0x86b7d9, .2, .4), 0, h + .8, 0, g, true); dome.scale.y = .8; top = h + w * .24; }
+      else if (p.type === 'hall') { for (var col = -3; col <= 3; col += 2) mesh(new T.CylinderGeometry(.24, .3, h - .4, 12), mat(0xfaf6ec, .6), col * w * .14, h / 2 + .2, d / 2 + .5, g, true); box(w * .96, .5, 1.2, mat(0xfaf6ec, .6), 0, h + .1, d / 2 + .5, g); var dome = mesh(new T.SphereGeometry(w * .26, 24, 12, 0, 6.29, 0, 1.57), mat(0x86b7d9, .2, .4), 0, h + .8, 0, g, true); dome.scale.y = .8; top = h + w * .24; }
       else { box(2, .9, 1.6, mat(0xb9c0cc, .7), -w * .2, h + 1.2, 0, g); box(1.2, 1.4, 1.2, mat(0xe6e9ef, .7), w * .25, h + 1.4, -d * .1, g); top = h + 2.2; }
     }
     // entrance
@@ -182,12 +188,29 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
     var spots = [];
     for (var x = -72; x <= 72; x += 9) spots.push([x, -57], [x, -68]);
     for (var z = -46; z <= 40; z += 10) spots.push([-57, z], [57, z], [-69, z], [69, z]);
+    var FACTORIES = [[-27, -61, 'Garments Factory'], [9, -62, 'Denim Washing Plant'], [40, -61, 'Sweater Factory']];
+    var smoke = [];
+    FACTORIES.forEach(function (f) {
+      var g = new T.Group(); g.position.set(f[0], 0, f[1]); world.add(g);
+      box(13, 4.2, 7, mat(0xd8c3a5, .85), 0, 2.1, 0, g);
+      var tooth = new T.Shape(); tooth.moveTo(-1.6, 0); tooth.lineTo(1.6, 0); tooth.lineTo(-1.6, 1.8); tooth.closePath();
+      var tg = new T.ExtrudeGeometry(tooth, { depth: 7, bevelEnabled: false }); tg.translate(0, 0, -3.5);
+      for (var i = 0; i < 4; i++) mesh(tg, mat(0x8e4b3a, .8), -4.8 + i * 3.2, 4.2, 0, g, true);
+      for (var w = -5; w <= 5; w += 2.5) box(1.5, 1.3, .1, mat(0x7fb6e6, .15, .4), w, 2.4, 3.55, g, false);
+      box(1.8, 2.2, .12, mat(0x2b4a75, .3), 0, 1.1, 3.58, g, false);
+      mesh(new T.CylinderGeometry(.45, .6, 9, 14), mat(0xb4533c, .8), 7.4, 4.5, -2, g, true);
+      for (var k = 0; k < 5; k++) { var puff = new T.Mesh(new T.SphereGeometry(.7, 10, 8), new T.MeshStandardMaterial({ color: 0xf4f6fa, transparent: true, opacity: .7, roughness: 1 })); g.add(puff); smoke.push({ m: puff, p: k / 5 }); }
+      var name = label(f[2], 'SUHAS GROUP', 1.25); name.position.set(0, 8.2, 2); g.add(name);
+    });
     spots.forEach(function (s, i) {
+      if (FACTORIES.some(function (f) { return Math.abs(s[0] - f[0]) < 11 && Math.abs(s[1] - f[1]) < 9; })) return;
       if (lite && i % 2) return; if (Math.abs(s[0] + 44) < 6 && s[1] > 40) return;
       var g = new T.Group(); g.position.set(s[0] + range(-1, 1), 0, s[1] + range(-1, 1)); world.add(g);
       box(4.6, 3, 4, win[i % win.length], 0, 1.5, 0, g); mesh(rg, mat(roofCols[i % roofCols.length], .8), 0, 3, 0, g, true);
       g.rotation.y = Math.abs(s[0]) > 50 ? (s[0] > 0 ? -1.57 : 1.57) : 0;
+      if (i % 3 === 0) { var car = carModel([0x2563eb, 0xe0433a, 0xf8fafc, 0x10b981, 0xf59e0b][i % 5]); car.scale.setScalar(.72); car.position.set(3.9, 0, 1.4); car.rotation.y = Math.PI / 2; g.add(car); box(2.4, .05, 4.4, mat(0x9aa1ac, .95), 3.9, .04, 1.4, g, false); }
     });
+    R.tick.push(function (t) { smoke.forEach(function (q) { var k = (t * .14 + q.p) % 1; q.m.position.set(7.4 + k * 3.2, 9.4 + k * 6, -2); q.m.scale.setScalar(.6 + k * 1.6); q.m.material.opacity = .75 * (1 - k); }); });
     // skyline beyond the river and behind the homes
     var glass = [0x9ec5e8, 0xb9d3ea, 0xd7c9b6, 0xa7d0cc].map(function (c) { return new T.MeshStandardMaterial({ map: windowsTex('#' + new T.Color(c).getHexString(), 4, 8, true), roughness: .3, metalness: .2 }); });
     for (var i = 0; i < (lite ? 16 : 34); i++) { var hh = range(10, 30), ww = range(5, 9); var zz = i % 3 ? range(-110, -84) : range(80, 108); box(ww, hh, ww, glass[i % 4], range(-105, 105), hh / 2, zz, world, false); }
@@ -328,6 +351,19 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
   }
   function plazaPoint() { var a = Math.random() * 6.283, r = 6 + Math.random() * 8; return new T.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r); }
   var LINES = [['SUHAS GROUP-এ স্বাগতম!', 'ধন্যবাদ! আজ কোন app খুলবেন?'], ['নতুন চাকরির খবর দেখেছেন?', 'Jobs building-এ tap করলেই পাবেন।'], ['Suhas Net-এ আজ কী নতুন?', 'নতুন post আর বন্ধুরা অপেক্ষা করছে।'], ['Quality report দরকার?', 'Quality Department-এ সব tool আছে।'], ['আমি robot, সাহায্য করতে প্রস্তুত।', 'চলুন, একসাথে কাজ করি।']];
+  /* voice: the Android app speaks through the phone's own engine, browsers through speechSynthesis */
+  var native_ = function () { return window.SuhasApp && typeof window.SuhasApp.speak === 'function'; };
+  function canSpeak() { return native_() || !!(window.speechSynthesis && window.SpeechSynthesisUtterance); }
+  function hush() { try { if (native_()) window.SuhasApp.stopSpeaking(); else if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
+  function speak(text, pitch) {
+    if (!R.voice) return;
+    try {
+      if (native_()) { window.SuhasApp.speak(String(text), pitch); return; }
+      var u = new SpeechSynthesisUtterance(text); u.lang = 'bn-BD'; u.pitch = pitch; u.rate = 1;
+      var v = window.speechSynthesis.getVoices().filter(function (x) { return /^bn/i.test(x.lang); })[0]; if (v) u.voice = v;
+      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    } catch (e) { console.warn('voice', e); }
+  }
   function crew() {
     var list = [];
     MALE.concat(FEMALE).forEach(function (m, i) { var h = person(m, i >= MALE.length); if (h) list.push({ h: h, name: i >= MALE.length ? 'Team member' : 'Colleague' }); });
@@ -362,7 +398,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
       c.age += dt;
       if (c.a.path.length || c.b.path.length) { if (c.age > 40) end(c); return; }
       face(c.a, c.b.h.root.position, dt); face(c.b, c.a.h.root.position, dt); c.t -= dt;
-      if (c.t <= 0) { c.step++; if (c.step >= c.lines.length) return end(c); var who = c.step ? c.b : c.a, other = c.step ? c.a : c.b; other.bub.visible = false; who.bub.userData.say(who.name, c.lines[c.step]); who.h.play('talk'); other.h.play('idle'); c.t = 4.2; }
+      if (c.t <= 0) { c.step++; if (c.step >= c.lines.length) return end(c); var who = c.step ? c.b : c.a, other = c.step ? c.a : c.b; other.bub.visible = false; who.bub.userData.say(who.name, c.lines[c.step]); speak(c.lines[c.step], who.h.robot ? .7 : who.h.female ? 1.25 : .95); who.h.play('talk'); other.h.play('idle'); c.t = R.voice ? 5.2 : 4.2; }
     });
     R.agents.forEach(function (a) {
       if (a.cool > 0) a.cool -= dt;
@@ -397,7 +433,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
   function frame(ts) {
     requestAnimationFrame(frame);
     var vr = R.canvas.getBoundingClientRect();
-    if (document.hidden || !vr.width || vr.bottom < 0 || vr.top > window.innerHeight) { R.lt = 0; return; }
+    if (document.hidden || !vr.width || vr.bottom < 0 || vr.top > window.innerHeight) { if (R.lt) hush(); R.lt = 0; return; }
     var t = ts / 1000, dt = R.lt ? Math.min(.05, t - R.lt) : .016; R.lt = t;
     R.idle += dt; if (R.idle > 6) R.view.th += dt * .025;
     R.tick.forEach(function (f) { f(t, dt); });
@@ -420,7 +456,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
       PLACES.forEach(function (p) { building(p, world, R.pick); }); suburbs(world, lite);
       bindInput(); resize(); if (window.ResizeObserver) new ResizeObserver(resize).observe(box);
       loadModels().then(crew); requestAnimationFrame(frame);
-      return { reset: function () { R.view.th = HOME.th; R.view.d = HOME.d; }, zoom: function (k) { R.view.d = Math.max(14, Math.min(95, R.view.d * k)); R.idle = 0; }, _r: R };
+      return { canSpeak: canSpeak, voice: function (on) { R.voice = !!on; if (on) speak('SUHAS GROUP-এ স্বাগতম! আমরা আপনার AI team।', .9); else hush(); }, reset: function () { R.view.th = HOME.th; R.view.d = HOME.d; }, zoom: function (k) { R.view.d = Math.max(14, Math.min(95, R.view.d * k)); R.idle = 0; }, _r: R };
     }
   };
 })();

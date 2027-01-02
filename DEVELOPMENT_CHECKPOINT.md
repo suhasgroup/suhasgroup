@@ -1519,3 +1519,9 @@ Date: 2026-11-10
 
 ## 2027-01-01 — Main Menu 3D app icons and colourful navigation
 - Added `assets/home3d/menu3d.css` and one stylesheet link in `app.html`: larger 3D colourful app icons, colourful bottom navigation. Looks only; links, search and edit mode unchanged.
+
+## 2027-01-02 — City on Main Menu, voice, bigger navigation
+- Bigger colourful bottom navigation on welcome and Main Menu.
+- Robotics city: factories, employee houses with cars, voice button; also shown on `app.html` (old `#suhas-open-world` hidden, not removed).
+- Android app 1.0.2 (versionCode 3): `SuhasApp.speak/stopSpeaking` through the phone text-to-speech engine.
+- Next: LinkedIn-style polish of the profile page, then other function pages.
