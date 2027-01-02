@@ -87,7 +87,7 @@
     [['✉', 'Email', 'email'], ['✆', 'Mobile', 'mobile']].forEach(function (x) { if (val(x[2])) row(c, x[0], x[1], [val(x[2])]); });
     ['linkedin_url', 'facebook_url', 'instagram_url'].forEach(function (k) {
       var u = val(k); if (!/^https?:\/\//i.test(u)) return;
-      var p = el('div', 'li-text'), a = el('a', '', u); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); c.appendChild(p);
+      var p = el('div', 'li-text'), a = el('a', '', u); a.href = encodeURI(u).replace(/%25/g, '%'); a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); c.appendChild(p);
     });
     if (c.children.length === 1) c.appendChild(el('div', 'li-text li-empty', 'Add your mobile number and social links.'));
     if (!userChose) setOpen(done < 5);
